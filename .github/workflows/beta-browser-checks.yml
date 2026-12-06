@@ -1,0 +1,267 @@
+name: App browser checks
+on:
+  push:
+    paths:
+      - index.html
+      - sw.js
+      - manifest.webmanifest
+      - me-v4-icon-192.webp
+      - me-v4-icon-512.webp
+      - .github/workflows/beta-browser-checks.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser test dependencies
+        run: |
+          mkdir -p /tmp/economy-browser
+          cd /tmp/economy-browser
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Test beta with synthetic data only
+        run: |
+          mkdir -p "$RUNNER_TEMP/me-web"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/me-web/Min-ekonomi-4"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/me-web" >/tmp/economy-http.log 2>&1 &
+          cd /tmp/economy-browser
+          cat > check.cjs <<'EOF'
+          const { chromium, devices } = require('playwright');
+          const assert = require('node:assert/strict');
+          (async () => {
+            const browser = await chromium.launch({headless:true});
+            const errors=[];
+            try {
+              const ctx=await browser.newContext({...devices['Galaxy S9+'],acceptDownloads:true});
+              const page=await ctx.newPage();
+              page.on('pageerror', e=>errors.push(e.message));
+              await page.goto('http://127.0.0.1:8765/Min-ekonomi-4/');
+              const nav=page.getByRole('navigation',{name:'Huvudmeny'});
+              await nav.waitFor();
+              assert.equal(await page.title(),'Min Ekonomi 4.0');
+              const install=await page.evaluate(async()=>{
+                const url=document.querySelector('link[rel=manifest]').href;
+                const m=await (await fetch(url)).json();
+                const sizes=await Promise.all(m.icons.map(async icon=>{
+                  const image=new Image();image.src=new URL(icon.src,url).href;await image.decode();
+                  return image.naturalWidth+'x'+image.naturalHeight;
+                }));
+                return {name:m.name,display:m.display,start:new URL(m.start_url,url).pathname,scope:new URL(m.scope,url).pathname,id:new URL(m.id,url).pathname,sizes};
+              });
+              assert.deepEqual(install,{name:'Min Ekonomi 4',display:'standalone',start:'/Min-ekonomi-4/',scope:'/Min-ekonomi-4/',id:'/Min-ekonomi-4/',sizes:['192x192','512x512']});
+              console.log('PASS separate install manifest, launch URL, scope, ID and icon dimensions');
+              await page.evaluate(()=>navigator.serviceWorker.ready);
+              await page.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/Min-ekonomi-4/sw.js'));
+              console.log('PASS dedicated service worker controls new app');
+              await page.evaluate(()=>localStorage.setItem('min-ekonomi-state','legacy-test-marker'));
+
+              for(const label of ['Schema','Familj','Privat','Översikt']){
+                await nav.getByRole('button',{name:label,exact:true}).click();
+                await page.waitForTimeout(250);
+                assert.equal(await nav.count(),1,'Navigation remains present after '+label);
+                assert.equal(await nav.getByRole('button',{name:label,exact:true}).getAttribute('aria-current'),'page');
+                console.log('PASS tab '+label);
+              }
+              const storageKey='minekonomi-wrapped-beta:min-ekonomi-state';
+              const spend=async (amount)=>{
+                const input=page.getByRole('textbox',{name:'Nöjespengar',exact:true});
+                if(!await input.isVisible())await page.getByRole('button',{name:/Stäm av saldo · ändra nöjespengar/}).click();
+                await input.click();
+                await page.waitForTimeout(100);
+                await input.press('ControlOrMeta+a');
+                await input.pressSequentially(String(amount),{delay:35});
+                assert.equal(await input.inputValue(),String(amount),'typed value before blur');
+                await input.blur();
+                await page.waitForFunction(({key,amount})=>Object.values(JSON.parse(localStorage.getItem(key)||'{}').spendingByMonth||{}).includes(amount),{key:storageKey,amount});
+              };
+              await spend(1234);
+              await page.reload();
+              await nav.waitFor();
+              assert.ok(await page.evaluate(key=>Object.values(JSON.parse(localStorage.getItem(key)).spendingByMonth).includes(1234),storageKey));
+              console.log('PASS edited value survives reload');
+              await ctx.setOffline(true);
+              await page.reload();
+              await nav.waitFor();
+              assert.ok(await page.evaluate(key=>Object.values(JSON.parse(localStorage.getItem(key)).spendingByMonth).includes(1234),storageKey));
+              assert.equal(await page.evaluate(()=>localStorage.getItem('min-ekonomi-state')),'legacy-test-marker');
+              await ctx.setOffline(false);
+              console.log('PASS offline startup preserves version 4 and legacy storage');
+
+              await page.getByRole('button',{name:'Inställningar',exact:true}).click();
+              await page.getByRole('button',{name:/Krypterad säkerhetskopia/}).click();
+              await page.getByRole('button',{name:'Testa krypteringen (utan privata uppgifter)'}).click();
+              await page.getByText('Krypteringstest godkänt.',{exact:false}).waitFor({timeout:35000});
+              console.log('PASS browser Web Crypto roundtrip');
+              await page.getByLabel('Lösenord',{exact:true}).fill('only-synthetic-test-password');
+              await page.getByLabel('Upprepa lösenord',{exact:true}).fill('only-synthetic-test-password');
+              await page.getByRole('button',{name:'Kryptera säkerhetskopia',exact:true}).click();
+              await page.getByText('Krypterad kopia klar',{exact:false}).waitFor({timeout:35000});
+              const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:'Ladda ner krypterad fil',exact:true}).click()]);
+              const path=await download.path();
+              const raw=require('node:fs').readFileSync(path,'utf8');
+              const data=JSON.parse(raw);
+              assert.equal(data.cipher,'AES-256-GCM');
+              assert.equal(data.format,'MinEkonomi:encrypted:v1');
+              assert.ok(data.data.length>32);
+              assert.ok(!raw.includes('fastLon'));
+              console.log('PASS encrypted download');
+              await page.getByRole('button',{name:'Återställ',exact:true}).click();
+              await page.getByLabel('Välj krypterad fil',{exact:true}).setInputFiles({name:'synthetic.txt',mimeType:'text/plain',buffer:Buffer.from(raw)});
+              await page.getByLabel('Lösenord',{exact:true}).fill('wrong-synthetic-password');
+              await page.getByRole('button',{name:'Dekryptera och granska'}).click();
+              await page.getByText('Fel lösenord eller skadad säkerhetskopia.',{exact:false}).waitFor({timeout:35000});
+              assert.equal(await page.getByText('Säkerhetskopian kan läsas',{exact:false}).count(),0);
+              console.log('PASS wrong password rejected');
+              await page.getByLabel('Lösenord',{exact:true}).fill('only-synthetic-test-password');
+              await page.getByRole('button',{name:'Dekryptera och granska'}).click();
+              await page.getByText('Säkerhetskopian kan läsas',{exact:false}).waitFor({timeout:35000});
+              await page.getByRole('button',{name:'Avsluta kontroll utan återställning'}).click();
+              console.log('PASS preview without restoring');
+              await page.reload();
+              await nav.waitFor();
+              await spend(5678);
+              await page.getByRole('button',{name:'Inställningar',exact:true}).click();
+              await page.getByRole('button',{name:/Krypterad säkerhetskopia/}).click();
+              await page.getByRole('button',{name:'Återställ',exact:true}).click();
+              await page.getByLabel('Välj krypterad fil',{exact:true}).setInputFiles({name:'synthetic.txt',mimeType:'text/plain',buffer:Buffer.from(raw)});
+              await page.getByLabel('Lösenord',{exact:true}).fill('only-synthetic-test-password');
+              await page.getByRole('button',{name:'Dekryptera och granska'}).click();
+              await page.getByText('Säkerhetskopian kan läsas',{exact:false}).waitFor({timeout:35000});
+              assert.ok(await page.evaluate(key=>Object.values(JSON.parse(localStorage.getItem(key)).spendingByMonth).includes(5678),storageKey));
+              page.once('dialog',d=>d.accept());
+              await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.getByRole('button',{name:'Återställ hela appen från denna kopia',exact:true}).click()]);
+              await nav.waitFor();
+              const states=await page.evaluate(key=>({current:JSON.parse(localStorage.getItem(key)),previous:JSON.parse(localStorage.getItem('minekonomi-wrapped-beta:min-ekonomi-fore-aterstall'))}),storageKey);
+              assert.ok(Object.values(states.current.spendingByMonth).includes(1234),'restored original data');
+              assert.ok(Object.values(states.previous.spendingByMonth).includes(5678),'previous data preserved');
+              console.log('PASS full encrypted restore and pre-restore snapshot');
+              assert.deepEqual(errors,[]);
+              console.log('PASS no unhandled page errors');
+              // A separate browser context, fake OAuth and intercepted Drive API.
+              // No real Google account, OAuth credentials or private data are used.
+              const cloud=await browser.newContext({...devices['Galaxy S9+']});
+              await cloud.addInitScript(()=>{
+                window.google={accounts:{oauth2:{
+                  hasGrantedAllScopes:()=>true,
+                  initTokenClient:({callback})=>({requestAccessToken:()=>callback({access_token:'fake-test-token',expires_in:3600})})
+                }}};
+              });
+              const copies=[];
+              let failUpload=false;
+              await cloud.route('https://www.googleapis.com/**',async route=>{
+                const request=route.request(),u=new URL(request.url());
+                assert.equal(request.headers().authorization,'Bearer fake-test-token');
+                const reply=(json,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(json)});
+                if(request.method()==='POST'){
+                  if(failUpload)return reply({error:'synthetic failure'},503);
+                  const body=request.postData();
+                  const boundary=request.headers()['content-type'].split('boundary=')[1];
+                  const parts=body.split('--'+boundary);
+                  const metadata=JSON.parse(parts[1].split('\r\n\r\n')[1].trim());
+                  const encrypted=JSON.parse(parts[2].split('\r\n\r\n')[1].trim());
+                  assert.deepEqual(metadata.parents,['appDataFolder']);
+                  assert.equal(encrypted.cipher,'AES-256-GCM');
+                  assert.ok(!body.includes('spendingByMonth'));
+                  const file={id:'copy-'+(copies.length+1),name:metadata.name,createdTime:new Date().toISOString(),size:JSON.stringify(encrypted).length};
+                  copies.unshift({file,encrypted});
+                  return reply(file);
+                }
+                if(u.searchParams.get('alt')==='media'){
+                  const id=u.pathname.split('/').pop();
+                  return reply(copies.find(c=>c.file.id===id).encrypted);
+                }
+                return reply({files:copies.map(c=>c.file)});
+              });
+              const cp=await cloud.newPage();
+              await cp.clock.install();
+              const cloudErrors=[];
+              cp.on('pageerror',e=>cloudErrors.push(e.message));
+              await cp.goto('http://127.0.0.1:8765/Min-ekonomi-4/');
+              await cp.getByRole('button',{name:'Inställningar',exact:true}).click();
+              await cp.getByRole('button',{name:/Google Drive/}).click();
+              const connect=async()=>{
+                await cp.getByRole('button',{name:'Anslut Google Drive',exact:true}).click();
+                await cp.getByText('Ansluten till Google Drive. Inget har laddats upp.',{exact:true}).waitFor();
+              };
+              await connect();
+              await cp.getByText('Inga molnkopior hittades.',{exact:true}).waitFor();
+              await cp.getByLabel('Lösenord för molnbackup',{exact:true}).fill('synthetic-cloud-password');
+              await cp.getByLabel('Upprepa lösenord',{exact:true}).fill('synthetic-cloud-password');
+              await cp.getByRole('button',{name:'Aktivera automatisk backup',exact:true}).click();
+              await cp.getByText('Automatisk backup aktiv under den här sessionen. Kopian är sparad.',{exact:true}).waitFor();
+              assert.equal(copies.length,1);
+              console.log('PASS simulated Drive initial encrypted upload');
+              await cp.getByRole('button',{name:'Koppla från denna session',exact:true}).click();
+              await connect();
+              const key=cp.getByLabel('Lösenord till tidigare molnkopia',{exact:true});
+              await key.fill('wrong-cloud-password');
+              cp.once('dialog',d=>d.accept());
+              await cp.getByRole('button',{name:'Återaktivera automatisk backup',exact:true}).click();
+              await cp.getByText(/Kunde inte låsa upp molnbackup/).waitFor();
+              assert.equal(copies.length,1);
+              await key.fill('synthetic-cloud-password');
+              cp.once('dialog',d=>d.accept());
+              await cp.getByRole('button',{name:'Återaktivera automatisk backup',exact:true}).click();
+              await cp.getByText(/Automatisk backup återaktiverad/).waitFor();
+              assert.equal(copies.length,1,'unchanged data must not duplicate cloud copy');
+              console.log('PASS simulated Drive password verification and deduplication');
+              failUpload=true;
+              await cp.getByRole('button',{name:'Spara krypterad molnkopia nu',exact:true}).click();
+              await cp.getByText(/Molnbackup misslyckades/).waitFor();
+              await cp.getByText('Automatisk backup av',{exact:true}).waitFor();
+              assert.equal(copies.length,1);
+              assert.deepEqual(cloudErrors,[]);
+              console.log('PASS simulated Drive upload failure pauses backup');
+              failUpload=false;
+              await cp.getByLabel('Lösenord till tidigare molnkopia',{exact:true}).fill('synthetic-cloud-password');
+              await cp.getByRole('checkbox',{name:/Kom ihåg automatisk backup/}).check();
+              cp.once('dialog',d=>d.accept());
+              await cp.getByRole('button',{name:'Återaktivera automatisk backup',exact:true}).click();
+              await cp.getByRole('button',{name:'Glöm betrodd enhet',exact:true}).waitFor();
+              assert.equal(copies.length,1);
+              await cp.reload();
+              await cp.getByRole('button',{name:/Återanslut molnbackup/}).click();
+              await cp.getByRole('button',{name:/Molnbackup aktiv/}).waitFor();
+              assert.equal(copies.length,1);
+              console.log('PASS one-tap trusted-device reconnect from overview');
+              assert.equal(await cp.evaluate(()=>Object.values(localStorage).some(x=>x.includes('synthetic-cloud-password')||x.includes('fake-test-token'))),false);
+              console.log('PASS trusted device resumes after reload without duplicate upload');
+              const cloudInput=cp.getByRole('textbox',{name:'Nöjespengar',exact:true});
+              if(!await cloudInput.isVisible())await cp.getByRole('button',{name:/Stäm av saldo · ändra nöjespengar/}).click();
+              await cloudInput.click();
+              await cp.waitForTimeout(100);
+              await cloudInput.press('ControlOrMeta+a');
+              await cloudInput.pressSequentially('4321',{delay:35});
+              await cloudInput.blur();
+              await cp.waitForFunction(key=>Object.values(JSON.parse(localStorage.getItem(key)||'{}').spendingByMonth||{}).includes(4321),storageKey);
+              await cp.getByRole('button',{name:/Ändringar väntar på molnbackup/}).waitFor();
+              await cp.clock.fastForward(310000);
+              await cp.getByRole('button',{name:/Molnbackup aktiv.*Sparad/}).waitFor({timeout:35000});
+              assert.equal(copies.length,2,'a persisted edit must create exactly one new encrypted copy');
+              await cp.clock.fastForward(310000);
+              assert.equal(copies.length,2,'unchanged data must not trigger another upload');
+              console.log('PASS scheduled automatic backup after local edit and no redundant upload');
+              await cp.getByRole('button',{name:/Molnbackup aktiv/}).click();
+              await cp.getByRole('button',{name:'Glöm betrodd enhet',exact:true}).click();
+              await cp.getByRole('button',{name:'Glöm betrodd enhet',exact:true}).waitFor({state:'hidden'});
+              await cp.reload();
+              await cp.getByRole('button',{name:'Inställningar',exact:true}).click();
+              await cp.getByRole('button',{name:/Google Drive/}).click();
+              await cp.getByRole('button',{name:'Anslut Google Drive',exact:true}).click();
+              await cp.getByLabel('Lösenord till tidigare molnkopia',{exact:true}).waitFor();
+              console.log('PASS forgetting trusted device requires manual password');
+              await cloud.close();
+            } finally {await browser.close();}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          EOF
+          node check.cjs
