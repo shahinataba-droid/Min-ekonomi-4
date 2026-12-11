@@ -3583,7 +3583,7 @@ const tema_js_1 = require("../ui/tema.js");
 const byggstenar_jsx_1 = require("../ui/byggstenar.jsx");
 // Egen skiftväljare. Systemets <select> renderas olika på varje telefon och gav
 // listan fel visuell tyngd; här blir valet i stället tydligt och färgkodat.
-function ShiftPickerSheet({ date, current, onPick, onClose, overtime, onAddOvertime, onRemoveOvertime, fastLon, initialTab, regler }) {
+function ShiftPickerSheet({ date, current, onPick, onClose, overtime, onAddOvertime, onRemoveOvertime, fastLon, initialTab, regler, settings, allOvertime=[] }) {
     const wd = (date.getUTCDay() + 6) % 7;
     const title = `${date.getUTCDate()} ${hjalpare_js_1.MONTHS[date.getUTCMonth()].toLowerCase()} · ${hjalpare_js_1.WEEKDAYS_SHORT[wd].toLowerCase()}`;
     const planned = (0, schema_js_1.baseShiftForDate)(date, regler);
@@ -3591,13 +3591,21 @@ function ShiftPickerSheet({ date, current, onPick, onClose, overtime, onAddOvert
     // Övertid läggs oftast i direkt anslutning till passet, så formuläret utgår
     // från passets sluttid i stället för en tom ruta.
     const shiftEnd = (0, schema_js_1.isWorkedShift)(current) ? schema_js_1.SHIFTS[current].end : "17:00";
+    const overnight=!!schema_js_1.SHIFTS[current]?.overnight;
+    const tomorrow=hjalpare_js_1.addDays(date,1);
+    const nextKey=hjalpare_js_1.dateKey(tomorrow);
+    const [otDay,setOtDay]=react_1.default.useState(overnight?nextKey:dKey);
+    const [savedDay,setSavedDay]=react_1.default.useState(null);
+    const payBase=otDay===nextKey&&settings?lonebas_js_1.fastLonForMonth(settings,tomorrow.getUTCFullYear(),tomorrow.getUTCMonth()):fastLon;
     const [otOpen, setOtOpen] = (0, react_1.useState)(false);
     const [otStart, setOtStart] = (0, react_1.useState)(shiftEnd);
     const [otEnd, setOtEnd] = (0, react_1.useState)((0, ob_js_1.addHoursToTime)(shiftEnd, 2));
     const preview = (0, react_1.useMemo)(() => {
-        const r = (0, ob_js_1.overtimeForEntry)(dKey, otStart, otEnd);
-        return { ...r, kr: r.h94 * (fastLon / 94) + r.h72 * (fastLon / 72) };
-    }, [dKey, otStart, otEnd, fastLon]);
+        if(!otStart||!otEnd||otStart===otEnd)return {totalHours:0,h94:0,h72:0,kr:0};
+        const r=ob_js_1.overtimeForEntry(otDay,otStart,otEnd);
+        return {...r,kr:r.h94*(payBase/94)+r.h72*(payBase/72)};
+    }, [otDay,otStart,otEnd,payBase]);
+    const clash=preview.totalHours>0&&ob_js_1.overlaps(allOvertime,otDay,otStart,otEnd);
     // Två flikar i stället för en lång lista: att byta pass och att lägga till
     // övertid är olika ärenden, och övertiden hamnade annars längst ned efter
     // elva skiftval.
@@ -3666,7 +3674,8 @@ function ShiftPickerSheet({ date, current, onPick, onClose, overtime, onAddOvert
             react_1.default.createElement("div", { style: { ...tema_js_1.T.label, color: tema_js_1.C.faint, margin: `${tema_js_1.S.lg}px 0 ${tema_js_1.S.sm}px` } }, "Ledig och fr\u00E5nvaro"),
             schema_js_1.ABSENCE_KEYS.map((k) => (react_1.default.createElement(Option, { key: k, k: k, label: schema_js_1.ABSENCE[k].label, sub: k === "LEDIG" ? "Inget pass" : "Ingen OB räknas" }))))),
         tab === "ot" && (react_1.default.createElement(react_1.default.Fragment, null,
-            overtime.length === 0 && !otOpen && (react_1.default.createElement("div", { style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, textAlign: "center", padding: `${tema_js_1.S.lg}px 0`, lineHeight: 1.5 } },
+            savedDay&&!otOpen&&react_1.default.createElement("p",{role:"status",style:{fontSize:14,color:tema_js_1.C.green}},"Övertid sparad på "+savedDay+". Öppna den dagen för att se posten."),
+            !savedDay && overtime.length === 0 && !otOpen && (react_1.default.createElement("div", { style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, textAlign: "center", padding: `${tema_js_1.S.lg}px 0`, lineHeight: 1.5 } },
                 "Ingen \u00F6vertid den h\u00E4r dagen.",
                 (0, schema_js_1.isWorkedShift)(current) && (react_1.default.createElement(react_1.default.Fragment, null,
                     react_1.default.createElement("br", null),
@@ -3697,7 +3706,11 @@ function ShiftPickerSheet({ date, current, onPick, onClose, overtime, onAddOvert
                     react_1.default.createElement("span", { style: { ...tema_js_1.T.strong, color: tema_js_1.C.purple, fontVariantNumeric: "tabular-nums" } }, (0, hjalpare_js_1.fmt)(kr)),
                     react_1.default.createElement(byggstenar_jsx_1.TaBortKnapp, { onClick: () => onRemoveOvertime(e.id), label: "Ta bort \u00F6vertiden" })));
             }),
-            !otOpen ? (react_1.default.createElement("button", { onClick: () => setOtOpen(true), style: tema_js_1.secondaryBtnStyle }, "+ L\u00E4gg till \u00F6vertid")) : (react_1.default.createElement("div", { style: { border: `1px solid ${tema_js_1.C.divider}`, borderRadius: 14, padding: tema_js_1.S.md } },
+            !otOpen ? (react_1.default.createElement("button", { onClick: () => {setSavedDay(null);setOtOpen(true);}, style: tema_js_1.secondaryBtnStyle }, "+ L\u00E4gg till \u00F6vertid")) : (react_1.default.createElement("div", { style: { border: `1px solid ${tema_js_1.C.divider}`, borderRadius: 14, padding: tema_js_1.S.md } },
+                react_1.default.createElement("label",{className:"tl-field",style:{marginBottom:12}},"Övertiden börjar",
+                    react_1.default.createElement("select",{value:otDay,onChange:e=>setOtDay(e.target.value),style:tema_js_1.inputStyle},
+                    react_1.default.createElement("option",{value:dKey},dKey+(overnight?" · passets startdag":"")),
+                    overnight&&react_1.default.createElement("option",{value:nextKey},nextKey+" · efter nattpasset"))),
                 react_1.default.createElement("div", { style: { display: "flex", gap: tema_js_1.S.sm } },
                     react_1.default.createElement("div", { style: { flex: 1 } },
                         react_1.default.createElement("div", { style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, marginBottom: 4 } }, "Fr\u00E5n"),
@@ -3722,12 +3735,15 @@ function ShiftPickerSheet({ date, current, onPick, onClose, overtime, onAddOvert
                                 ? " · /94"
                                 : " · /72"),
                     react_1.default.createElement("span", { style: { ...tema_js_1.T.strong, color: tema_js_1.C.purple, fontVariantNumeric: "tabular-nums" } }, (0, hjalpare_js_1.fmt)(preview.kr))),
+                (clash||!preview.totalHours)&&react_1.default.createElement("p",{role:"alert",style:{fontSize:13,color:tema_js_1.C.red}},clash?"Tiden överlappar redan registrerad övertid.":"Välj olika start- och sluttider."),
                 react_1.default.createElement("div", { style: { display: "flex", gap: tema_js_1.S.sm, marginTop: tema_js_1.S.md } },
                     react_1.default.createElement("button", { onClick: () => setOtOpen(false), style: { ...tema_js_1.secondaryBtnStyle, flex: 1 } }, "Avbryt"),
                     react_1.default.createElement("button", { onClick: () => {
-                            onAddOvertime({ date: dKey, start: otStart, end: otEnd });
+                            if(clash||!preview.totalHours)return;
+                            onAddOvertime({ date: otDay, start: otStart, end: otEnd });
+                            if(otDay!==dKey)setSavedDay(otDay);
                             setOtOpen(false);
-                        }, disabled: preview.totalHours <= 0, style: {
+                        }, disabled: clash||!preview.totalHours, style: {
                             flex: 1,
                             background: tema_js_1.C.primaryBg,
                             color: tema_js_1.C.onPrimary,
@@ -4068,7 +4084,7 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
                         react_1.default.createElement("span", { style: { ...tema_js_1.T.strong } }, "Totalt"),
                         react_1.default.createElement("span", { style: { ...tema_js_1.T.strong, fontVariantNumeric: "tabular-nums" } }, (0, hjalpare_js_1.fmt)(monthCalc.workedOvertidKr ?? monthCalc.overtidKr))))))) }),
         react_1.default.createElement(Skiftaret, { state: state, year: viewY }),
-        picker && (react_1.default.createElement(ShiftPickerSheet, { date: picker.date, current: picker.current, initialTab: picker.tab, fastLon: currentFastLon, regler: regler, overtime: (state.overtimeEntries || []).filter((e) => e.date === (0, hjalpare_js_1.dateKey)(picker.date)), onAddOvertime: (entry) => setState((st) => ({ ...st, overtimeEntries: [...(st.overtimeEntries || []), { id: (0, hjalpare_js_1.uid)(), ...entry }] })), onRemoveOvertime: (id) => setState((st) => ({ ...st, overtimeEntries: st.overtimeEntries.filter((e) => e.id !== id) })), onClose: () => setPicker(null), onPick: (val) => {
+        picker && (react_1.default.createElement(ShiftPickerSheet, { date: picker.date, current: picker.current, initialTab: picker.tab, settings:state.settings, allOvertime:state.overtimeEntries, fastLon: currentFastLon, regler: regler, overtime: (state.overtimeEntries || []).filter((e) => e.date === (0, hjalpare_js_1.dateKey)(picker.date)), onAddOvertime: (entry) => setState((st) => ({ ...st, overtimeEntries: [...(st.overtimeEntries || []), { id: (0, hjalpare_js_1.uid)(), ...entry }] })), onRemoveOvertime: (id) => setState((st) => ({ ...st, overtimeEntries: st.overtimeEntries.filter((e) => e.id !== id) })), onClose: () => setPicker(null), onPick: (val) => {
                 setDayShift(picker.date, val);
                 setPicker(null);
             } }))));
@@ -5174,6 +5190,15 @@ function addHoursToTime(t, hours) {
     const total = (h * 60 + m + hours * 60) % (24 * 60);
     return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
+exports.overlaps=function(entries,day,start,end){
+    const stamp=(date,time)=>Date.parse(date+"T"+time+"Z");
+    const span=(date,a,b)=>[stamp(date,a),stamp(date,b)+(b<a?86400000:0)];
+    const [a,b]=span(day,start,end);
+    return entries.some(it=>{
+        const [x,y]=span(it.date,it.start,it.end);
+        return a<y&&b>x;
+    });
+};
 function overtimeForEntry(dateStr, startStr, endStr) {
     const [y, mo, da] = dateStr.split("-").map(Number);
     const base = (0, hjalpare_js_1.toUTCDate)(y, mo - 1, da);

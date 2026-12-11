@@ -133,3 +133,11 @@ test('Undated items stay in the forecast after a month boundary',()=>{
  assert.equal(TL.plan(s,'2026-12-30').before,40250);
  assert.equal(TL.plan(s,'2027-01-02').before,40250);
 });
+test('Overtime spanning midnight rejects overlaps but allows adjacent entries',()=>{
+ const entries=[{date:'2026-12-31',start:'22:00',end:'02:00'}];
+ assert.equal(ob.overlaps(entries,'2027-01-01','00:30','02:30'),true);
+ assert.equal(ob.overlaps(entries,'2027-01-01','02:00','03:00'),false);
+ assert.equal(ob.overlaps(entries,'2026-12-31','22:00','02:00'),true);
+ const hours=ob.overtimeForEntry('2026-12-05','07:00','09:00');
+ assert.equal(hours.h72,2);assert.equal(hours.h94,0);
+});

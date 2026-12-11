@@ -329,6 +329,17 @@ jobs:
               await lp.waitForFunction(()=>document.documentElement.dataset.meTheme==='dark');
               await lp.goBack();
               await lp.getByRole('button',{name:'Ekonomisk tidslinje',exact:true}).waitFor({timeout:5000});
+              await press('Schema');
+              await press('4 N');
+              await press('Övertid');
+              await press('+ Lägg till övertid');
+              assert.equal(await lp.getByLabel('Övertiden börjar').inputValue(),'2026-12-05');
+              await lp.locator('input[type=time]').last().fill('07:00');
+              assert.equal(await lp.getByRole('button',{name:'Spara',exact:true}).isEnabled(),false);
+              await lp.locator('input[type=time]').last().fill('09:00');
+              await press('Spara');
+              await lp.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).overtimeEntries[0]?.date==='2026-12-05',anchor);
+              console.log('PASS overtime after night shift uses the following date and rejects equal times');
               assert.deepEqual(timelineErrors,[]);
               await ledger.close();
               console.log('PASS timeline, simulation, actual payment, widths and persistent reload');
