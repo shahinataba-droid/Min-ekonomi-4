@@ -128,3 +128,8 @@ test('Clamp the day, carry across years and allow payroll exceptions',()=>{
  assert.equal(TL.plan(fixture,'2026-12-24').end,'2027-01-25');
  assert.equal(TL.plan(fixture,'2026-12-23',0,{cost:2000,date:'2026-12-23'}).before,4250);
 });
+test('Undated items stay in the forecast after a month boundary',()=>{
+ const s={...base,privateExpenses:[{type:'onetime',id:'a',month:'2026-12',amount:200}]};
+ assert.equal(TL.plan(s,'2026-12-30').before,40250);
+ assert.equal(TL.plan(s,'2027-01-02').before,40250);
+});

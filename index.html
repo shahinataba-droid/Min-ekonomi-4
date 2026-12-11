@@ -607,7 +607,8 @@ function rowsForMonth(s,key,today){
  function add(series,kind,name,value,item,recurring=true){
   const id=series+"@"+key,amount=cash(cents(value));
   if(!Number.isFinite(amount)||(!amount&&kind!=="pay"))return;
-  const n=t.days?.[id]??t.days?.[series]??item?.dueDay;
+  const seriesDay=t.days?.[series];
+  const n=t.days?.[id]??seriesDay??item?.dueDay;
   const missing=kind!=="pay"&&!validDay(n);
   // Reserve undated debits immediately. Undated credits never boost spendable cash.
   let date=kind==="pay"?pay:missing?(key===today.slice(0,7)?today:key+"-01"):dayOf(key,n);
@@ -641,9 +642,10 @@ function plan(s,today,span=0,trial=null){
  const history=[],done=[],unplaced=[],pending=[];
  let opening=ready?cents(t.balance):0;
  for(const e of raw){
-  if(e.record){if(e.key>=month&&e.key<=end.slice(0,7))done.push(e);continue;}
+  if(e.record){if(e.key<=end.slice(0,7))done.push(e);continue;}
   if(e.date>end)continue;
-  if(e.missing&&e.amount>0){if(e.key>=month)unplaced.push(e);continue;}
+  if(e.missing&&e.amount>0){unplaced.push(e);continue;}
+  if(e.missing&&e.date<from)e.date=from;
   if(e.date<from){
    if(e.key>=month)done.push({...e,implicit:true});
    continue;
@@ -713,12 +715,12 @@ function DaySelect({label,n,onChange,unset,max=31}){
  return h("label",{className:"tl-field"},label,h("select",{"aria-label":label,value:n,onChange:e=>onChange(+e.target.value)},
   unset&&h("option",{value:0},unset),Array.from({length:max},(_,i)=>h("option",{key:i,value:i+1},i+1))));
 }
-function Setup({t,today,update,close,ready}){
+function Setup({t,today,update,close,ready,initialMonth}){
  const [raw,setRaw]=R.useState(""),[day,setDay]=R.useState(t.payDay||25),[auto,setAuto]=R.useState(t.adjust!==false);
  const [transfer,setTransfer]=R.useState(t.family==="transfer");
- const [month,setMonth]=R.useState(today.slice(0,7));
+ const [month,setMonth]=R.useState(initialMonth||today.slice(0,7));
  const [days,setDays]=R.useState(t.days||{});
- const [received,setReceived]=R.useState(false);
+ const [received,setReceived]=R.useState(!!t.paid?.["pay@"+today.slice(0,7)]);
  const payId="pay@"+month;
  const date=M.payday({days,payDay:day,adjust:auto},month);
  const number=currency(raw,true),renew=!!raw.trim()||!ready;
@@ -727,7 +729,7 @@ function Setup({t,today,update,close,ready}){
   update(old=>{
    let next={...old,payDay:day,adjust:auto,family:transfer?"transfer":"share",days};
    if(renew)next=M.reconcile(next,number,today);
-   if(received&&renew)next={...next,paid:{...next.paid,[key]:{delta:0}}};
+   if(renew){if(received)next.paid[key]={delta:0};else delete next.paid[key];}
    return next;
   });close();
  }
@@ -762,8 +764,8 @@ function Add({mode,today,end,trial,close,simulate,add,ready}){
   close();
  }
  return h(Sheet,{title:"Lägg till",onClose:close},h("div",{className:"tl-form"},
-  h("div",{className:"tl-tabs"},[["trial","Testköp"],["expense","Utgift"],["income","Inkomst"]].map(([id,label])=>h("button",{key:id,"aria-pressed":kind===id,onClick:()=>{setKind(id);if(id==="trial"&&date>end)setDate(today);}},label))),
-  h("p",null,test?"Testköpet syns bara här. Din riktiga budget och dina säkerhetskopior förblir oförändrade.":kind==="expense"?"Sparas som en engångsutgift i Privat och påverkar din budget.":"Sparas som en extra nettoinkomst i budgeten. Ange vad du får efter skatt."),
+  h("div",{className:"tl-tabs"},[["trial","Testköp"],["expense","Utgift"],["income","Inkomst"]].map(([id,label])=>h("button",{key:id,"aria-pressed":kind===id,onClick:()=>{if(id!==kind){setRaw("");setName("");}setKind(id);if(id==="trial"&&date>end)setDate(today);}},label))),
+  h("p",null,test&&!ready?"Ange saldot på tidslinjen innan du testar ett köp.":test?"Testköpet syns bara här. Din riktiga budget och dina säkerhetskopior förblir oförändrade.":kind==="expense"?"Sparas som en engångsutgift i Privat och påverkar din budget.":"Sparas som en extra nettoinkomst i budgeten. Ange vad du får efter skatt."),
   field("Namn"+(test?" (valfritt)":""),{value:name,maxLength:60,placeholder:test?"Testköp":kind==="income"?"T.ex. återbetalning":"T.ex. service",onChange:e=>setName(e.target.value)}),
   field("Belopp (kr)",{type:"text",inputMode:"decimal",placeholder:"0",value:raw,onChange:e=>setRaw(e.target.value)}),
   field("Datum",{type:"date",value:date,min:today,max,onChange:e=>setDate(e.target.value)}),
@@ -777,7 +779,15 @@ function Edit({row,update,close,ready,t,openSetup}){
  function setDate(){
   update(old=>{
    const days={...old.days};
-   if(repeat){days[row.series]=n;delete days[row.id];}else days[row.id]=n;
+   if(repeat){
+    // Preserve the effective day of prior months used in the running balance.
+    let key=old.asOf?.slice(0,7);
+    for(let i=0;key&&key<row.key&&i<12;i++,key=H.shiftMonthKey(key,1)){
+     const prior=row.series+"@"+key;
+     if(days[prior]==null)days[prior]=days[row.series]??row.item?.dueDay??0;
+    }
+    days[row.series]=n;delete days[row.id];
+   }else days[row.id]=n;
    return {...old,days};
   });close();
  }
@@ -786,7 +796,7 @@ function Edit({row,update,close,ready,t,openSetup}){
   h("div",{className:"tl-summary"},source[row.kind]+" · "+monthName(row.key),h("strong",null,signed(row.record?.amount??row.amount))),
   row.kind==="pay"?h(R.Fragment,null,h("p",null,row.actual?"Beräknad från sparad bruttolön och skatt.":"Prognos från löneberäkningen med bland annat OB och övertid. Extra nettoinkomster visas separat."),btn("Ändra lönedag",openSetup,"tl-secondary")):
   !row.record&&h(R.Fragment,null,h(DaySelect,{label:"Betalningsdag",n,onChange:setN,unset:"Datum saknas"}),
-   row.recurring&&h("label",{className:"tl-check"},h("input",{type:"checkbox",checked:repeat,onChange:e=>setRepeat(e.target.checked)}),"Använd samma dag varje gång"),
+   row.recurring&&h("label",{className:"tl-check"},h("input",{type:"checkbox",checked:repeat,onChange:e=>setRepeat(e.target.checked)}),"Upprepa från den här månaden"),
    h("p",null,"En dag som saknas i en kortare månad flyttas till månadens sista dag. Tidigare datum än saldodagen räknas som redan bokförda."),
    btn("Spara datum",setDate)),
   ready&&(row.record?btn("Ångra markering",()=>settle("undo"),"tl-secondary"):
@@ -824,7 +834,7 @@ function Timeline({state,setState,back}){
   setState(s=>({...s,[key]:[...s[key],item]}));
   if(date>p.end){setSpan(90);simulate(null);}
  }
- const setup=()=>show("setup");
+ const setup=()=>show({settings:true});
  const open=e=>show(e.kind==="trial"?"trial":e);
  const grouped=new Map();
  for(const e of p.events){if(!grouped.has(e.key))grouped.set(e.key,[]);grouped.get(e.key).push(e);}
@@ -836,7 +846,7 @@ function Timeline({state,setState,back}){
  function detail(title,arr,note){
   return arr.length>0&&h("details",{className:"tl-detail"},h("summary",null,title+" ("+arr.length+")"),arr.map(e=>h(Event,{key:e.id,e,open,ready,extra:note(e)})));
  }
- const plusButton=h("button",{type:"button",className:"tl-action","aria-label":"Lägg till eller testa köp",onClick:()=>show("trial")},icon(I.Plus,22));
+ const plusButton=h("button",{type:"button",className:"tl-action","aria-label":"Lägg till eller testa köp",onClick:()=>show("add")},icon(I.Plus,22));
  return h("div",{className:"tl"},
   h("header",null,h("button",{type:"button",onClick:back,"aria-label":"Tillbaka till översikt"},icon(I.ChevronLeft,25)),
    h("h1",null,"Ekonomisk tidslinje"),h("button",{type:"button",onClick:setup,"aria-label":"Saldo och datum"},icon(I.CalendarDays))),
@@ -877,9 +887,9 @@ function Timeline({state,setState,back}){
      h("p",null,"Tidslinjen utgår från ditt angivna saldo. Ändra det när något oväntat händer. Appen läser inte ditt bankkonto. En markerad betalning räknas aldrig dubbelt."),
      h("p",null,"Lönen hämtas från din löneprognos eller ditt sparade lönefacit. Extra nettoinkomster har egna datum. Nöjespengar reserveras enligt din budget. Ett testköp försvinner när du byter period eller lämnar tidslinjen."),
      btn("Ändra saldo, lönedag och familjedelning",setup,"tl-link")))),
-  modal==="setup"&&h(Setup,{t,today,update,close,ready}),
-  modal==="trial"&&h(Add,{mode:ready?"trial":"expense",today,end:p.end,trial:currentTrial?trial:null,close,simulate,add,ready}),
-  modal&&typeof modal==="object"&&h(Edit,{row:modal,update,close,ready,t,openSetup:setup}));
+  modal?.settings&&h(Setup,{t,today,update,close,ready,initialMonth:modal.month}),
+  (modal==="trial"||modal==="add")&&h(Add,{mode:ready?"trial":"expense",today,end:p.end,trial:modal==="trial"&&currentTrial?trial:null,close,simulate,add,ready}),
+  modal?.kind&&h(Edit,{row:modal,update,close,ready,t,openSetup:()=>show({settings:true,month:modal.key>=today.slice(0,7)?modal.key:undefined})}));
 }
 Object.assign(exports,{Timeline,Launch});
 
