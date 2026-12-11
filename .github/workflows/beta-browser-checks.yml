@@ -48,7 +48,7 @@ jobs:
               await page.goto('http://127.0.0.1:8765/Min-ekonomi-4/');
               const nav=page.getByRole('navigation',{name:'Huvudmeny'});
               await nav.waitFor();
-              assert.equal(await page.title(),'Min Ekonomi 4.0');
+              assert.equal(await page.title(),'Min Ekonomi 5.0');
               const install=await page.evaluate(async()=>{
                 const url=document.querySelector('link[rel=manifest]').href;
                 const m=await (await fetch(url)).json();
@@ -261,6 +261,60 @@ jobs:
               await cp.getByLabel('Lösenord till tidigare molnkopia',{exact:true}).waitFor();
               console.log('PASS forgetting trusted device requires manual password');
               await cloud.close();
+              // A new profile prevents these timeline checks from altering the backup fixture.
+              const ledger=await browser.newContext({...devices['Galaxy S9+'],timezoneId:'Europe/Stockholm'});
+              const lp=await ledger.newPage(), timelineErrors=[];
+              lp.on('pageerror',e=>timelineErrors.push(e.message));
+              await lp.clock.setFixedTime(new Date('2026-12-11T12:00:00Z'));
+              await lp.goto('http://127.0.0.1:8765/Min-ekonomi-4/');
+              const press=async name=>lp.getByRole('button',{name,exact:true}).click({timeout:6000});
+              const anchor='minekonomi-wrapped-beta:min-ekonomi-state';
+              await lp.waitForFunction(k=>localStorage.getItem(k),anchor);
+              await lp.evaluate(k=>{
+                const s=JSON.parse(localStorage.getItem(k));
+                s.privateExpenses=[14,17,21].map((dueDay,i)=>({name:['Elräkning','Bilförsäkring','Matkonto'][i],id:'e'+i,type:'onetime',amount:[1200,900,2100][i],month:'2026-12',dueDay}));
+                s.lonFacit={'2026-12':{brutto:42000,skatt:10000}};
+                localStorage.setItem(k,JSON.stringify(s));
+              },anchor);
+              await lp.reload();
+              await press('Ekonomisk tidslinje');
+              await press('Ange saldo idag');
+              await lp.getByLabel('Saldo idag (kr)').fill('8450');
+              await press('Spara och visa tidslinjen');
+              const balance=async()=>Number((await lp.locator('.tl-balance').innerText()).replace(/[^\d-]/g,''));
+              assert.equal(await balance(),4250);
+              await lp.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).timeline?.balance===8450,anchor);
+              const read=()=>lp.evaluate(k=>localStorage.getItem(k),anchor);
+              const original=await read();
+              await press('Testa ett köp');
+              await lp.getByLabel('Belopp (kr)',{exact:true}).fill('6000');
+              await press('Visa testköp');
+              assert.equal(await balance(),-1750);
+              assert.ok((await lp.locator('.tl-warning').innerText()).includes('21 december'));
+              assert.equal(await read(),original);
+              await press('30 dagar');
+              assert.equal(await lp.locator('.tl-trial').count(),0);
+              await press('90 dagar');
+              assert.ok(await lp.locator('.tl-pay').count()>=3);
+              for(const width of [320,384,430,1100]){
+                await lp.setViewportSize({width,height:820});
+                await lp.waitForTimeout(300);
+                assert.ok(await lp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'width '+width);
+              }
+              await lp.setViewportSize({width:384,height:824});
+              await press('Till nästa lön');
+              await lp.locator('.tl-event').filter({hasText:'Elräkning'}).click();
+              await press('Betald · dra från saldo');
+              assert.equal(await balance(),4250);
+              await lp.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).timeline?.balance===7250,anchor);
+              await lp.reload();
+              assert.equal(await balance(),4250);
+              await press('Tillbaka till översikt');
+              await press('Ekonomisk tidslinje');
+              assert.equal(await balance(),4250);
+              assert.deepEqual(timelineErrors,[]);
+              await ledger.close();
+              console.log('PASS timeline, simulation, actual payment, widths and persistent reload');
             } finally {await browser.close();}
           })().catch(e=>{console.error(e);process.exit(1)});
           EOF

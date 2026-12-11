@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<title>Min Ekonomi 4.0</title>
+<title>Min Ekonomi 5.0</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBFAF8">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -212,6 +212,7 @@ const lagring_js_1 = require("./lagring.js");
 const tema_js_1 = require("./ui/tema.js");
 const byggstenar_jsx_1 = require("./ui/byggstenar.jsx");
 const nodskarm_jsx_1 = require("./ui/nodskarm.jsx");
+const {Timeline} = require("./flikar/tidslinje.jsx");
 const oversikt_jsx_1 = require("./flikar/oversikt.jsx");
 const schema_jsx_1 = require("./flikar/schema.jsx");
 const familj_jsx_1 = require("./flikar/familj.jsx");
@@ -385,7 +386,17 @@ function MinEkonomi() {
     const now = new Date();
     const [viewY, setViewY] = (0, react_1.useState)(now.getFullYear());
     const [viewM, setViewM] = (0, react_1.useState)(now.getMonth());
-    const [tab, setTab] = (0, react_1.useState)("overview");
+    const [tab, selectTab] = (0, react_1.useState)(()=>window.location.hash==="#tidslinje"?"timeline":"overview");
+    const setTab=id=>{
+        if(id==="timeline"&&tab!=="timeline")window.history.pushState(null,"","#tidslinje");
+        else if(tab==="timeline"&&id!=="timeline")window.history.replaceState(null,"",window.location.pathname+window.location.search);
+        selectTab(id);
+    };
+    (0, react_1.useEffect)(()=>{
+        const onNav=()=>selectTab(current=>window.location.hash==="#tidslinje"?"timeline":current==="timeline"?"overview":current);
+        window.addEventListener("popstate",onNav);
+        return ()=>window.removeEventListener("popstate",onNav);
+    },[]);
     const [showSettings, setShowSettings] = (0, react_1.useState)(false);
     const [settingsStart,setSettingsStart]=(0,react_1.useState)(null);
     // Mörkt läge följer telefonen som standard, men går att låsa i inställningarna.
@@ -493,10 +504,11 @@ function MinEkonomi() {
     return (react_1.default.createElement("div", { className:"me-app", "data-me-tab":tab, style: { fontFamily: tema_js_1.FONT, background: tema_js_1.C.bg, minHeight: "100vh", color: tema_js_1.C.text } },
         react_1.default.createElement(byggstenar_jsx_1.GlobalStyle, null),
         react_1.default.createElement("div", { style: { maxWidth: bred ? 1040 : 480, margin: "0 auto", padding: bred ? "0 26px calc(116px + env(safe-area-inset-bottom))" : "0 max(16px, env(safe-area-inset-right)) calc(116px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left))", position: "relative" } },
-            react_1.default.createElement("div", { style: { position: "absolute", top: 28, right: 16, zIndex: 5 } },
+            tab!=="timeline" && react_1.default.createElement("div", { style: { position: "absolute", top: 28, right: 16, zIndex: 5 } },
                 react_1.default.createElement(byggstenar_jsx_1.IconBtn, { icon: lucide_react_1.Settings, onClick: () => {setSettingsStart(null);setShowSettings(true);}, label: "Inst\u00E4llningar" })),
             react_1.default.createElement("div", { key: tab, className: "me-view" },
-                tab === "overview" && (react_1.default.createElement(oversikt_jsx_1.OverviewTab, { state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView, monthCalc: monthCalc, familyTotal: familyTotal, privateTotal: privateTotal, aterstall:ersattData, driveBadge:react_1.default.createElement(installningar_jsx_1.DriveStatusBadge,{state,onOpen:()=>{setSettingsStart("drive");setShowSettings(true);}}) })),
+                tab === "timeline" && react_1.default.createElement(Timeline,{state,setState,back:()=>setTab("overview")}),
+                tab === "overview" && (react_1.default.createElement(oversikt_jsx_1.OverviewTab, { openTimeline:()=>setTab("timeline"),state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView, monthCalc: monthCalc, familyTotal: familyTotal, privateTotal: privateTotal, aterstall:ersattData, driveBadge:react_1.default.createElement(installningar_jsx_1.DriveStatusBadge,{state,onOpen:()=>{setSettingsStart("drive");setShowSettings(true);}}) })),
                 tab === "schedule" && (react_1.default.createElement(schema_jsx_1.ScheduleTab, { state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView, monthCalc: monthCalc })),
                 tab === "family" && react_1.default.createElement(familj_jsx_1.FamilyTab, { state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView }),
                 tab === "private" && react_1.default.createElement(privat_jsx_1.PrivateTab, { state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView })),
@@ -519,7 +531,7 @@ function MinEkonomi() {
             } },
             react_1.default.createElement("div", { style: { maxWidth: bred ? 560 : 480, margin: "0 auto", display: "flex", justifyContent: "space-around" } }, TABS.map((t) => {
                 const Icon = t.icon;
-                const active = tab === t.id;
+                const active = tab === t.id || (tab==="timeline"&&t.id==="overview");
                 return (react_1.default.createElement("button", { key: t.id, className:"me-nav-item", "data-me-nav":t.id, "aria-current":active?"page":undefined, onClick: () => setTab(t.id), style: {
                         border: "none",
                         background: "none",
@@ -536,6 +548,340 @@ function MinEkonomi() {
             }))),
         showSettings && (react_1.default.createElement(installningar_jsx_1.SettingsSheet, { state: state, setState: setState, onClose: () => setShowSettings(false), aterstall: ersattData,initialSection:settingsStart }))));
 }
+
+},
+"src/motor/tidslinje.js":function(module,exports,require){
+"use strict";
+const H=require("./hjalpare.js"), U=require("./utgifter.js"), P=require("./prognos.js"), S=require("./schema.js");
+const dayOf=(key,n)=>{
+ const [y,m]=key.split("-").map(Number);
+ return H.dateKey(H.toUTCDate(y,m-1,Math.min(n,H.toUTCDate(y,m,0).getUTCDate())));
+};
+const utc=k=>new Date(k+"T00:00:00Z");
+function localDay(now=new Date()){
+ return H.dateKey(H.toUTCDate(now.getFullYear(),now.getMonth(),now.getDate()));
+}
+const plus=(date,n)=>H.dateKey(H.addDays(utc(date),n));
+const validDay=n=>Number.isInteger(n)&&n>=1&&n<=31;
+const cents=x=>Math.round(Number(x)*100);
+const cash=x=>x/100;
+function payday(t,key){
+ const override=t.days?.["pay@"+key];
+ if(validDay(override))return dayOf(key,override);
+ let k=dayOf(key,validDay(t.payDay)?t.payDay:25);
+ if(t.adjust!==false){
+  while(utc(k).getUTCDay()%6===0||S.isRedDay(utc(k))||["12-24","12-31","06-"+String(S.holidaysForYear(+key.slice(0,4)).midsommarAfton.getUTCDate()).padStart(2,"0")].includes(k.slice(5))){
+   const prev=plus(k,-1);
+   if(!prev.startsWith(key))break;
+   k=prev;
+  }
+ }
+ return k;
+}
+function hasBalance(t,today){
+ return !!t&&Number.isFinite(t.balance)&&typeof t.asOf==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(t.asOf)&&t.asOf<=today&&t.asOf>=plus(today,-93);
+}
+// The bank balance is independent of budget checkpoints. Only a confirmed
+// payment may change it. An already booked transaction has zero balance effect.
+function reconcile(t,amount,date){
+ const paid={};
+ for(const [id,p] of Object.entries(t.paid||{})){
+  if(p&&id.split("@").pop()>=date.slice(0,7))paid[id]={...p,delta:0};
+ }
+ return {...t,asOf:date,balance:cash(cents(amount)),paid};
+}
+function settle(t,row,action){
+ const paid={...t.paid},prior=paid[row.id];
+ if(action==="undo"){
+  delete paid[row.id];
+  return {...t,balance:cash(cents(t.balance)-cents(prior?.delta||0)),paid};
+ }
+ if(prior||row.kind==="trial")return t;
+ const delta=action==="apply"?row.amount:0;
+ paid[row.id]={delta,amount:row.amount};
+ return {...t,paid,balance:cash(cents(t.balance)+cents(delta))};
+}
+function rowsForMonth(s,key,today){
+ const t=s.timeline||{},[y,m]=key.split("-").map(Number),net=P.monthNetResult(s,y,m-1);
+ const rows=[],pay=payday(t,key);
+ function add(series,kind,name,value,item,recurring=true){
+  const id=series+"@"+key,amount=cash(cents(value));
+  if(!Number.isFinite(amount)||(!amount&&kind!=="pay"))return;
+  const n=t.days?.[id]??t.days?.[series]??item?.dueDay;
+  const missing=kind!=="pay"&&!validDay(n);
+  // Reserve undated debits immediately. Undated credits never boost spendable cash.
+  let date=kind==="pay"?pay:missing?(key===today.slice(0,7)?today:key+"-01"):dayOf(key,n);
+  const record=t.paid?.[id];
+  rows.push({id,series,kind,name,amount,key,item,date,missing,recurring,record,
+   actual:kind==="pay"&&net.facit,day:validDay(n)?n:0});
+ }
+ add("pay","pay","Lön",net.netto-net.extra.net);
+ for(const [i,it] of net.extra.items.entries())if(it.kind==="net")add("income:"+(it.id??i),"income",it.name||"Extra inkomst",it.amount,it,!!it.yearly);
+ function bills(items,kind){
+  items.forEach((it,i)=>{
+   if(U.isExpenseActive(it,key))add(kind+":"+(it.id??i),kind,it.name||"Utgift",-U.amountForMonth(it,key),it,it.type!=="onetime");
+  });
+ }
+ bills(s.privateExpenses,"private");
+ if(t.family==="transfer"){
+  bills(s.familyExpenses,"family");
+  add("linda","transfer","Från Linda",net.family-net.jag);
+ }else if(net.jag===net.family)bills(s.familyExpenses,"family");
+ else add("share","share","Min del av familjens utgifter",-net.jag);
+ add("spend","spend","Nöjespengar",-net.spending);
+ return rows;
+}
+function plan(s,today,span=0,trial=null){
+ const t=s.timeline||{},ready=hasBalance(t,today),from=ready?t.asOf:today;
+ const first=from.slice(0,7),month=today.slice(0,7),limit=plus(today,Math.max(92,span));
+ const raw=[];
+ for(let key=first;key<=limit.slice(0,7);key=H.shiftMonthKey(key,1))raw.push(...rowsForMonth(s,key,today));
+ const next=raw.find(e=>e.kind==="pay"&&e.date>=today&&!e.record);
+ const end=span?plus(today,span-1):next?.date||plus(today,89);
+ const history=[],done=[],unplaced=[],pending=[];
+ let opening=ready?cents(t.balance):0;
+ for(const e of raw){
+  if(e.record){if(e.key>=month&&e.key<=end.slice(0,7))done.push(e);continue;}
+  if(e.date>end)continue;
+  if(e.missing&&e.amount>0){if(e.key>=month)unplaced.push(e);continue;}
+  if(e.date<from){
+   if(e.key>=month)done.push({...e,implicit:true});
+   continue;
+  }
+  if(e.date<today){opening+=cents(e.amount);history.push(e);continue;}
+  pending.push(e);
+ }
+ if(trial&&trial.date>=today&&trial.date<=end&&trial.cost>0)pending.push({id:"trial",kind:"trial",name:trial.name||"Testköp",date:trial.date,amount:-cash(cents(trial.cost)),key:trial.date.slice(0,7)});
+ const rank=e=>e.kind==="pay"?0:e.amount>0?1:e.kind==="trial"?3:2;
+ pending.sort((a,b)=>a.date.localeCompare(b.date)||rank(a)-rank(b));
+ let balance=opening,expenses=0,income=0,low=balance,lowDay=today,before,after,shortDay=balance<0?today:null;
+ const events=pending.map(e=>{
+  const delta=cents(e.amount);
+  if(e===next)before=balance;
+  balance+=delta;
+  if(e===next)after=balance;
+  if(balance<low){low=balance;lowDay=e.date;}
+  if(balance<0&&!shortDay)shortDay=e.date;
+  if(delta<0)expenses-=delta;else income+=delta;
+  return {...e,saldo:cash(balance)};
+ });
+ return {today,ready,end,events,done,unplaced,history,next,opening:cash(opening),closing:cash(balance),low:cash(low),lowDay,shortDay,
+  expenses:cash(expenses),income:cash(income),before:cash(before??balance),after:after==null?null:cash(after)};
+}
+Object.assign(exports,{localDay,dayOf,plus,payday,reconcile,settle,plan,hasBalance,rowsForMonth});
+
+},
+"src/flikar/tidslinje.jsx":function(module,exports,require){
+"use strict";
+const R=require("react"),h=R.createElement,I=require("lucide-react");
+const H=require("../motor/hjalpare.js"), M=require("../motor/tidslinje.js"),C=require("../ui/kategorier.jsx");
+const {Sheet}=require("../ui/byggstenar.jsx");
+const money=H.fmtOre;
+const signed=x=>(x<0?"−":"+")+money(Math.abs(x));
+const monthName=k=>H.MONTHS[Number(k.slice(5,7))-1];
+const dateText=k=>Number(k.slice(8))+" "+monthName(k).toLowerCase();
+const field=(label,props)=>h("label",{className:"tl-field"},label,h("input",{...props,"aria-label":label}));
+const btn=(text,onClick,cl="tl-primary",disabled=false)=>h("button",{type:"button",className:cl,onClick,disabled},text);
+const icon=(component,size=21)=>h(component,{size,"aria-hidden":true,strokeWidth:1.9});
+const currency=(raw,negative=false)=>{
+ const s=String(raw).replace(/\s/g,"").replace(",",".");
+ return /^-?\d{1,10}(?:\.\d{1,2})?$/.test(s)&&(negative||Number(s)>0)?Number(s):null;
+};
+const valueText=n=>n==null?"":String(n).replace(".",",");
+const pathGlyph=(d,size=22)=>h("svg",{width:size,height:size,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.8,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":true},h("path",{d}));
+const lineIcon=()=>pathGlyph("M6 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6M6 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6M6 9v6M13 6h8m-8 12h5");
+function useToday(){
+ const [day,set]=R.useState(M.localDay);
+ R.useEffect(()=>{
+  const tick=()=>set(M.localDay());
+  const timer=setInterval(tick,30000);
+  document.addEventListener("visibilitychange",tick);
+  return ()=>{clearInterval(timer);document.removeEventListener("visibilitychange",tick);};
+ },[]);
+ return day;
+}
+function Launch({state,open}){
+ const day=useToday();
+ const p=R.useMemo(()=>M.hasBalance(state.timeline,day)?M.plan(state,day):null,[state,day]);
+ return h("button",{className:"tl-launch",onClick:open,type:"button","aria-label":"Ekonomisk tidslinje"},
+  h("span",{className:"tl-launch-icon"},lineIcon()),
+  h("span",null,h("strong",null,"Ekonomisk tidslinje"),h("small",null,p&&p.next?
+   money(p.before)+" före lönen "+dateText(p.next.date):"Se kommande betalningar och testa ett köp")),
+  icon(I.ChevronRight,18));
+}
+function DaySelect({label,n,onChange,unset,max=31}){
+ return h("label",{className:"tl-field"},label,h("select",{"aria-label":label,value:n,onChange:e=>onChange(+e.target.value)},
+  unset&&h("option",{value:0},unset),Array.from({length:max},(_,i)=>h("option",{key:i,value:i+1},i+1))));
+}
+function Setup({t,today,update,close,ready}){
+ const [raw,setRaw]=R.useState(""),[day,setDay]=R.useState(t.payDay||25),[auto,setAuto]=R.useState(t.adjust!==false);
+ const [transfer,setTransfer]=R.useState(t.family==="transfer");
+ const [month,setMonth]=R.useState(today.slice(0,7));
+ const [days,setDays]=R.useState(t.days||{});
+ const [received,setReceived]=R.useState(false);
+ const payId="pay@"+month;
+ const date=M.payday({days,payDay:day,adjust:auto},month);
+ const number=currency(raw,true),renew=!!raw.trim()||!ready;
+ const key="pay@"+today.slice(0,7);
+ function save(){
+  update(old=>{
+   let next={...old,payDay:day,adjust:auto,family:transfer?"transfer":"share",days};
+   if(renew)next=M.reconcile(next,number,today);
+   if(received&&renew)next={...next,paid:{...next.paid,[key]:{delta:0}}};
+   return next;
+  });close();
+ }
+ return h(Sheet,{title:ready?"Saldo och datum":"Starta tidslinjen",onClose:close},
+  h("div",{className:"tl-form"},
+   h("p",null,"Utgå från vad du har på kontot just nu. Saldot gäller bara tidslinjen och påverkar inte ditt sparmål."),
+   field("Saldo idag (kr)",{type:"text",inputMode:"decimal",value:raw,onChange:e=>setRaw(e.target.value),placeholder:ready?"Lämna tomt för att behålla":"Skriv ditt kontosaldo"}),
+   renew&&h("label",{className:"tl-check"},h("input",{type:"checkbox",checked:received,onChange:e=>setReceived(e.target.checked)}),"Den här månadens lön finns redan i saldot"),
+   h("p",null,"Datum före saldodagen räknas som bokförda. Markera dagens och odaterade betalningar som redan inräknade om de syns på kontot."),
+   h(DaySelect,{label:"Ordinarie lönedag",n:day,onChange:setDay}),
+   h("label",{className:"tl-check"},h("input",{type:"checkbox",checked:auto,onChange:e=>setAuto(e.target.checked)}),"Flytta lön till föregående vardag vid helg"),
+   h("div",{className:"tl-pair"},
+    h("label",{className:"tl-field"},"Månad",h("select",{value:month,onChange:e=>setMonth(e.target.value)},Array.from({length:5},(_,i)=>{
+     const k=H.shiftMonthKey(today.slice(0,7),i);return h("option",{key:k,value:k},monthName(k)+" "+k.slice(0,4));
+    }))),
+    h(DaySelect,{label:"Avvikande lönedag",n:days[payId]||0,max:+M.dayOf(month,31).slice(8),unset:"Automatisk",onChange:n=>{const d={...days};if(n)d[payId]=n;else delete d[payId];setDays(d);}})),
+   h("p",null,"Planerad utbetalning "+dateText(date)+". En avvikande dag gäller bara den valda månaden."),
+   h("label",{className:"tl-check"},h("input",{type:"checkbox",checked:transfer,onChange:e=>setTransfer(e.target.checked)}),"Jag betalar familjens räkningar och får pengar från Linda"),
+   h("p",null,transfer?"Alla familjens räkningar visas. Ange när Lindas del kommer in i tidslinjen.":"Om ni delar på kostnaderna visas din del som en samlad betalning. Betalda poster följer respektive visningssätt."),
+   btn("Spara och visa tidslinjen",save,"tl-primary",renew&&number===null)));
+}
+function Add({mode,today,end,trial,close,simulate,add,ready}){
+ const [kind,setKind]=R.useState(mode),[raw,setRaw]=R.useState(trial?valueText(trial.cost):""),[name,setName]=R.useState(trial?.name||"");
+ const [date,setDate]=R.useState(trial?.date||today),cost=currency(raw);
+ const test=kind==="trial";
+ const max=test?end:M.plus(today,89);
+ const valid=cost!==null&&date>=today&&date<=max&&(test?ready:!!name.trim());
+ function submit(){
+  if(!valid)return;
+  const entry={date,name:name.trim()||(test?"Testköp":"Post"),cost};
+  if(test)simulate(entry);else add(entry,kind);
+  close();
+ }
+ return h(Sheet,{title:"Lägg till",onClose:close},h("div",{className:"tl-form"},
+  h("div",{className:"tl-tabs"},[["trial","Testköp"],["expense","Utgift"],["income","Inkomst"]].map(([id,label])=>h("button",{key:id,"aria-pressed":kind===id,onClick:()=>{setKind(id);if(id==="trial"&&date>end)setDate(today);}},label))),
+  h("p",null,test?"Testköpet syns bara här. Din riktiga budget och dina säkerhetskopior förblir oförändrade.":kind==="expense"?"Sparas som en engångsutgift i Privat och påverkar din budget.":"Sparas som en extra nettoinkomst i budgeten. Ange vad du får efter skatt."),
+  field("Namn"+(test?" (valfritt)":""),{value:name,maxLength:60,placeholder:test?"Testköp":kind==="income"?"T.ex. återbetalning":"T.ex. service",onChange:e=>setName(e.target.value)}),
+  field("Belopp (kr)",{type:"text",inputMode:"decimal",placeholder:"0",value:raw,onChange:e=>setRaw(e.target.value)}),
+  field("Datum",{type:"date",value:date,min:today,max,onChange:e=>setDate(e.target.value)}),
+  test&&h("p",null,"Du kan testa köp fram till "+dateText(end)+". Välj 90 dagar för en längre period."),
+  btn(test?"Visa testköp":kind==="expense"?"Spara privat utgift":"Spara nettoinkomst",submit,"tl-primary",!valid)));
+}
+const source={pay:"Nettolön",income:"Extra nettoinkomst",share:"Familj efter Lindas del",transfer:"Lindas del",family:"Familj",private:"Privat",spend:"Budget för nöjen"};
+function Edit({row,update,close,ready,t,openSetup}){
+ const [n,setN]=R.useState(row.day),[repeat,setRepeat]=R.useState(row.recurring&&t.days?.[row.id]==null);
+ const credit=row.amount>0;
+ function setDate(){
+  update(old=>{
+   const days={...old.days};
+   if(repeat){days[row.series]=n;delete days[row.id];}else days[row.id]=n;
+   return {...old,days};
+  });close();
+ }
+ const settle=action=>{update(old=>M.settle(old,row,action));close();};
+ return h(Sheet,{title:row.name,onClose:close},h("div",{className:"tl-form"},
+  h("div",{className:"tl-summary"},source[row.kind]+" · "+monthName(row.key),h("strong",null,signed(row.record?.amount??row.amount))),
+  row.kind==="pay"?h(R.Fragment,null,h("p",null,row.actual?"Beräknad från sparad bruttolön och skatt.":"Prognos från löneberäkningen med bland annat OB och övertid. Extra nettoinkomster visas separat."),btn("Ändra lönedag",openSetup,"tl-secondary")):
+  !row.record&&h(R.Fragment,null,h(DaySelect,{label:"Betalningsdag",n,onChange:setN,unset:"Datum saknas"}),
+   row.recurring&&h("label",{className:"tl-check"},h("input",{type:"checkbox",checked:repeat,onChange:e=>setRepeat(e.target.checked)}),"Använd samma dag varje gång"),
+   h("p",null,"En dag som saknas i en kortare månad flyttas till månadens sista dag. Tidigare datum än saldodagen räknas som redan bokförda."),
+   btn("Spara datum",setDate)),
+  ready&&(row.record?btn("Ångra markering",()=>settle("undo"),"tl-secondary"):
+   row.implicit?h("p",null,"Datumet ligger före ditt registrerade saldo. Om posten återstår, flytta den till rätt dag."):
+   h(R.Fragment,null,h("div",{className:"tl-divider"}),h("strong",null,credit?"Har du fått pengarna?":"Är den redan betald?"),
+    btn(credit?"Mottagen · lägg till i saldo":"Betald · dra från saldo",()=>settle("apply"),"tl-secondary"),
+    btn("Redan inräknad i saldot",()=>settle("included"),"tl-secondary"),
+    h("p",null,"Markeringen gäller bara den här månaden i tidslinjen.")))));
+}
+function Event({e,open,ready,extra}){
+ const credit=e.amount>0,trial=e.kind==="trial",pay=e.kind==="pay";
+ const title=pay?e.actual?"Lön · Spec":"Lön":e.name;
+ const note=extra||(!ready?"":("Saldo "+money(e.saldo)));
+ return h("button",{type:"button",className:"tl-event"+(credit?" tl-credit":"")+(trial?" tl-trial":"")+(pay?" tl-pay":""),onClick:()=>open(e)},
+  h("span",{className:"tl-day"},e.missing?"–":+e.date.slice(8),h("small",null,monthName(e.key).slice(0,3).toLowerCase())),
+  h("span",{className:"tl-symbol"},extra&&e.record?icon(I.Check):trial?pathGlyph("M5 8h14l2 13H3L5 8Zm3 1V6a4 4 0 0 1 8 0v3"):
+   pay||credit?icon(I.Wallet):e.kind==="share"?icon(I.Users):h(C.CatIcon,{cat:C.categoryOf(e.item||{name:e.name}),size:36})),
+  h("span",{className:"tl-description"},h("strong",null,title,pay&&!e.actual&&h("em",null,"Prognos"),trial&&h("em",null,"Test")),
+   !extra&&e.missing&&h("small",{className:"tl-missing"},"Ange datum"),note&&h("small",null,note)),
+  h("strong",{className:"tl-sum"},signed(e.record?.amount??e.amount)));
+}
+function Timeline({state,setState,back}){
+ const today=useToday(),t=state.timeline||{};
+ const [span,setSpan]=R.useState(0),[trial,simulate]=R.useState(null),[modal,show]=R.useState(null);
+ const baseline=R.useMemo(()=>M.plan(state,today,span),[state,today,span]);
+ const p=R.useMemo(()=>trial?M.plan(state,today,span,trial):baseline,[state,today,span,trial,baseline]);
+ const until=span===0&&!!p.next;
+ const currentTrial=p.events.some(e=>e.kind==="trial");
+ const ready=p.ready;
+ const update=f=>setState(s=>({...s,timeline:f(s.timeline||{})}));
+ const close=()=>show(null);
+ function add({date,cost,name},kind){
+  const expense=kind==="expense",key=expense?"privateExpenses":"extraIncomes";
+  const item={id:H.uid(),name,amount:cost,month:date.slice(0,7),dueDay:+date.slice(8),...(expense?{type:"onetime"}:{kind:"net",yearly:false})};
+  setState(s=>({...s,[key]:[...s[key],item]}));
+  if(date>p.end){setSpan(90);simulate(null);}
+ }
+ const setup=()=>show("setup");
+ const open=e=>show(e.kind==="trial"?"trial":e);
+ const grouped=new Map();
+ for(const e of p.events){if(!grouped.has(e.key))grouped.set(e.key,[]);grouped.get(e.key).push(e);}
+ const moneyBox=(label,amount)=>h("div",null,h("small",null,label),h("strong",null,money(amount)));
+ const upcoming=until?p.events.filter(e=>e.date<p.next.date):p.events;
+ const amountOut=H.ore(upcoming.reduce((sum,e)=>sum+Math.max(0,-e.amount),0));
+ const amountIn=H.ore(upcoming.reduce((sum,e)=>sum+Math.max(0,e.amount),0));
+ const missing=p.events.filter(e=>e.missing).length;
+ function detail(title,arr,note){
+  return arr.length>0&&h("details",{className:"tl-detail"},h("summary",null,title+" ("+arr.length+")"),arr.map(e=>h(Event,{key:e.id,e,open,ready,extra:note(e)})));
+ }
+ const plusButton=h("button",{type:"button",className:"tl-action","aria-label":"Lägg till eller testa köp",onClick:()=>show("trial")},icon(I.Plus,22));
+ return h("div",{className:"tl"},
+  h("header",null,h("button",{type:"button",onClick:back,"aria-label":"Tillbaka till översikt"},icon(I.ChevronLeft,25)),
+   h("h1",null,"Ekonomisk tidslinje"),h("button",{type:"button",onClick:setup,"aria-label":"Saldo och datum"},icon(I.CalendarDays))),
+  h("div",{className:"tl-tabs"},[[0,"Till nästa lön"],[30,"30 dagar"],[90,"90 dagar"]].map(([value,label])=>
+   h("button",{key:value,"aria-pressed":span===value,onClick:()=>{setSpan(value);if(value!==span)simulate(null);}},label))),
+  h("div",{className:"tl-columns"},
+   h("div",{className:"tl-lead"},
+    ready?h("section",{className:"tl-hero"},
+     h("div",{className:"tl-kicker"},until?"Kvar före nästa lön":"Saldo den "+dateText(p.end),currentTrial&&" · Test"),
+     h("strong",{className:"tl-balance","aria-live":"polite"},money(until?p.before:p.closing)),
+     h("div",{className:"tl-stats"},moneyBox(t.asOf===today?"Saldo idag":"Beräknat idag",p.opening),moneyBox("Planerade utgifter",amountOut)),
+     amountIn!==0&&h("small",null,"Inkomster under perioden +"+money(amountIn))):
+    h("section",{className:"tl-hero tl-welcome"},
+     h("div",{className:"tl-kicker"},"Från idag till nästa lön"),
+     h("h2",null,t.asOf?"Uppdatera ditt saldo":"Vad har du kvar?"),
+     h("p",null,"Ange saldot på ditt konto så ser du vad som blir kvar efter dina planerade betalningar."),
+     btn("Ange saldo idag",setup,"tl-light")),
+    ready&&h("div",{className:"tl-tools"},btn(t.asOf===today?"Ändra saldo":"Stäm av saldo",setup,"tl-link"),btn(currentTrial?"Ändra testköp":"Testa ett köp",()=>show("trial"),"tl-test")),
+    ready&&t.asOf!==today&&h("p",{className:"tl-note"},"Senast avstämt "+dateText(t.asOf)+". Saldot bygger på planerade betalningar sedan dess."),
+    currentTrial&&h("div",{className:"tl-notice","aria-live":"polite"},
+     h("strong",null,"Testköp · "+money(trial.cost)),
+     h("p",null,until?"Utan testköpet har du "+money(baseline.before)+" före lönen.":"Utan testköpet är slutsaldot "+money(baseline.closing)+"."),
+     baseline.next&&trial.date<baseline.next.date&&baseline.after!=null&&h("p",null,"Om du väntar till lönen "+dateText(baseline.next.date)+" har du "+money(H.ore(baseline.after-trial.cost))+" direkt efter köpet, före övriga betalningar den dagen."),
+     btn("Ta bort testköpet",()=>simulate(null),"tl-link")),
+    ready&&p.low<0&&h("div",{className:"tl-notice tl-warning",role:"status"},h("strong",null,"Det saknas "+money(-p.low)+" den "+dateText(p.lowDay)),h("p",null,"Saldot går under noll "+dateText(p.shortDay)+". Kontrollera betalningsdagarna.")),
+    ready&&span!==0&&p.low>=0&&h("div",{className:"tl-notice"},"Lägsta saldo "+money(p.low)+" den "+dateText(p.lowDay)+"."),
+    missing>0&&h("p",{className:"tl-note"},missing===1?"En utgift saknar datum. ":missing+" utgifter saknar datum. ","Beloppet reserveras direkt i respektive månad. Tryck på raden för att ange dag."),
+    p.unplaced.length>0&&h("div",{className:"tl-notice"},h("strong",null,"Inkomster utan datum"),h("p",null,"Räknas först när du väljer dag eller bekräftar insättningen."),p.unplaced.map(e=>h(Event,{key:e.id,e,open,ready,extra:"Ange datum"})))),
+   h("section",{className:"tl-list"},
+    grouped.size===0&&h("div",{className:"tl-heading"},h("h2",null,"Inga planerade poster"),plusButton),
+    Array.from(grouped,([key,events],i)=>h("section",{key},
+     h("div",{className:"tl-heading"},h("h2",null,monthName(key)+(key.slice(0,4)!==today.slice(0,4)?" "+key.slice(0,4):"")),i===0&&plusButton),
+     h("div",{className:"tl-line"},events.map(e=>h(Event,{key:e.id,e,open,ready}))))),
+    h("p",{className:"tl-note"},"Tryck på en post för datum och betalningsstatus. Lönen räknas först på lönedagen."),
+    detail("Inräknat sedan avstämningen",p.history,()=>"Beräknat i dagens saldo"),
+    detail("Redan i saldot",p.done,e=>e.implicit?"Före saldodagen":e.amount>0?"Mottagen":"Betald"),
+    h("details",{className:"tl-detail"},h("summary",null,"Så räknas saldot"),
+     h("p",null,"Tidslinjen utgår från ditt angivna saldo. Ändra det när något oväntat händer. Appen läser inte ditt bankkonto. En markerad betalning räknas aldrig dubbelt."),
+     h("p",null,"Lönen hämtas från din löneprognos eller ditt sparade lönefacit. Extra nettoinkomster har egna datum. Nöjespengar reserveras enligt din budget. Ett testköp försvinner när du byter period eller lämnar tidslinjen."),
+     btn("Ändra saldo, lönedag och familjedelning",setup,"tl-link")))),
+  modal==="setup"&&h(Setup,{t,today,update,close,ready}),
+  modal==="trial"&&h(Add,{mode:ready?"trial":"expense",today,end:p.end,trial:currentTrial?trial:null,close,simulate,add,ready}),
+  modal&&typeof modal==="object"&&h(Edit,{row:modal,update,close,ready,t,openSetup:setup}));
+}
+Object.assign(exports,{Timeline,Launch});
 
 },
 "src/flikar/familj.jsx":function(module,exports,require){
@@ -2221,7 +2567,7 @@ function BackupNotice({ state, setState }) {
             font: "inherit",
         } },
         react_1.default.createElement("span", { style: { width: 6, height: 6, borderRadius: 3, background: tema_js_1.C.orange, flexShrink: 0 } }),
-        react_1.default.createElement("span", { style: { flex: 1, ...tema_js_1.T.small, color: tema_js_1.C.sub } }, days === null ? "Ingen säkerhetskopia än" : `Säkerhetskopia för ${days} dagar sedan`),
+        react_1.default.createElement("span", { style: { flex: 1, ...tema_js_1.T.small, color: tema_js_1.C.sub } }, days === null ? "Lokal export · okrypterad fil" : `Lokal export för ${days} dagar sedan · okrypterad`),
         react_1.default.createElement("span", { style: { ...tema_js_1.T.small, fontWeight: 700, color: tema_js_1.C.blue } }, "Spara")));
 }
 function YearSummaryCard({ state, setState, year }) {
@@ -2461,7 +2807,7 @@ function NyEnhet({ state, aterstall }) {
     const filRef = react_1.default.useRef(null);
     const [fel, setFel] = (0, react_1.useState)(null);
     const tom = !state.familyExpenses.length && !state.privateExpenses.length && !state.overtimeEntries.length &&
-        !Object.keys(state.overrides || {}).length && !Object.keys(state.lonFacit || {}).length;
+        !Object.keys(state.overrides || {}).length && !Object.keys(state.lonFacit || {}).length && !state.timeline && !state.extraIncomes.length;
     if (!tom)
         return null;
     const lasIn = (e) => {
@@ -2813,7 +3159,7 @@ function BudgetInsights({data}){
   h("p",{className:"me-budget-note"},"Bygger på registrerade utgifter och löneberäkningar, inte banktransaktioner. Ändringar från 100 kr visas. Jämförelser kan påverkas av när räkningar förfaller och vilka uppgifter som registrerats."));
 }
 
-function OverviewTab({ state, setState, viewY, viewM, setView, monthCalc, familyTotal, privateTotal,driveBadge,aterstall }) {
+function OverviewTab({ openTimeline,state, setState, viewY, viewM, setView, monthCalc, familyTotal, privateTotal,driveBadge,aterstall }) {
     const bred = (0, byggstenar_jsx_1.useBred)();
     const [nyhet, setNyhet] = (0, react_1.useState)(null);
     const [budgetOpen,setBudgetOpen]=(0,react_1.useState)(false);
@@ -2948,8 +3294,7 @@ function OverviewTab({ state, setState, viewY, viewM, setView, monthCalc, family
         expenseOverview);
     return (react_1.default.createElement("div", null,
         react_1.default.createElement(byggstenar_jsx_1.BigTitle, { sub: manadsMening }, "\u00D6versikt"),
-        react_1.default.createElement(NyEnhet, { state: state, aterstall: aterstall }),
-        react_1.default.createElement(BackupNotice, { state: state, setState: setState }),
+
         react_1.default.createElement(byggstenar_jsx_1.Spalter, { bred: bred, vanster: react_1.default.createElement(react_1.default.Fragment, null,
                 react_1.default.createElement(WalletCard, { year: viewY, month: viewM, onNav: (d) => {
                         let m = viewM + d, y = viewY;
@@ -2965,11 +3310,14 @@ function OverviewTab({ state, setState, viewY, viewM, setView, monthCalc, family
                     }, onToday: () => { const n = new Date(); setView(n.getFullYear(), n.getMonth()); }, bruttolon: bruttolon, netto: netto, ob: obKr, overtid: overtidKr, fastLon: (0, lonebas_js_1.fastLonForMonth)(settings, viewY, viewM), facit: facit, motPrognos: motPrognos, onDetails: () => setExplain("salary"), rorligLabel: monthCalc.rorligFranManad !== undefined && monthCalc.rorligFranManad !== viewM
                         ? hjalpare_js_1.MONTHS[monthCalc.rorligFranManad].slice(0, 3).toLowerCase()
                         : "" }),
+                h(require("./tidslinje.jsx").Launch,{state,open:openTimeline}),
                 !bred && compactBudget,
                 react_1.default.createElement("div", { className:"me-quick-grid" },
                     [{id:"lon",icon:"↗",title:"Löneavstämning",sub:"Kontrollera din lön"},{id:"wrapped",icon:"✦",title:"Ekonomi Wrapped",sub:"Ditt år i siffror"}].map(a=>react_1.default.createElement("button",{key:a.id,className:"me-new-action me-quick "+a.id,onClick:()=>setNyhet(a.id)},react_1.default.createElement("span",{className:"me-quick-icon","aria-hidden":true},a.icon),react_1.default.createElement("strong",null,a.title),react_1.default.createElement("small",null,a.sub)))),
 
                 driveBadge,
+                react_1.default.createElement(BackupNotice, { state: state, setState: setState }),
+                react_1.default.createElement(NyEnhet, { state: state, aterstall: aterstall }),
                 h(BudgetInsights,{key:currentMonthKey,data:insights}),
                 nyhet === "lon" && react_1.default.createElement(nyheter_jsx_1.LoneAvstamningSheet, { key: currentMonthKey, state: state, setState: setState, year: viewY, month: viewM, onClose: () => setNyhet(null) }),
                 nyhet === "wrapped" && react_1.default.createElement(nyheter_jsx_1.WrappedSheet, { state: state, year: viewY, onClose: () => setNyhet(null) }),
@@ -3115,9 +3463,9 @@ function PrivateTab({ state, setState, viewY, viewM, setView }) {
     const monthLabel = `${hjalpare_js_1.MONTHS[viewM]} ${viewY}`;
     const total = (0, utgifter_js_1.sumExpenses)(state.privateExpenses, monthKey);
     const aktiva = (0, utgifter_js_1.activeExpenses)(state.privateExpenses, monthKey)
-        .map((it) => ({ name: it.name, belopp: (0, utgifter_js_1.amountForMonth)(it, monthKey), ars: (0, utgifter_js_1.yearlyCost)(it, monthKey) }))
+        .map((it) => ({ name: it.name, belopp: (0, utgifter_js_1.amountForMonth)(it, monthKey) }))
         .sort((a, b) => b.belopp - a.belopp);
-    const arsKostnad = aktiva.reduce((a, b) => a + b.ars, 0);
+    const arsKostnad = Array.from({length:12},(_,i)=>utgifter_js_1.sumExpenses(state.privateExpenses,hjalpare_js_1.shiftMonthKey(monthKey,i))).reduce((a,b)=>a+b,0);
     const storst = aktiva[0] || null;
     const antal = aktiva.length;
     // Skulder som pågår den här månaden: vad som är kvar och när allt är betalt.
@@ -3140,7 +3488,7 @@ function PrivateTab({ state, setState, viewY, viewM, setView }) {
                     react_1.default.createElement("div", { style: { fontFamily: tema_js_1.FONT_SERIF, fontSize: 32, marginTop: 4, letterSpacing: -0.9, fontVariantNumeric: "tabular-nums" } }, (0, hjalpare_js_1.fmt)(total)),
                     react_1.default.createElement("div", { style: { fontSize: 11.5, color: "rgba(255,255,255,0.55)", marginTop: 3 } },
                         (0, hjalpare_js_1.fmt)(arsKostnad),
-                        " om \u00E5ret"),
+                        " kommande 12 månader"),
                     react_1.default.createElement("div", { style: { display: "flex", gap: 14, marginTop: 14, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.13)" } },
                         react_1.default.createElement("div", { style: { flex: 1, minWidth: 0 } },
                             react_1.default.createElement("div", { style: { fontSize: 9.5, color: "rgba(255,255,255,0.5)", fontWeight: 600, letterSpacing: 1.2 } }, "ST\u00D6RST"),
@@ -3882,7 +4230,7 @@ const historikGrupper=[
  ["Schema och övertid",["overrides","overtimeEntries"]],
  ["Familjeekonomi",["familyExpenses","lindaOverrides","lindaHistory"]],
  ["Privata utgifter",["privateExpenses"]],
- ["Sparande och budget",["balanceCheckpoints","spendingByMonth"]],
+ ["Sparande och budget",["balanceCheckpoints","spendingByMonth"]],["Ekonomisk tidslinje",["timeline"]],
  ["Extra inkomster",["extraIncomes"]],["Inställningar",["settings"]]
 ];
 function historikAndringar(a,b) {
@@ -5476,8 +5824,7 @@ function semesterTillaggForYear(state, payYear) {
     const manadslon = (0, lonebas_js_1.fastLonForMonth)(state.settings, payYear, payMonth);
     return (manadslon * SEMESTER.tillaggFast + rorligt * SEMESTER.tillaggRorlig) * dagar;
 }
-// Arbetstidsförkortning tas ut kontant en gång om året. På lönespecen låg den
-// på 13 501,58 kr vid en månadslön på 34 147 kr, alltså 3,29 % av årslönen.
+// Arbetstidsförkortning tas ut kontant en gång om året.
 // Den räknas som procent så att den följer med när lönen ändras.
 function atfForYear(state, year) {
     if (state.settings.atfAktiv === false)
@@ -6259,7 +6606,7 @@ function Hopfalld({ rubrik, under, children }) {
 }
 function BigTitle({ children, sub }) {
     return (react_1.default.createElement("div", { className:"me-page-title", style: { padding: "26px 4px 16px" } },
-        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI"),
+        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  5.0"),
         react_1.default.createElement("h1", { className:"me-page-heading", style: { ...tema_js_1.T.display, color: tema_js_1.C.text } }, children),
         sub && react_1.default.createElement("div", { className:"me-page-sub", style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, marginTop: 4, maxWidth: 300 } }, sub)));
 }
@@ -7234,7 +7581,7 @@ exports.darkChip = darkChip;
 // tillbaka utom det som tjänar pengar — värmekalenderns rutor, som glöder i
 // samma bärnsten som natriumlamporna på en industri.
 exports.LIGHT = {
-    bg: "#F6F3EE", card: "#FFFEFC", ink: "#25221F", text: "#25221F", sub: "#71685E", faint: "#786F65",
+    bg: "#FAF7F1", card: "#FFFEFA", ink: "#25221F", text: "#25221F", sub: "#71685E", faint: "#786F65",
     divider: "#E5DED4", hair: "#EAE4DB", blue: "#245CA8", green: "#286D4D", orange: "#9B571D",
     red: "#B23A2F", purple: "#6D4AC4", ink900: "#16150F", warm: "#FFF3E2",
     fill: "#EFEFF1", input: "#FAFAFA", hero: "#16150F", onHero: "#FBFAF8", onInk: "#FFFFFF",
@@ -7243,7 +7590,7 @@ exports.LIGHT = {
     primaryBg: "#16150F", onPrimary: "#FFFFFF", primaryEdge: "transparent",
 };
 exports.DARK = {
-    bg: "#13120F", card: "#201E1A", ink: "#F4EEE5", text: "#F4EEE5", sub: "#B7ADA0", faint: "#A2988A",
+    bg: "#16130F", card: "#251F19", ink: "#F4EEE5", text: "#F4EEE5", sub: "#B7ADA0", faint: "#A2988A",
     divider: "#3D362D", hair: "#322D26", blue: "#9ABCF4", green: "#9FD4AD", orange: "#EDB478",
     red: "#F08A7E", purple: "#B9A2FF", ink900: "#F2ECE3", warm: "#2C2218",
     fill: "#2B251F", input: "#1C1814", hero: "#0E0C0A", onHero: "#F2ECE3", onInk: "#17130F",
@@ -7531,6 +7878,132 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   .me-sheet, .me-scrim, .me-view, .me-toast { animation: none; }
   button:active:not(:disabled) { transform: none; }
 }
+/* Design 5.0 */
+.me-app{--v-ink:#211b16;--v-cream:#fffbf3;--v-soft:#f5ecde;--v-stroke:#e7dbc8;--v-lift:0 6px 21px #51300c09;--me-gold:#895110;--me-gold-soft:#faf0df;--me-muted:#6c635a;--me-line:#e7dfd4;--me-surface:#fffefa;--me-green:#176041;--me-save-bg:#eaf4eb;--me-save-line:#d1e6d5;--me-warning:#a33529;--v-warn:#fff0eb;--v-wave:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22370%22%20height%3D%22210%22%20viewBox%3D%220%200%20370%20210%22%20fill%3D%22none%22%20stroke%3D%22%23d4ab69%22%20stroke-width%3D%22.65%22%3E%3Cpath%20opacity%3D%220.50%22%20d%3D%22M%20195%20-8%20C%20316%2012%20225%20135%20390%20136%22%2F%3E%3Cpath%20opacity%3D%220.48%22%20d%3D%22M%20205%20-8%20C%20322%2012%20233%20133%20390%20143%22%2F%3E%3Cpath%20opacity%3D%220.45%22%20d%3D%22M%20215%20-8%20C%20328%2012%20241%20131%20390%20150%22%2F%3E%3Cpath%20opacity%3D%220.43%22%20d%3D%22M%20225%20-8%20C%20334%2012%20249%20129%20390%20157%22%2F%3E%3Cpath%20opacity%3D%220.41%22%20d%3D%22M%20235%20-8%20C%20340%2012%20257%20127%20390%20164%22%2F%3E%3Cpath%20opacity%3D%220.39%22%20d%3D%22M%20245%20-8%20C%20346%2012%20265%20125%20390%20171%22%2F%3E%3Cpath%20opacity%3D%220.36%22%20d%3D%22M%20255%20-8%20C%20352%2012%20273%20123%20390%20178%22%2F%3E%3Cpath%20opacity%3D%220.34%22%20d%3D%22M%20265%20-8%20C%20358%2012%20281%20121%20390%20185%22%2F%3E%3Cpath%20opacity%3D%220.32%22%20d%3D%22M%20275%20-8%20C%20364%2012%20289%20119%20390%20192%22%2F%3E%3Cpath%20opacity%3D%220.29%22%20d%3D%22M%20285%20-8%20C%20370%2012%20297%20117%20390%20199%22%2F%3E%3Cpath%20opacity%3D%220.27%22%20d%3D%22M%20295%20-8%20C%20376%2012%20305%20115%20390%20206%22%2F%3E%3Cpath%20opacity%3D%220.25%22%20d%3D%22M%20305%20-8%20C%20382%2012%20313%20113%20390%20213%22%2F%3E%3Cpath%20opacity%3D%220.22%22%20d%3D%22M%20315%20-8%20C%20388%2012%20321%20111%20390%20220%22%2F%3E%3Cpath%20opacity%3D%220.20%22%20d%3D%22M%20325%20-8%20C%20394%2012%20329%20109%20390%20227%22%2F%3E%3Cpath%20opacity%3D%220.18%22%20d%3D%22M%20335%20-8%20C%20400%2012%20337%20107%20390%20234%22%2F%3E%3Cpath%20opacity%3D%220.16%22%20d%3D%22M%20345%20-8%20C%20406%2012%20345%20105%20390%20241%22%2F%3E%3C%2Fsvg%3E");background-image:linear-gradient(180deg,#c59e5f0d,transparent 380px) !important;}
+:root[data-me-theme=dark] .me-app{--v-ink:#f7ecdb;--v-cream:#1d1814;--v-soft:#372b20;--v-stroke:#55412f;--me-gold:#f1c17f;--me-gold-soft:#352a20;--me-surface:#251f19;--me-muted:#c6b8a8;--me-line:#41372d;--me-green:#9bddb9;--me-save-bg:#183329;--me-save-line:#284938;--me-warning:#ffaba0;--v-warn:#421e1c;--v-lift:0 6px 22px #0002;}
+.me-app .me-page-heading,.me-app .me-settings-intro>strong{font:600 clamp(32px,8.5vw,41px)/1.13 Georgia,"Noto Serif",serif!important;letter-spacing:-1.1px;}
+.me-app .me-page-title{padding:24px 54px 18px 2px!important}
+.me-app .me-page-sub{font-size:13px!important;max-width:38ch!important}
+.me-app .me-eyebrow{display:flex;align-items:center;gap:8px;letter-spacing:1.75px;font-size:10px;font-weight:750}
+.me-eyebrow:before{content:"";width:20px;height:2px;background:currentColor;border-radius:4px;}
+.me-app .me-card,.me-app .me-settings-item,.me-app .me-quick{box-shadow:var(--v-lift)!important;border-color:var(--me-line)!important}
+.me-app .me-wallet,.me-app .me-card.me-card-hero,.tl-hero{color:#fff7e9!important;background:var(--v-wave) no-repeat right center/auto 100%,linear-gradient(119deg,#2c231b,#19140f 68%,#211912)!important;border:1px solid #7955335e!important;border-radius:24px!important;box-shadow:0 10px 24px #30210f1a!important;}
+.me-app .me-wallet-amount{font:500 clamp(34px,10.5vw,50px)/1.15 Georgia,"Noto Serif",serif!important}
+.me-app .me-wallet>div:first-child>div:first-child{color:#f3ce95!important;letter-spacing:1.1px!important;font-size:11px!important}
+.me-app .me-wallet>div:first-child button{border-radius:50px!important;min-height:38px;min-width:38px}
+.me-wallet-status{font-size:12px;background:#282018cc}
+.me-app .me-wallet>div:last-child>div>div:first-child,.me-app .me-card-hero>div:first-child{color:#d8cab8!important}
+.me-app .me-flikrad{box-shadow:0 5px 24px #301c0e1c!important;background:color-mix(in srgb,var(--me-surface) 94%,transparent)!important;}
+.me-app .me-nav-item{gap:4px!important;min-height:54px}
+.me-app .me-nav-item span{font-size:12px!important;font-weight:600!important}
+.me-app .me-nav-item[aria-current=page]{background:var(--me-gold-soft)!important;color:var(--me-gold)!important;}
+.me-app .me-budget-tile{border-radius:18px;gap:6px;min-height:112px;position:relative;padding:15px 13px!important;}
+.me-app .me-tile-mark{display:none}
+.me-app .me-tile-value{font-size:clamp(20px,5.9vw,29px);font-weight:500;line-height:1.35}
+.me-app .me-tile-label,.me-app .me-budget-toggle{font-size:13px!important}
+.me-app .me-section-heading>div:first-child{font-size:14px!important;text-transform:none!important;letter-spacing:.1px;font-weight:700}
+.me-app .me-settings-intro{padding:20px;background:linear-gradient(125deg,var(--me-gold-soft),var(--me-surface))}
+.me-app .me-settings-intro>strong{font-size:25px!important;}
+.me-app .me-quick{min-height:88px;border-radius:18px;}
+.me-app .me-quick-icon{width:30px!important;height:30px!important;border-radius:100%;}
+.me-app .me-family-split{border-radius:16px;padding:15px}
+.me-app .me-shift-cell{border-radius:13px!important;font-variant-numeric:tabular-nums;}
+.me-app .me-shift-cell[aria-pressed=true]{box-shadow:0 4px 10px #46295c29!important}
+.me-app .me-sheet{scrollbar-width:thin}
+.me-app button{touch-action:manipulation}
+.tl,.tl *,.tl-launch{box-sizing:border-box}
+.tl,.tl-launch{color:var(--v-ink);font-variant-numeric:tabular-nums}
+.tl button,.tl-launch{border:0;background:transparent;color:inherit;cursor:pointer;padding:0;min-height:44px}
+.tl-launch{display:flex;width:100%;margin:14px 0 0;align-items:center;gap:12px;background:var(--me-surface);border:1px solid var(--v-stroke);box-shadow:var(--v-lift);border-radius:19px;padding:14px;text-align:left;}
+.tl-launch-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--v-soft);color:var(--me-gold);flex:none;}
+.tl-launch>span:nth-child(2){flex:1;display:grid;gap:3px;min-width:0;}
+.tl-launch strong{font-size:15px;font-weight:720;letter-spacing:-.25px}
+.tl-launch small{color:var(--me-muted);font-size:12px;line-height:1.45}
+.tl-launch>svg{color:var(--me-gold);flex:none}
+.tl header,.tl-heading,.tl-tools,.tl-stats{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.tl header{padding:16px 0 15px;margin:0 -6px;}
+.tl h1{font-size:clamp(18px,5.45vw,24px);text-align:center;letter-spacing:-.65px;margin:0}
+.tl header button,.tl .tl-action{display:grid;place-items:center;width:44px;flex:none;}
+.tl .tl-action{color:var(--me-gold)}
+.tl-action svg{width:32px;height:32px;padding:4px;border:1.8px solid;border-radius:50%}
+.tl-tabs{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:6px;margin-bottom:16px;}
+.tl-tabs button{font-size:clamp(12px,3.55vw,15px);font-weight:630;letter-spacing:-.2px;border-radius:26px;background:color-mix(in srgb,var(--v-ink) 5%,transparent);padding:5px 6px;line-height:1.25;}
+.tl-tabs button[aria-pressed=true],.tl .tl-primary{background:var(--v-ink);color:var(--v-cream)}
+.tl-hero{padding:clamp(18px,5.5vw,25px);overflow-wrap:anywhere}
+.tl-kicker{color:#f3ca90;font-size:15px;font-weight:630}
+.tl-balance{display:block;font:500 clamp(36px,10.8vw,52px)/1.15 Georgia,"Noto Serif",serif;letter-spacing:-1.5px;margin:9px 0 18px;}
+.tl-stats{border-top:1px solid #f3d9b737;padding-top:16px;align-items:flex-start;}
+.tl-stats div{flex:1;min-width:0;}
+.tl-stats div+div{padding-left:12px;border-left:1px solid #f3d9b737}
+.tl-hero small{display:block;font-size:12px;line-height:1.35;color:#e5dacc}
+.tl-stats strong{display:block;margin-top:5px;font:500 clamp(19px,5.4vw,25px)/1.22 Georgia,serif}
+.tl-hero>small{margin-top:12px}
+.tl-welcome h2{margin:10px 0;font:500 32px Georgia,serif}
+.tl-welcome p{font-size:14px;max-width:30ch;line-height:1.55;color:#e9dfd0}
+.tl .tl-light,.tl .tl-primary,.tl .tl-secondary,.tl .tl-test{padding:12px 15px;border-radius:15px;font-size:14px;font-weight:690}
+.tl .tl-light{color:#2b1d0f;background:#ffe3b9;}
+.tl .tl-secondary,.tl .tl-test{background:var(--me-gold-soft);color:var(--me-gold)}
+.tl .tl-link{font-size:14px;font-weight:650;color:var(--me-gold);text-align:left}
+.tl-tools{margin:12px 0 0 3px}
+.tl-notice,.tl-summary{margin:12px 0;padding:14px;border:1px solid var(--me-line);background:var(--me-surface);border-radius:17px;font-size:14px;line-height:1.5}
+.tl-notice p{margin:4px 0}
+.tl .tl-warning{color:var(--me-warning);background:var(--v-warn)}
+.tl-note,.tl-detail p,.tl-form p{font-size:13px;color:var(--me-muted);line-height:1.5;margin:10px 0}
+.tl-heading{margin:15px 0 4px}
+.tl-heading h2{font-size:22px;letter-spacing:-.7px;margin:0;}
+.tl .tl-event{position:relative;display:grid;grid-template-columns:32px 38px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:16px 0;text-align:left;isolation:isolate;}
+.tl-event+.tl-event{border-top:1px solid var(--me-line)}
+.tl-day,.tl-symbol{display:grid;text-align:center;justify-items:center}
+.tl-day{font-size:19px;line-height:1.1;font-weight:650}
+.tl-day small{font-weight:500;font-size:12px;margin-top:3px;color:var(--me-muted)}
+.tl-symbol{width:36px;height:36px;place-items:center;border-radius:50%;background:var(--me-gold-soft);color:var(--me-gold)}
+.tl-symbol span{border-radius:50%!important}
+.tl-line .tl-event:not(:last-child) .tl-symbol:after,.tl-line .tl-event:not(:first-child) .tl-symbol:before{content:"";position:absolute;background:var(--v-stroke);width:2px;z-index:-1;height:calc(50% - 17px);bottom:-1px}
+.tl-line .tl-event:not(:first-child) .tl-symbol:before{bottom:auto;top:-1px}
+.tl-description{display:grid;gap:4px;overflow-wrap:anywhere;line-height:1.26}
+.tl-description strong,.tl-sum{font-size:clamp(14px,3.9vw,17px);letter-spacing:-.38px;font-weight:680}
+.tl-sum{max-width:32vw;text-align:right;overflow-wrap:anywhere}
+.tl-description small{font-size:12.5px;line-height:1.35;color:var(--me-muted)}
+.tl-description .tl-missing{color:var(--me-gold);text-decoration:underline;text-underline-offset:2px}
+.tl-credit .tl-sum,.tl-credit .tl-symbol{color:var(--me-green)}
+.tl-credit .tl-symbol{background:var(--me-save-line)}
+.tl-pay:before,.tl-trial:before{content:"";position:absolute;inset:2px -6px;z-index:-2;border-radius:17px;background:var(--me-save-bg)}
+.tl-trial:before{background:var(--me-gold-soft);border:1px dashed var(--me-gold)}
+.tl-event em{display:inline-block;vertical-align:middle;border-radius:14px;padding:4px 7px;font:650 10px system-ui;letter-spacing:0;background:var(--me-save-line);color:var(--me-green);margin-left:5px;}
+.tl-trial em{background:var(--me-surface);color:var(--me-gold)}
+.tl-detail{border-top:1px solid var(--me-line);margin-top:9px;}
+.tl-detail summary{font-size:14px;padding:15px 0;cursor:pointer;font-weight:620;}
+.tl-form,.tl-field{display:grid;gap:14px;min-width:0;}
+.tl-field,.tl-check{font-size:14px;line-height:1.4;font-weight:600;gap:7px;}
+.tl-form p,.tl-form .tl-tabs{margin:0}
+.tl-field input,.tl-field select{display:block;min-width:0;width:100%;font-size:16px;min-height:48px;border-radius:14px;background:var(--me-surface);color:var(--v-ink);border:1px solid var(--me-line);padding:9px 11px;}
+.tl-check{display:flex;align-items:center;gap:10px;min-height:44px}
+.tl-check input{flex:none;accent-color:var(--me-gold);width:20px;height:20px}
+.tl-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.tl-divider{height:1px;background:var(--me-line)}
+.tl .me-sheet>div:nth-child(2)>div{overflow-wrap:anywhere;}
+.tl-summary{margin:0;color:var(--me-muted)}
+.tl-summary strong{display:block;font:500 30px Georgia,serif;color:var(--v-ink);margin-top:5px}
+@media(min-width:850px){
+ .tl-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:38px;align-items:start}
+ .tl-tabs{max-width:450px;margin:0 auto 23px}
+ .tl-heading:first-child{margin-top:0}
+ .tl-sum{max-width:145px}
+ .me-app .me-page-title{padding-top:32px!important}
+}
+@media(max-width:370px){
+ .tl .tl-event{grid-template-columns:26px 34px minmax(0,1fr) auto;gap:6px}
+ .tl-notice .tl-event{grid-template-columns:24px minmax(0,1fr) auto}
+ .tl-notice .tl-symbol{display:none}
+ .tl-description small{font-size:12px}
+ .tl-event em{margin:4px 0 0;display:block;width:fit-content}
+ .me-app .me-nav-item span{font-size:11px!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ .tl-hero,.tl-notice{animation:me-rise .25s ease-out}
+ .tl-line{animation:me-fade-in .28s ease-out}
+}
+
 `;
 // Färgen sätts där knappen ritas, så att den följer ljust och mörkt läge.
 exports.linkBtnStyle = {
@@ -8012,7 +8485,7 @@ function SkuldSheet({ item, monthKey, monthLabel, onClose, onSave, onRemove }) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BUILD_ID = void 0;
-exports.BUILD_ID = "4.0.4";
+exports.BUILD_ID = "5.0.0";
 
 }};const cache={};function load(id){if(id==='react')return vv.default;if(id==='react-dom/client')return yv;if(id==='lucide-react')return load('icons.jsx');if(cache[id])return cache[id].exports;if(!modules[id])throw Error('Module not found '+id);const m=cache[id]={exports:{}};modules[id](m,m.exports,s=>{if(!s.startsWith('.'))return load(s);const bits=id.split('/');bits.pop();for(const p of s.split('/')){if(p==='..')bits.pop();else if(p!=='.')bits.push(p);}return load(bits.join('/'));});return m.exports;}
 load('entry.jsx');})();

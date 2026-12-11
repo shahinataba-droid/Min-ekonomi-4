@@ -1,8 +1,8 @@
 // Dedicated app shell. Never cache financial data or Google requests.
-const CACHE="min-ekonomi4-shell-4.0.4";
+const CACHE="min-ekonomi4-shell-5.0.0";
 const ROOT=new URL(self.registration.scope);
 const assets=["./","./index.html","./manifest.webmanifest","./me-v4-icon-192.webp","./me-v4-icon-512.webp"].map(p=>new URL(p,ROOT).href);
-self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(assets)).then(()=>self.skipWaiting())));
+self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(assets.map(url=>new Request(url,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("min-ekonomi4-shell-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
  const req=event.request,u=new URL(req.url);

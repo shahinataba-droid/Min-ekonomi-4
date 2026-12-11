@@ -74,3 +74,57 @@ test('legacy backup migration and malformed backup rejection',()=>{
     assert.throws(()=>storage.tolkaSakerhetskopia(JSON.stringify(bad)),/Säkerhetskopian|säkerhetskopia/);
   }
 });
+
+const TL=motor('tidslinje'), now='2026-12-11';
+const base={...motor('tillstand').DEFAULT_STATE,lonFacit:{'2026-12':{brutto:42000,skatt:10000}},timeline:TL.reconcile({},8450,now)};
+const fixture={...base,privateExpenses:[14,17,21].map((dueDay,i)=>({id:'e'+i,type:'onetime',amount:[1200,900,2100][i],month:'2026-12',dueDay}))};
+test('Payday, pre-payday balance and an isolated trial',()=>{
+ const pristine=JSON.stringify(fixture),p=TL.plan(fixture,now);
+ assert.equal(p.end,'2026-12-23');
+ assert.deepEqual(p.events.map(x=>x.saldo),[7250,6350,4250,36250]);
+ assert.equal(p.before,4250);
+ const trial=TL.plan(fixture,now,0,{date:now,cost:6000});
+ assert.equal(trial.low,-1750);assert.equal(trial.shortDay,'2026-12-21');
+ assert.equal(trial.after,30250);assert.equal(JSON.stringify(fixture),pristine);
+ assert.equal(TL.plan(fixture,now,30).end,'2027-01-09');
+ assert.equal(TL.plan(fixture,now,90).end,'2027-03-10');
+});
+test('Settle once, undo and keep an already booked item out of projections',()=>{
+ const row=TL.plan(fixture,now).events[0];
+ const paid=TL.settle(fixture.timeline,row,'apply');
+ assert.equal(paid.balance,7250);assert.equal(TL.settle(paid,row,'apply'),paid);
+ assert.equal(TL.plan({...fixture,timeline:paid},now).before,4250);
+ assert.equal(TL.settle(paid,row,'undo').balance,8450);
+ const included=TL.settle(fixture.timeline,row,'included');
+ assert.equal(TL.plan({...fixture,timeline:included},now).before,5450);
+ const reset=TL.reconcile(paid,1000,now);
+ assert.equal(TL.settle(reset,row,'undo').balance,1000);
+ const copy=storage.tolkaSakerhetskopia(JSON.stringify({...fixture,timeline:paid}));
+ assert.equal(TL.plan(copy,now).before,4250);
+});
+test('Undated debits are reserved, unknown deposits are not assumed',()=>{
+ const state={...base,privateExpenses:[{type:'onetime',id:'a',month:'2026-12',amount:100.55}],extraIncomes:[{name:'Refund',id:1,kind:'net',amount:1100,month:'2026-12'}]};
+ const p=TL.plan(state,now);
+ assert.equal(p.before,8349.45);assert.equal(p.after,40349.45);assert.equal(p.unplaced.length,1);
+ const days={'private:a':28,'income:1@2026-12':18};
+ const q=TL.plan({...state,timeline:{...state.timeline,days}},now);
+ assert.equal(q.before,9550);assert.equal(q.after,41550);
+});
+test('Family cash flow, expense schedules and salary use the monthly engine',()=>{
+ const state={...base,lindaOverrides:{'2026-12':2000},familyExpenses:[{id:'home',name:'Home',amount:5500,type:'recurring',startMonth:'2026-12',dueDay:12,interval:3}],spendingByMonth:{'2026-12':300}};
+ assert.equal(TL.plan(state,now).before,4650);
+ const separate={...state,timeline:{...base.timeline,family:'transfer',days:{linda:16}}};
+ const p=TL.plan(separate,now,90);
+ assert.equal(p.events.filter(e=>e.kind==='family').length,1);
+ assert.equal(p.before,4650);
+ assert.equal(p.events.find(e=>e.id==='pay@2027-01').amount,Math.round(motor('prognos').monthNetResult(state,2027,0).netto*100)/100);
+});
+test('Clamp the day, carry across years and allow payroll exceptions',()=>{
+ assert.equal(TL.dayOf('2028-02',31),'2028-02-29');
+ assert.equal(TL.dayOf('2027-02',31),'2027-02-28');
+ assert.equal(TL.payday({days:{'pay@2026-12':22}},'2026-12'),'2026-12-22');
+ assert.equal(TL.payday({adjust:false},'2026-12'),'2026-12-25');
+ assert.equal(TL.plan(fixture,'2026-12-24').opening,36250);
+ assert.equal(TL.plan(fixture,'2026-12-24').end,'2027-01-25');
+ assert.equal(TL.plan(fixture,'2026-12-23',0,{cost:2000,date:'2026-12-23'}).before,4250);
+});
