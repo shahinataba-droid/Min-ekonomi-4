@@ -48,7 +48,7 @@ jobs:
               await page.goto('http://127.0.0.1:8765/Min-ekonomi-4/');
               const nav=page.getByRole('navigation',{name:'Huvudmeny'});
               await nav.waitFor();
-              assert.equal(await page.title(),'Min Ekonomi 5.0');
+              assert.equal(await page.title(),'Min Ekonomi 5.1');
               const install=await page.evaluate(async()=>{
                 const url=document.querySelector('link[rel=manifest]').href;
                 const m=await (await fetch(url)).json();
@@ -65,7 +65,7 @@ jobs:
               console.log('PASS dedicated service worker controls new app');
               await page.evaluate(()=>localStorage.setItem('min-ekonomi-state','legacy-test-marker'));
 
-              for(const label of ['Schema','Familj','Privat','Översikt']){
+              for(const label of ['Schema','Familj','Privat','Insikter','Översikt']){
                 await nav.getByRole('button',{name:label,exact:true}).click();
                 await page.waitForTimeout(250);
                 assert.equal(await nav.count(),1,'Navigation remains present after '+label);
@@ -340,6 +340,62 @@ jobs:
               await press('Spara');
               await lp.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).overtimeEntries[0]?.date==='2026-12-05',anchor);
               console.log('PASS overtime after night shift uses the following date and rejects equal times');
+              // Design 5.1. The dashboard preferences must stay separate from the budget.
+              await lp.reload();
+              await lp.getByRole('button',{name:'Anpassa översikten'}).waitFor();
+              const cardOrder=()=>lp.locator('.v51-home>[data-card]').evaluateAll(nodes=>nodes.map(el=>el.dataset.card));
+              assert.deepEqual(await cardOrder(),['pay','line','budget','cost']);
+              const oldBudget=await read();
+              await press('Anpassa översikten');
+              await press('Flytta Månadens utgifter upp');
+              await lp.getByRole('checkbox',{name:'Nettolön'}).uncheck();
+              await press('Spara översikt');
+              await lp.reload();
+              await lp.getByRole('button',{name:'Anpassa översikten'}).waitFor();
+              assert.deepEqual(await cardOrder(),['line','cost','budget']);
+              assert.equal(await read(),oldBudget);
+              await press('Anpassa översikten');
+              await press('Återställ standardordning och kort');
+              await press('Spara översikt');
+              assert.deepEqual(await cardOrder(),['pay','line','budget','cost']);
+              console.log('PASS customizable home and reload');
+              for(const label of ['Översikt','Insikter']){
+                await press(label);
+                for(const width of [320,384,430,1100]){
+                  await lp.setViewportSize({width,height:824});
+                  await lp.waitForTimeout(300);
+                  assert.ok(await lp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('.me-nav-item')].every(b=>b.scrollWidth<=b.clientWidth+1)),label+' width '+width);
+                }
+              }
+              await lp.setViewportSize({width:384,height:824});
+              const dismiss=async()=>lp.getByRole('dialog').getByRole('button',{name:'Stäng',exact:true}).first().click({timeout:5000});
+              for(const label of ['Sparprognos','Årslön och skatt','Utgiftsanalys','Extra inkomster']){
+                await press(label);
+                await lp.getByRole('dialog',{name:label}).waitFor({timeout:5000});
+                await dismiss();
+              }
+              await lp.getByRole('button',{name:/Se varför/}).click({timeout:5000});
+              await lp.getByText('Budgeterad sparkvot',{exact:true}).waitFor({timeout:5000});
+              await dismiss();
+              await press('Framtidssimulator');
+              await press('12 mån');
+              await lp.getByLabel('Lägre utgifter per månad (kr)').fill('500');
+              await lp.getByLabel('Engångsköp (kr)').fill('1000');
+              assert.match((await lp.locator('.v51-result').innerText()).replace(/\s/g,''),/\+5000kr/);
+              await dismiss();
+              assert.equal(await read(),oldBudget);
+              await lp.getByRole('button',{name:/^Sparmål/}).click({timeout:5000});
+              await press('Lägg till delmål');
+              await lp.getByLabel('Namn på delmål').fill('Testmål');
+              await lp.getByLabel('Målbelopp (kr)').fill('25000');
+              await press('Spara mål');
+              await lp.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).savingGoals?.[0]?.amount===25000,anchor);
+              await lp.reload();
+              await press('Insikter');
+              await lp.getByRole('button',{name:/^Sparmål/}).click({timeout:5000});
+              await lp.getByText('Testmål',{exact:true}).waitFor({timeout:5000});
+              await dismiss();
+              console.log('PASS insights, widths, goals and simulator isolation');
               assert.deepEqual(timelineErrors,[]);
               await ledger.close();
               console.log('PASS timeline, simulation, actual payment, widths and persistent reload');

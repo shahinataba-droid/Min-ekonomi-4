@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<title>Min Ekonomi 5.0</title>
+<title>Min Ekonomi 5.1</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBFAF8">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -500,6 +500,7 @@ function MinEkonomi() {
         { id: "schedule", label: "Schema", icon: lucide_react_1.CalendarDays },
         { id: "family", label: "Familj", icon: lucide_react_1.Users },
         { id: "private", label: "Privat", icon: lucide_react_1.Wallet },
+        { id: "insights", label: "Insikter", icon: oversikt_jsx_1.InsightsIcon },
     ];
     return (react_1.default.createElement("div", { className:"me-app", "data-me-tab":tab, style: { fontFamily: tema_js_1.FONT, background: tema_js_1.C.bg, minHeight: "100vh", color: tema_js_1.C.text } },
         react_1.default.createElement(byggstenar_jsx_1.GlobalStyle, null),
@@ -508,7 +509,7 @@ function MinEkonomi() {
                 react_1.default.createElement(byggstenar_jsx_1.IconBtn, { icon: lucide_react_1.Settings, onClick: () => {setSettingsStart(null);setShowSettings(true);}, label: "Inst\u00E4llningar" })),
             react_1.default.createElement("div", { key: tab, className: "me-view" },
                 tab === "timeline" && react_1.default.createElement(Timeline,{state,setState,back:()=>setTab("overview")}),
-                tab === "overview" && (react_1.default.createElement(oversikt_jsx_1.OverviewTab, { openTimeline:()=>setTab("timeline"),state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView, monthCalc: monthCalc, familyTotal: familyTotal, privateTotal: privateTotal, aterstall:ersattData, driveBadge:react_1.default.createElement(installningar_jsx_1.DriveStatusBadge,{state,onOpen:()=>{setSettingsStart("drive");setShowSettings(true);}}) })),
+                (tab === "overview" || tab === "insights") && (react_1.default.createElement(oversikt_jsx_1.OverviewTab, { showInsights:tab==="insights", openTimeline:()=>setTab("timeline"),state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView, monthCalc: monthCalc, familyTotal: familyTotal, privateTotal: privateTotal, aterstall:ersattData, driveBadge:react_1.default.createElement(installningar_jsx_1.DriveStatusBadge,{state,onOpen:()=>{setSettingsStart("drive");setShowSettings(true);}}) })),
                 tab === "schedule" && (react_1.default.createElement(schema_jsx_1.ScheduleTab, { state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView, monthCalc: monthCalc })),
                 tab === "family" && react_1.default.createElement(familj_jsx_1.FamilyTab, { state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView }),
                 tab === "private" && react_1.default.createElement(privat_jsx_1.PrivateTab, { state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView })),
@@ -1355,9 +1356,8 @@ exports.DriveStatusBadge=function DriveStatusBadge({onOpen,state}){
  const trusted=driveTrustHint();
  R.useEffect(()=>{if(!trusted||driveConnected()||window.google?.accounts?.oauth2)return;let script=document.getElementById("me-google-gis");if(!script){script=document.createElement("script");script.id="me-google-gis";script.src="https://accounts.google.com/gsi/client";script.async=true;document.head.appendChild(script);}},[trusted]);
  R.useEffect(()=>{const update=()=>render(x=>x+1);driveSession.subscribers.add(update);const wake=()=>{driveTick();update();};document.addEventListener("visibilitychange",wake);window.addEventListener("focus",wake);return()=>{driveSession.subscribers.delete(update);document.removeEventListener("visibilitychange",wake);window.removeEventListener("focus",wake);};},[]);
- const data=driveBadgeData();if(!data)return null;
- const color=data.tone==="good"?"var(--me-green)":data.tone==="warning"?"var(--me-gold)":tema_js_1.C.sub;
- return h("button",{type:"button",disabled:driveSession.busy,onClick:()=>{if(!driveConnected()&&driveTrustHint()&&window.google?.accounts?.oauth2){driveConnect(()=>stateRef.current);}else onOpen();},style:{display:"flex",alignItems:"center",gap:9,width:"100%",padding:"10px 12px",margin:"0 0 12px",background:tema_js_1.C.card,border:"1px solid "+tema_js_1.C.divider,borderRadius:14,textAlign:"left",color:tema_js_1.C.text}},h("span",{style:{fontSize:18,color},"aria-hidden":true},data.tone==="good"?"✓":"☁"),h("span",{style:{display:"grid",gap:2,flex:1,minWidth:0}},h("strong",{style:{fontSize:12,color}},data.label),h("small",{style:{fontSize:11,color:tema_js_1.C.sub,lineHeight:1.35}},data.detail)),h("span",{"aria-hidden":true,style:{color:tema_js_1.C.sub}},"›"));
+ const data=driveBadgeData()||{label:"Molnbackup av",detail:"Öppna inställningar för molnbackup",tone:"off"};
+ return h(require("./oversikt.jsx").Cloud51,{data,disabled:driveSession.busy,onClick:()=>{if(!driveConnected()&&driveTrustHint()&&window.google?.accounts?.oauth2){driveConnect(()=>stateRef.current);}else onOpen();}});
 };
 function driveNotify(){for(const f of driveSession.subscribers){try{f();}catch{}}}
 function driveStatus(message,error=false){driveSession.message=message;driveSession.error=error;driveNotify();}
@@ -2211,6 +2211,7 @@ function SettingsSheet({ state, setState, onClose, aterstall, initialSection }) 
         h("span",{className:"me-settings-icon",style:{background:g.bg,color:g.color},"aria-hidden":true},g.icon),
         h("span",{className:"me-settings-label"},h("strong",null,g.title),h("small",null,g.sub)),
         h("span",{className:"me-settings-chevron","aria-hidden":true},"›"))),
+      h(require("./oversikt.jsx").BackupNotice,{state,setState}),
       h("small",{className:"me-settings-version"},"Version "+version_js_1.BUILD_ID));
     const selected=group&&h("div",{className:"me-settings-detail",key:section},
       h("button",{type:"button",className:"me-settings-back",onClick:back},"‹ Alla inställningar"),
@@ -2538,6 +2539,7 @@ function SavingsRing({ pct }) {
 }
 // Webbläsarlagring kan rensas. Påminner om säkerhetskopia i stället för att
 // förlita sig på att man kommer ihåg det själv.
+exports.BackupNotice=BackupNotice;
 function BackupNotice({ state, setState }) {
     const last = state.lastBackupAt ? new Date(state.lastBackupAt) : null;
     const days = last ? Math.floor((Date.now() - last.getTime()) / 86400000) : null;
@@ -2752,17 +2754,6 @@ function YearSummaryCard({ state, setState, year }) {
 }
 // Årslönen som en rad. Raden säger det viktigaste utan att öppnas: hur långt
 // det är kvar till gränsen för statlig skatt.
-function ArslonDel({ state, setState, year }) {
-    const brutto = (0, react_1.useMemo)(() => {
-        let sum = 0;
-        for (let m = 0; m < 12; m++)
-            sum += (0, prognos_js_1.monthNetResult)(state, year, m).brutto;
-        return sum;
-    }, [state, year]);
-    const kvar = (0, skatt_js_1.statligSkattFor)(year).brytpunkt - brutto;
-    return (react_1.default.createElement(byggstenar_jsx_1.Hopfalld, { rubrik: `Årslön ${year}`, under: kvar >= 0 ? `${(0, hjalpare_js_1.fmt)(kvar)} kvar till statlig skatt` : `${(0, hjalpare_js_1.fmt)(-kvar)} över gränsen för statlig skatt` },
-        react_1.default.createElement(YearSummaryCard, { state: state, setState: setState, year: year })));
-}
 // Utgifter vars pris ändrats på ett år, i familjens och de privata tillsammans.
 function PrisDel({ state, mKey }) {
     const p = (0, react_1.useMemo)(() => (0, utgifter_js_1.prisandringar)([...state.familyExpenses, ...state.privateExpenses], mKey), [state, mKey]);
@@ -2817,7 +2808,7 @@ function NyEnhet({ state, aterstall }) {
     const filRef = react_1.default.useRef(null);
     const [fel, setFel] = (0, react_1.useState)(null);
     const tom = !state.familyExpenses.length && !state.privateExpenses.length && !state.overtimeEntries.length &&
-        !Object.keys(state.overrides || {}).length && !Object.keys(state.lonFacit || {}).length && !state.timeline && !state.extraIncomes.length;
+        !Object.keys(state.overrides || {}).length && !Object.keys(state.lonFacit || {}).length && !state.timeline && !state.extraIncomes.length && !validGoals(state).length;
     if (!tom)
         return null;
     const lasIn = (e) => {
@@ -3169,12 +3160,169 @@ function BudgetInsights({data}){
   h("p",{className:"me-budget-note"},"Bygger på registrerade utgifter och löneberäkningar, inte banktransaktioner. Ändringar från 100 kr visas. Jämförelser kan påverkas av när räkningar förfaller och vilka uppgifter som registrerats."));
 }
 
-function OverviewTab({ openTimeline,state, setState, viewY, viewM, setView, monthCalc, familyTotal, privateTotal,driveBadge,aterstall }) {
-    const bred = (0, byggstenar_jsx_1.useBred)();
+const R51=react_1.default, el=R51.createElement;
+const {fmt:money51,MONTHS:months51,shiftMonth:offset51}=hjalpare_js_1;
+const {Sheet:Panel51,BigTitle:Title51,MonthNav:Months51}=byggstenar_jsx_1;
+const icons51={
+ insights:"M4 20v-6m7 6V8m7 12V3", cloud:"M7 18H6a5 5 0 0 1-1-10 7 7 0 0 1 13 1 4.5 4.5 0 0 1 0 9h-1",
+ expense:"M5 22V2h14v20l-3.5-2-3.5 2-3.5-2z M9 7h6M9 11h6M9 15h3",
+ trend:"M2 18l7-7 4 4 8-10m-7 0h7v7", tax:"M5 2h10l4 4v16H5z M14 2v6h5M9 12h6M9 16h6",
+ pie:"M11 3a9 9 0 1 0 10 10H11z M14 2v8h8a9 9 0 0 0-8-8z",
+ tune:"M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8M7 4v4h4V4zM14 10v4h4v-4zM9 16v4h4v-4z",
+ flag:"M1 21l8-10 4 5 3-4 7 9M12 14V2l7 2-7 3M5 16l2 1 2-2 2 2",
+ arrow:"M5 12h14m-6-6 6 6-6 6",up:"M5 15l7-7 7 7",down:"M5 9l7 7 7-7",add:"M4 12h16M12 4v16",
+ star:"M12 1C11 9 9 11 1 12c8 1 10 3 11 11 1-8 3-10 11-11C15 11 13 9 12 1Z"
+};
+function glyph51(id,size=20,width=1.6){
+ return el("svg",{width:size,height:size,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:width,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":true},el("path",{d:icons51[id]}));
+}
+exports.InsightsIcon=({size,strokeWidth})=>glyph51("insights",size,strokeWidth);
+exports.Cloud51=({data,disabled,onClick})=>{
+ const label=data.label+" · "+data.detail;
+ return el("button",{type:"button",className:"v51-cloud "+data.tone,disabled,onClick,"aria-label":label,title:label},
+ glyph51("cloud",26),el("b",{"aria-hidden":true},data.tone==="good"?"✓":data.tone==="warning"?"!":data.tone==="off"?"+":"…"));
+};
+const homeKey="minekonomi-wrapped-beta:overview-layout-v1";
+const homeNames={pay:"Nettolön",line:"Ekonomisk tidslinje",budget:"Saldo och pengar kvar",cost:"Månadens utgifter",extra:"Extra inkomster",review:"Löneavstämning",forecast:"Sparprognos"};
+function homeLayout(saved){
+ const ids=Object.keys(homeNames);
+ const order=Array.isArray(saved?.order)?saved.order.filter(id=>ids.includes(id)):[];
+ const hidden=Array.isArray(saved?.hidden)?saved.hidden.filter(id=>order.includes(id)):[];
+ return {order:[...new Set([...order,...ids])],hidden:[...new Set([...hidden,...ids.slice(4).filter(id=>!order.includes(id))])]};
+}
+function readHome(){
+ try{return homeLayout(JSON.parse(localStorage.getItem(homeKey)))}catch{return homeLayout()}
+}
+function EditHome({layout,apply,close}){
+ const [draft,set]=R51.useState(layout), [failed,fail]=R51.useState(false);
+ const {order,hidden}=draft;
+ const move=(i,d)=>{const a=order.slice();a.splice(i+d,0,...a.splice(i,1));set({...draft,order:a})};
+ const toggle=id=>set({...draft,hidden:hidden.includes(id)?hidden.filter(x=>x!==id):[...hidden,id]});
+ const save=()=>{
+  try{localStorage.setItem(homeKey,JSON.stringify(draft))}catch{fail(true);return}
+  apply(draft);close();
+ };
+ return el(Panel51,{title:"Anpassa översikten",onClose:close},
+  el("div",{className:"v51-stack"},el("p",null,"Välj kort och flytta dem med pilarna. Ordningen sparas på den här enheten."),
+  el("div",{className:"v51-list"},order.map((id,i)=>el("div",{className:"v51-sort",key:id},
+   el("label",null,el("input",{type:"checkbox",checked:!hidden.includes(id),onChange:()=>toggle(id)}),homeNames[id]),
+   [-1,1].map(d=>el("button",{type:"button",key:d,"aria-label":"Flytta "+homeNames[id]+(d<0?" upp":" ned"),disabled:!order[i+d],onClick:()=>move(i,d)},glyph51(d<0?"up":"down",18)))))),
+  failed&&el("p",{role:"alert"},"Det gick inte att spara på enheten. Kontrollera ledigt utrymme."),
+  el("button",{type:"button",style:tema_js_1.primaryBtnStyle,onClick:save},"Spara översikt"),
+  el("button",{type:"button",className:"v51-link",onClick:()=>set(homeLayout())},"Återställ standardordning och kort")));
+}
+function row51(label,value){
+ return el("div",{className:"v51-row"},el("span",null,label),el("strong",null,value));
+}
+function action51(label,click,icon,amount){
+ return el("button",{type:"button","aria-label":label,className:"v51-action",onClick:click},
+ icon&&el("i",{className:"v51-disc"},glyph51(icon)),el("span",null,label),amount&&el("strong",null,amount),el(lucide_react_1.ChevronRight,{size:17,"aria-hidden":true}));
+}
+function validGoals(state){
+ return Array.isArray(state.savingGoals)?state.savingGoals.filter(g=>g&&typeof g.name==="string"&&typeof g.id==="string"&&Number.isFinite(g.amount)&&g.amount>0):[];
+}
+function Goals51({state,setState,saldo,dec,goal,year,period}){
+ const [draft,set]=R51.useState(null),goals=validGoals(state);
+ const amount=Number(draft?.amount);
+ const annual=draft?.id==="annual";
+ const save=()=>{
+  if(annual)setState(s=>({...s,settings:{...s.settings,sparmal:amount}}));
+  else{
+   const next={name:draft.name.trim(),amount,id:draft.id||hjalpare_js_1.uid()};
+   setState(s=>({...s,savingGoals:draft.id?validGoals(s).map(g=>g.id===draft.id?next:g):[...validGoals(s),next]}));
+  }
+  set(null);
+ };
+ if(draft)return el("div",{className:"v51-stack"},
+  annual?el("strong",null,"Årsmål för sparsaldo"):el("label",null,"Namn på delmål",el("input",{autoFocus:true,maxLength:40,value:draft.name,onChange:e=>set({...draft,name:e.target.value})})),
+  el("label",null,"Målbelopp (kr)",el("input",{type:"number",inputMode:"numeric",value:draft.amount,onChange:e=>set({...draft,amount:e.target.value})})),
+  annual&&el("p",null,"Samma mål används i Inställningar och i alla årsprognoser. Ange 0 för att stänga av årsmålet."),
+  el("button",{style:tema_js_1.primaryBtnStyle,disabled:!draft.name.trim()||draft.amount===""||!Number.isSafeInteger(amount)||amount<(annual?0:1),onClick:save},"Spara mål"),
+  el("button",{className:"v51-link",onClick:()=>set(null)},"Avbryt"),
+  draft.id&&!annual&&el("button",{className:"v51-link",onClick:()=>{if(window.confirm("Ta bort delmålet "+draft.name+"?")){setState(s=>({...s,savingGoals:validGoals(s).filter(g=>g.id!==draft.id)}));set(null)}}},"Ta bort delmål"));
+ return el("div",{className:"v51-stack"},
+  row51(period,money51(saldo)),row51("Prognos för december "+year,money51(dec)),
+  el("p",null,"Alla mål följer samma sparsaldo. Delmålen är milstolpar och drar inga pengar från budgeten."),
+  [{id:"annual",name:"Årsmål",amount:goal},...goals].map(g=>el("button",{className:"v51-goal",key:g.id,onClick:()=>set(g)},
+   row51(g.name,g.amount>0?money51(g.amount):"Ange mål"),
+   g.amount>0&&el("progress",{max:g.amount,value:Math.max(0,Math.min(saldo,g.amount)),"aria-label":g.name}),
+   el("small",null,g.amount>0?(saldo>=g.amount?"Målet nått":money51(g.amount-saldo)+" kvar")+" · ":"","Ändra ›"))),
+  el("button",{style:tema_js_1.primaryBtnStyle,onClick:()=>set({name:"",amount:""})},"Lägg till delmål"));
+}
+function Simulator51({state,year,month,saldo,period}){
+ const [n,horizon]=R51.useState(6), [extra,change]=R51.useState(""), [cost,buy]=R51.useState("");
+ const base=R51.useMemo(()=>{
+  let sum=saldo;
+  for(let i=1;i<=n;i++)sum+=prognos_js_1.monthNetResult(state,...offset51(year,month,i)).spar;
+  return sum;
+ },[state,year,month,saldo,n]);
+ const [y,m]=offset51(year,month,n);
+ const diff=n*Number(extra)-Number(cost);
+ const valid=[extra,cost].every(v=>Number.isSafeInteger(+v)&&+v>=0&&+v<=1e9);
+ return el("div",{className:"v51-stack"},
+  row51("Start · "+period,money51(saldo)),
+  el("div",{className:"v51-seg"},[3,6,12,24].map(i=>el("button",{key:i,"aria-pressed":n===i,onClick:()=>horizon(i)},i+" mån"))),
+  el("label",null,"Lägre utgifter per månad (kr)",el("input",{type:"number",inputMode:"numeric",min:0,value:extra,placeholder:"0",onChange:e=>change(e.target.value)})),
+  el("label",null,"Engångsköp (kr)",el("input",{type:"number",inputMode:"numeric",min:0,value:cost,placeholder:"0",onChange:e=>buy(e.target.value)})),
+  valid?el("div",{className:"v51-result","aria-live":"polite"},el("small",null,"Beräknat saldo · "+months51[m]+" "+y),el("b",null,money51(base+diff)),row51("Utan ändring",money51(base)),row51("Skillnad",(diff>0?"+":"")+money51(diff))):el("p",{role:"alert"},"Ange hela kronor mellan 0 och 1 000 000 000."),
+  el("p",null,"Utgår från vald månads slutsaldo och kommande månaders budget. Sparandet ökar med den angivna besparingen varje månad. Köpet dras en gång. Senare saldoavstämningar och avkastning räknas inte med. Testet sparas inte."));
+}
+function Insights51({state,setState,year,month,setView,insights,netto,sparande,utgifter,spending,goal,saldo,dec,prognosDel,expenseOverview,extras,openWrapped}){
+ const [active,open]=R51.useState(null);
+ const close=()=>open(null);
+ const period=insights.period, mKey=hjalpare_js_1.monthKeyOf(year,month);
+ const rate=netto>0?Math.round(sparande/netto*100):null;
+ const ring=Math.max(0,Math.min(100,rate||0));
+ const count=validGoals(state).length+(goal>0?1:0);
+ const delta=insights.insights.find(i=>i.id==="room");
+ const minus=sparande<0;
+ const message=minus?"Det saknas "+money51(-sparande)+" i månadens budget.":delta?
+  "Du har "+delta.value.replace(/^[+−-]/,"")+(delta.tone==="good"?" mer":" mindre")+" kvar än i "+insights.previous+".":
+  "Du har "+money51(sparande)+" kvar efter utgifter och nöjen.";
+ const tips=minus?"Gå igenom de största utgifterna och kontrollera att alla inkomster är med.":goal>saldo&&goal>dec?"Jämför decemberprognosen med ditt årsmål. Prova en lägre månadskostnad i simulatorn.":goal>0&&dec>=goal?"Decemberprognosen når ditt årsmål. Testa hur ett större köp skulle påverka marginalen.":"Välj ett sparmål och följ hur långt månadens överskott räcker.";
+ const analysis=el("div",{className:"v51-stack"},row51(period,"Budget"),row51("Nettoinkomst",money51(netto)),row51("Min andel av utgifterna",money51(utgifter)),row51("Nöjespengar",money51(spending)),row51("Kvar",money51(sparande)),row51("Budgeterad sparkvot",rate===null?"—":rate+" %"),
+  el("p",null,"Sparkvoten visar hur stor del av nettoinkomsten som blir kvar efter utgifter och nöjen. Den gäller din budget. Faktiskt sparande kan skilja sig."),
+  el("strong",null,tips),el(BudgetInsights,{data:insights}));
+ const panels={
+  assistant:["Ekonomisk assistent",analysis],health:["Ekonomisk hälsa",analysis],
+  goals:["Sparmål",el(Goals51,{state,setState,saldo,dec,goal,year,period})],
+  trend:["Sparprognos",prognosDel],tax:["Årslön och skatt",el(YearSummaryCard,{state,setState,year})],
+  pie:["Utgiftsanalys",el(R51.Fragment,null,period,expenseOverview,el(PrisDel,{state,mKey}),el(KategoriDel,{state,mKey}))],
+  tune:["Framtidssimulator",el(Simulator51,{state,year,month,saldo,period})],
+  add:["Extra inkomster",extras]
+ };
+ return el("div",null,el(Title51,null,"Insikter"),
+  el("div",{className:"v51-nav"},el(Months51,{year,month,onChange:setView})),
+  el("div",{className:"v51-hub"},
+   el("div",{className:"v51-stack"},
+    el("button",{className:"v51-hero",onClick:()=>open("assistant")},
+     el("small",null,glyph51("star",17),"Ekonomisk assistent"),el("strong",null,message),el("span",null,"Se varför",glyph51("arrow",17))),
+    el("div",{className:"v51-tiles"},
+     el("button",{onClick:()=>open("health"),className:"v51-health"},
+      el("div",{className:"v51-ring",style:{background:"conic-gradient(var(--me-green) "+ring+"%,var(--me-save-line) 0)"}},el("b",null,rate===null?"—":rate+" %")),
+      el("strong",null,"Ekonomisk hälsa"),el("small",null,"Sparkvot i budgeten")),
+     el("button",{onClick:()=>open("goals"),className:"v51-mountain"},glyph51("flag",67,.65),
+      el("strong",null,"Sparmål"),el("small",null,count===0?"Ange mål":count===1?"1 mål":count+" mål")))),
+   el("div",{className:"v51-stack"},el("h2",null,"Utforska"),
+    el("div",{className:"v51-list"},["trend","tax","pie","tune","add"].map(id=>el(R51.Fragment,{key:id},action51(panels[id][0],()=>open(id),id)))),
+    el("button",{className:"v51-link",onClick:openWrapped},glyph51("star"),"Ekonomi Wrapped "+year,glyph51("arrow")))),
+  active&&el(Panel51,{title:panels[active][0],onClose:close},panels[active][1]));
+}
+exports.Work51=function Work51({state,setState,year,month,fastLon}){
+ const [review,set]=R51.useState(false);
+ const reveal=(rubrik,under,child)=>el(byggstenar_jsx_1.Hopfalld,{rubrik,under},child);
+ return el("div",{style:{marginTop:16}},
+  el("div",{className:"v51-list"},action51("Löneavstämning",()=>set(true),"tax")),
+  reveal("Vad dagarna gav","OB och övertid per dag",el(HeatCalendar,{state,year,month,fastLon})),
+  reveal("Räkna på det","Extrapass, löneökning och frånvaro",el(kalkyler_jsx_1.Kalkyler,{state})),
+  reveal("Semester","Dagar kvar och semestertillägg",el(SemesterCard,{state})),
+  review&&el(nyheter_jsx_1.LoneAvstamningSheet,{state,setState,year,month,onClose:()=>set(false)}));
+};
+
+function OverviewTab({ showInsights,openTimeline,state, setState, viewY, viewM, setView, monthCalc, familyTotal, privateTotal,driveBadge,aterstall }) {
     const [nyhet, setNyhet] = (0, react_1.useState)(null);
     const [budgetOpen,setBudgetOpen]=(0,react_1.useState)(false);
     const [explain,setExplain]=(0,react_1.useState)(null);
-    const manadsMening = (0, react_1.useMemo)(() => (0, prognos_js_1.monthSentence)((0, prognos_js_1.monthDayValues)(state, viewY, viewM, (0, lonebas_js_1.fastLonForMonth)(state.settings, viewY, viewM)), viewY, viewM), [state, viewY, viewM]);
     const { settings } = state;
     const { bruttolon, netto, obKr, overtidKr, facit } = monthCalc;
     const jagBetalar = Math.max(0, familyTotal - (0, utgifter_js_1.lindaForMonth)(state, (0, hjalpare_js_1.monthKeyOf)(viewY, viewM)));
@@ -3300,42 +3448,11 @@ function OverviewTab({ openTimeline,state, setState, viewY, viewM, setView, mont
                 h("strong",{className:"me-tile-value",style:{color:sparande<0?tema_js_1.C.red:undefined}},(0,hjalpare_js_1.fmt)(sparande)),
                 h("small",null,"Efter nöjespengar"))),
         h("button",{type:"button",className:"me-budget-toggle","aria-expanded":budgetOpen,onClick:()=>setBudgetOpen(v=>!v)},budgetOpen?"Dölj budgetdetaljer ↑":"Stäm av saldo · ändra nöjespengar ↓"),
-        budgetOpen&&budgetDetails,
-        expenseOverview);
-    return (react_1.default.createElement("div", null,
-        react_1.default.createElement(byggstenar_jsx_1.BigTitle, { sub: manadsMening }, "\u00D6versikt"),
-
-        react_1.default.createElement(byggstenar_jsx_1.Spalter, { bred: bred, vanster: react_1.default.createElement(react_1.default.Fragment, null,
-                react_1.default.createElement(WalletCard, { year: viewY, month: viewM, onNav: (d) => {
-                        let m = viewM + d, y = viewY;
-                        if (m < 0) {
-                            m = 11;
-                            y--;
-                        }
-                        if (m > 11) {
-                            m = 0;
-                            y++;
-                        }
-                        setView(y, m);
-                    }, onToday: () => { const n = new Date(); setView(n.getFullYear(), n.getMonth()); }, bruttolon: bruttolon, netto: netto, ob: obKr, overtid: overtidKr, fastLon: (0, lonebas_js_1.fastLonForMonth)(settings, viewY, viewM), facit: facit, motPrognos: motPrognos, onDetails: () => setExplain("salary"), rorligLabel: monthCalc.rorligFranManad !== undefined && monthCalc.rorligFranManad !== viewM
-                        ? hjalpare_js_1.MONTHS[monthCalc.rorligFranManad].slice(0, 3).toLowerCase()
-                        : "" }),
-                h(require("./tidslinje.jsx").Launch,{state,open:openTimeline}),
-                !bred && compactBudget,
-                react_1.default.createElement("div", { className:"me-quick-grid" },
-                    [{id:"lon",icon:"↗",title:"Löneavstämning",sub:"Kontrollera din lön"},{id:"wrapped",icon:"✦",title:"Ekonomi Wrapped",sub:"Ditt år i siffror"}].map(a=>react_1.default.createElement("button",{key:a.id,className:"me-new-action me-quick "+a.id,onClick:()=>setNyhet(a.id)},react_1.default.createElement("span",{className:"me-quick-icon","aria-hidden":true},a.icon),react_1.default.createElement("strong",null,a.title),react_1.default.createElement("small",null,a.sub)))),
-
-                driveBadge,
-                react_1.default.createElement(BackupNotice, { state: state, setState: setState }),
-                react_1.default.createElement(NyEnhet, { state: state, aterstall: aterstall }),
-                h(BudgetInsights,{key:currentMonthKey,data:insights}),
-                nyhet === "lon" && react_1.default.createElement(nyheter_jsx_1.LoneAvstamningSheet, { key: currentMonthKey, state: state, setState: setState, year: viewY, month: viewM, onClose: () => setNyhet(null) }),
-                nyhet === "wrapped" && react_1.default.createElement(nyheter_jsx_1.WrappedSheet, { state: state, year: viewY, onClose: () => setNyhet(null) }),
-                react_1.default.createElement(HeatCalendar, { state: state, year: viewY, month: viewM, fastLon: (0, lonebas_js_1.fastLonForMonth)(settings, viewY, viewM) }),
-                bred && prognosDel), hoger: react_1.default.createElement(react_1.default.Fragment, null,
-                bred && budgetDetails,
-                bred && expenseOverview,
-                react_1.default.createElement(byggstenar_jsx_1.SectionLabel, { right: react_1.default.createElement("button", { onClick: () => setShowAddIncome(true), style: { border: "none", background: "none", color: tema_js_1.C.blue, fontWeight: 700, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 } },
+        budgetOpen&&budgetDetails);
+    const [layout,apply]=(0,react_1.useState)(readHome);
+    const close=()=>setNyhet(null);
+    const extras=h(react_1.default.Fragment,null,
+react_1.default.createElement(byggstenar_jsx_1.SectionLabel, { right: react_1.default.createElement("button", { onClick: () => setShowAddIncome(true), style: { border: "none", background: "none", color: tema_js_1.C.blue, fontWeight: 700, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 } },
                         react_1.default.createElement(lucide_react_1.Plus, { size: 14 }),
                         " L\u00E4gg till") },
                     "Extra inkomster \u00B7 ",
@@ -3400,17 +3517,46 @@ function OverviewTab({ openTimeline,state, setState, viewY, viewM, setView, mont
                             react_1.default.createElement("span", { style: { fontSize: 15, fontWeight: 700, color: it.kind === "net" ? tema_js_1.C.green : tema_js_1.C.text, fontVariantNumeric: "tabular-nums" } },
                                 "+",
                                 (0, hjalpare_js_1.fmt)(it.amount)),
-                            react_1.default.createElement(byggstenar_jsx_1.TaBortKnapp, { onClick: () => setState((s) => ({ ...s, extraIncomes: s.extraIncomes.filter((x) => x.id !== it.id) })), label: `Ta bort ${it.name}` }))))))),
-                !bred && prognosDel,
-                react_1.default.createElement(ArslonDel, { state: state, setState: setState, year: viewY }),
-                react_1.default.createElement(byggstenar_jsx_1.Hopfalld, { rubrik: "R\u00E4kna p\u00E5 det", under: "Extrapass, l\u00F6ne\u00F6kning, sjukdag" },
-                    react_1.default.createElement(kalkyler_jsx_1.Kalkyler, { state: state })),
-                react_1.default.createElement(PrisDel, { state: state, mKey: (0, hjalpare_js_1.monthKeyOf)(viewY, viewM) }),
-                react_1.default.createElement(KategoriDel, { state: state, mKey: (0, hjalpare_js_1.monthKeyOf)(viewY, viewM) }),
-                react_1.default.createElement(byggstenar_jsx_1.Hopfalld, { rubrik: "Semester", under: "Dagar kvar och semestertill\u00E4gg" },
-                    react_1.default.createElement(SemesterCard, { state: state }))) }),
-        explain && h(AmountExplanationSheet,{kind:explain,context:{state,year:viewY,month:viewM,monthCalc,familyTotal,privateTotal,jagBetalar,spending,forecast},onClose:()=>setExplain(null),onEdit:()=>{setExplain(null);setBudgetOpen(true);},onReconcile:()=>{setExplain(null);setNyhet("lon");}}),
-        showAddIncome && (react_1.default.createElement(AddIncomeSheet, { monthLabel: `${hjalpare_js_1.MONTHS[viewM]} ${viewY}`, engangsskatt: monthCalc.engangsProcent, onClose: () => setShowAddIncome(false), onSave: addIncome }))));
+                            react_1.default.createElement(byggstenar_jsx_1.TaBortKnapp, { onClick: () => setState((s) => ({ ...s, extraIncomes: s.extraIncomes.filter((x) => x.id !== it.id) })), label: `Ta bort ${it.name}` })))))))
+    );
+    const wallet=react_1.default.createElement(WalletCard, { year: viewY, month: viewM, onNav: (d) => {
+                        let m = viewM + d, y = viewY;
+                        if (m < 0) {
+                            m = 11;
+                            y--;
+                        }
+                        if (m > 11) {
+                            m = 0;
+                            y++;
+                        }
+                        setView(y, m);
+                    }, onToday: () => { const n = new Date(); setView(n.getFullYear(), n.getMonth()); }, bruttolon: bruttolon, netto: netto, ob: obKr, overtid: overtidKr, fastLon: (0, lonebas_js_1.fastLonForMonth)(settings, viewY, viewM), facit: facit, motPrognos: motPrognos, onDetails: () => setExplain("salary"), rorligLabel: monthCalc.rorligFranManad !== undefined && monthCalc.rorligFranManad !== viewM
+                        ? hjalpare_js_1.MONTHS[monthCalc.rorligFranManad].slice(0, 3).toLowerCase()
+                        : "" });
+    const cards={
+        pay:wallet,
+        line:h(require("./tidslinje.jsx").Launch,{state,open:openTimeline}),
+        budget:compactBudget,
+        cost:h("div",{className:"v51-list v51-cost"},action51("Månadens utgifter",()=>setExplain("expenses"),"expense",money51(utgifter))),
+        extra:extras,
+        review:h("div",{className:"v51-list"},action51("Löneavstämning",()=>setNyhet("lon"),"tax")),
+        forecast:prognosDel
+    };
+    const visible=layout.order.filter(id=>!layout.hidden.includes(id));
+    const monthNav=h("div",{className:"v51-nav"},h(Months51,{year:viewY,month:viewM,onChange:setView}));
+    const customize=h("button",{className:"v51-link v51-edit",onClick:()=>setNyhet("home")},glyph51("tune",18),"Anpassa översikten");
+    return h(react_1.default.Fragment,null,
+        showInsights?h(Insights51,{state,setState,year:viewY,month:viewM,setView,insights,netto,sparande,utgifter,spending,goal,saldo,dec,prognosDel,expenseOverview,extras,openWrapped:()=>setNyhet("wrapped")}):
+        h("div",null,h(Title51,null,"Översikt"),driveBadge,
+            !visible.includes("pay")&&monthNav,
+            h("div",{className:"v51-home"},visible.map(id=>h("div",{key:id,"data-card":id},cards[id]))),
+            customize,
+            h(NyEnhet,{state,aterstall})),
+        nyhet==="home"&&h(EditHome,{layout,apply,close}),
+        nyhet==="lon"&&h(nyheter_jsx_1.LoneAvstamningSheet,{key:currentMonthKey,state,setState,year:viewY,month:viewM,onClose:close}),
+        nyhet==="wrapped"&&h(nyheter_jsx_1.WrappedSheet,{state,year:viewY,onClose:close}),
+        explain&&h(AmountExplanationSheet,{kind:explain,context:{state,year:viewY,month:viewM,monthCalc,familyTotal,privateTotal,jagBetalar,spending,forecast},onClose:()=>setExplain(null),onEdit:()=>{setExplain(null);setBudgetOpen(true);requestAnimationFrame(()=>document.querySelector(".me-budget-details")?.scrollIntoView({block:"start"}))},onReconcile:()=>{setExplain(null);setNyhet("lon")}}),
+        showAddIncome&&h(AddIncomeSheet,{monthLabel:months51[viewM]+" "+viewY,engangsskatt:monthCalc.engangsProcent,onClose:()=>setShowAddIncome(false),onSave:addIncome}));
 }
 // Extra inkomst: bonus (brutto, beskattas) eller skatteåterbäring (netto, orörd).
 function AddIncomeSheet({ monthLabel, engangsskatt, onClose, onSave }) {
@@ -4083,6 +4229,7 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
                         } },
                         react_1.default.createElement("span", { style: { ...tema_js_1.T.strong } }, "Totalt"),
                         react_1.default.createElement("span", { style: { ...tema_js_1.T.strong, fontVariantNumeric: "tabular-nums" } }, (0, hjalpare_js_1.fmt)(monthCalc.workedOvertidKr ?? monthCalc.overtidKr))))))) }),
+        react_1.default.createElement(require("./oversikt.jsx").Work51,{state,setState,year:viewY,month:viewM,fastLon:currentFastLon}),
         react_1.default.createElement(Skiftaret, { state: state, year: viewY }),
         picker && (react_1.default.createElement(ShiftPickerSheet, { date: picker.date, current: picker.current, initialTab: picker.tab, settings:state.settings, allOvertime:state.overtimeEntries, fastLon: currentFastLon, regler: regler, overtime: (state.overtimeEntries || []).filter((e) => e.date === (0, hjalpare_js_1.dateKey)(picker.date)), onAddOvertime: (entry) => setState((st) => ({ ...st, overtimeEntries: [...(st.overtimeEntries || []), { id: (0, hjalpare_js_1.uid)(), ...entry }] })), onRemoveOvertime: (id) => setState((st) => ({ ...st, overtimeEntries: st.overtimeEntries.filter((e) => e.id !== id) })), onClose: () => setPicker(null), onPick: (val) => {
                 setDayShift(picker.date, val);
@@ -4256,7 +4403,7 @@ const historikGrupper=[
  ["Schema och övertid",["overrides","overtimeEntries"]],
  ["Familjeekonomi",["familyExpenses","lindaOverrides","lindaHistory"]],
  ["Privata utgifter",["privateExpenses"]],
- ["Sparande och budget",["balanceCheckpoints","spendingByMonth"]],["Ekonomisk tidslinje",["timeline"]],
+ ["Sparande och budget",["balanceCheckpoints","spendingByMonth","savingGoals"]],["Ekonomisk tidslinje",["timeline"]],
  ["Extra inkomster",["extraIncomes"]],["Inställningar",["settings"]]
 ];
 function historikAndringar(a,b) {
@@ -6641,7 +6788,7 @@ function Hopfalld({ rubrik, under, children }) {
 }
 function BigTitle({ children, sub }) {
     return (react_1.default.createElement("div", { className:"me-page-title", style: { padding: "26px 4px 16px" } },
-        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  5.0"),
+        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  5.1"),
         react_1.default.createElement("h1", { className:"me-page-heading", style: { ...tema_js_1.T.display, color: tema_js_1.C.text } }, children),
         sub && react_1.default.createElement("div", { className:"me-page-sub", style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, marginTop: 4, maxWidth: 300 } }, sub)));
 }
@@ -8039,6 +8186,87 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
  .tl-line{animation:me-fade-in .28s ease-out}
 }
 
+/* Design 5.1 */
+.v51-home,.v51-stack,.v51-hub{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;align-content:start;color:var(--v-ink)}
+.v51-home>div,.v51-stack>*{min-width:0}
+.v51-home .tl-launch,.v51-home .me-budget-grid{margin:0}
+.me-app .v51-home .me-wallet{padding:14px 18px 17px!important}
+.v51-home .me-wallet-amount{display:block;margin:2px 0!important}
+.v51-home .me-wallet .me-explain-button{display:inline-block;margin:0 10px 0 0!important;min-height:26px}
+.v51-home .me-wallet-status{margin:0;padding:2px 0;border:none}
+.v51-home .me-pay-mix{display:none}
+.v51-home .me-wallet>div:last-child{padding-top:10px!important;margin-top:8px!important}
+.me-app .v51-home .me-budget-tile{min-height:102px;padding:12px!important;gap:4px}
+.me-app .v51-home .me-tile-value{font:600 clamp(21px,6.6vw,29px)/1.18 Georgia,serif;letter-spacing:-.7px;max-width:100%;overflow-wrap:anywhere}
+.me-app .v51-home .me-tile-label{color:var(--v-ink)}
+.me-app .v51-home .me-budget-toggle{padding:8px 0 0;min-height:38px;font-size:12px!important}
+.v51-cloud,.v51-action,.v51-link,.v51-tiles button,.v51-sort button,.v51-seg button,.v51-goal,.v51-hero {background:none;border:0;cursor:pointer;font:inherit;color:inherit;min-height:44px;padding:0}
+.v51-cloud{position:absolute;top:28px;right:68px;width:44px;display:grid;place-items:center;color:var(--me-muted)}
+.v51-cloud.good{color:var(--me-green)}.v51-cloud.warning{color:var(--me-warning)}
+.v51-cloud b{position:absolute;top:15px;line-height:16px;font-size:15px}
+.v51-cloud.warning b{background:var(--me-warning);color:white;border-radius:20px;width:16px;right:1px;top:6px}
+.v51-link,.v51-action,.v51-sort,.v51-nav,.v51-sort label,.v51-row,.v51-seg{display:flex;align-items:center;gap:9px}
+.v51-nav{justify-content:center;margin:-8px 0 12px}
+.v51-link{justify-content:center;color:var(--me-gold);font-size:14px;font-weight:600}
+.v51-edit{margin:6px auto 10px;color:var(--me-muted);font-size:13px}
+.v51-list,.v51-goal{border-radius:18px;border:1px solid var(--me-line);background:var(--me-surface);box-shadow:var(--v-lift);padding:0 14px;color:var(--v-ink)}
+.v51-action,.v51-sort{width:100%;text-align:left;font-size:15px;font-weight:600;min-height:56px;box-sizing:border-box}
+.v51-action+.v51-action,.v51-sort+.v51-sort{border-top:1px solid var(--me-line)}
+.v51-action span,.v51-sort label,.v51-row span{flex:1;min-width:0;overflow-wrap:anywhere}
+.v51-action>svg{color:var(--me-muted);flex:none}
+.v51-disc{display:grid;place-items:center;border-radius:50%;width:34px;height:34px;flex:none;color:var(--me-green);background:var(--me-save-bg)}
+.v51-action:nth-child(2) i{color:var(--me-warning);background:var(--v-warn)}
+.v51-action:nth-child(3) i{background:var(--me-gold-soft);color:var(--me-gold)}
+.v51-action:nth-child(4) i{background:#a18be32e;color:color-mix(in srgb,var(--v-ink),#9265ef 60%)}
+.v51-cost .v51-action{font-size:14px;gap:7px}
+.v51-cost .v51-disc{background:none;color:var(--v-ink);width:23px}
+.v51-cost strong,.v51-row strong{max-width:47%;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.v51-sort{gap:0;min-height:52px;font-weight:500;font-size:14px}
+.v51-sort label{min-height:46px;cursor:pointer}
+.v51-sort input{width:18px;height:18px;accent-color:var(--me-gold);margin:0;flex:none}
+.v51-sort button{width:42px;flex:none;color:var(--me-gold)}
+.v51-sort button:disabled,.v51-stack button:disabled{opacity:.3}
+.v51-stack p{margin:0;line-height:1.55;font-size:14px;color:var(--me-muted)}
+.v51-stack h2{margin:4px 2px 0;font-size:21px;letter-spacing:-.6px}
+.v51-stack>label{display:grid;gap:7px;font-size:14px;font-weight:600}
+.v51-stack>label input{border:1px solid var(--me-line);padding:13px;border-radius:13px;background:var(--me-surface);color:inherit;font:inherit;font-size:16px;min-width:0;width:100%;box-sizing:border-box}
+.v51-row{justify-content:space-between;font-size:14px;line-height:1.45}
+.v51-goal{display:grid;gap:10px;padding:16px;text-align:left}
+.v51-goal progress{accent-color:var(--me-green);width:100%;height:10px}
+.v51-goal small{color:var(--me-gold);font-size:13px}
+.v51-seg{border-radius:16px;background:var(--v-soft);gap:2px;padding:4px}
+.v51-seg button{font-size:13px;flex:1;border-radius:12px}
+.v51-seg button[aria-pressed=true]{background:var(--me-surface);font-weight:bold;box-shadow:var(--v-lift)}
+.v51-result{display:grid;gap:7px;background:var(--me-save-bg);color:var(--me-green);border-radius:18px;padding:18px}
+.v51-result b{font:600 30px Georgia,serif;overflow-wrap:anywhere}
+.v51-hero{display:grid;gap:12px;text-align:left;border-radius:22px;background:var(--v-wave) no-repeat right center/auto 100%,linear-gradient(130deg,#37261b,#1d140f);color:#fff7e9;box-shadow:0 8px 22px #30210f15;padding:20px}
+.v51-hero small,.v51-hero span{display:inline-flex;align-items:center;gap:8px}
+.v51-hero small{color:#f4cb89;text-transform:uppercase;letter-spacing:1.5px;font-weight:600;font-size:10px}
+.v51-hero strong{font:600 clamp(21px,5.9vw,28px)/1.16 Georgia,serif;letter-spacing:-.4px;max-width:28ch;text-shadow:0 1px 5px #1e130c}
+.v51-hero span{background:#fce8cc;color:#271b12;font-size:14px;font-weight:650;border-radius:32px;padding:9px 16px;justify-self:start}
+.v51-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.v51-tiles button{border-radius:19px;display:grid;justify-items:center;align-items:center;grid-template-rows:80px auto auto;gap:4px;padding:12px 4px 15px;font-size:15px}
+.v51-tiles small{font-size:12px;color:var(--me-muted)}
+.v51-tiles .v51-health,.v51-ring b{background:var(--me-save-bg)}
+.v51-tiles .v51-mountain{background:var(--me-gold-soft)}
+.v51-mountain svg{color:var(--me-gold)}
+.v51-ring,.v51-ring b{border-radius:50%;width:74px;height:74px;display:grid;place-items:center}
+.v51-ring b{width:65px;height:65px;font:600 20px Georgia,serif;letter-spacing:-1px;overflow-wrap:anywhere;color:var(--me-green)}
+@media(max-width:365px){
+ .me-app .me-nav-item span{font-size:10px!important}
+ .v51-tiles button,.v51-cost .v51-action{font-size:13px}
+ .v51-list{padding:0 10px}
+ .me-app .v51-home .me-budget-tile{padding:10px!important}
+ .me-app .v51-home .me-tile-label{font-size:12px!important}
+ .v51-nav>div{gap:4px!important}
+}
+@media(min-width:800px){
+ .v51-home,.v51-hub{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+ .v51-home:has(>div:only-child){grid-template-columns:1fr}
+ .v51-hub .v51-stack h2{margin-top:0}
+ .v51-nav{justify-content:start}
+}
+
 `;
 // Färgen sätts där knappen ritas, så att den följer ljust och mörkt läge.
 exports.linkBtnStyle = {
@@ -8520,7 +8748,7 @@ function SkuldSheet({ item, monthKey, monthLabel, onClose, onSave, onRemove }) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BUILD_ID = void 0;
-exports.BUILD_ID = "5.0.0";
+exports.BUILD_ID = "5.1.0";
 
 }};const cache={};function load(id){if(id==='react')return vv.default;if(id==='react-dom/client')return yv;if(id==='lucide-react')return load('icons.jsx');if(cache[id])return cache[id].exports;if(!modules[id])throw Error('Module not found '+id);const m=cache[id]={exports:{}};modules[id](m,m.exports,s=>{if(!s.startsWith('.'))return load(s);const bits=id.split('/');bits.pop();for(const p of s.split('/')){if(p==='..')bits.pop();else if(p!=='.')bits.push(p);}return load(bits.join('/'));});return m.exports;}
 load('entry.jsx');})();
