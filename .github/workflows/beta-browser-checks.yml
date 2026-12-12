@@ -461,7 +461,8 @@ jobs:
               await openPilot();
               const pilot=lp.getByRole('dialog',{name:'Ekonomisk autopilot',exact:true});
               const apPress=name=>pilot.getByRole('button',{name,exact:true}).click({timeout:6000});
-              const beforePilot=await read();
+              // Loading an expense may reorder JSON keys. Compare every field and array in the decoded state.
+              const beforePilot=JSON.parse(await read());
               await pilot.getByText('Anpassa bevakningen',{exact:true}).click({timeout:5000});
               const price=pilot.getByLabel('Höjning per betalning');
               assert.equal(await pilot.locator('.ap-price').count(),1);
@@ -482,7 +483,7 @@ jobs:
               assert.equal(await dot.count(),1);
               await apPress('Markera alla som lästa');
               assert.equal(await dot.count(),0);
-              assert.equal(await read(),beforePilot);
+              assert.deepEqual(JSON.parse(await read()),beforePilot);
               await lp.reload();
               await openPilot();
               assert.equal(await dot.count(),0);
@@ -492,7 +493,7 @@ jobs:
               await pilot.locator('.ap-price').getByRole('button',{name:'Visa i Privat'}).click({timeout:5000});
               assert.equal(await lp.locator('[data-me-nav=private]').getAttribute('aria-current'),'page');
               await lp.getByText('Januari 2027',{exact:true}).first().waitFor({timeout:5000});
-              assert.equal(await read(),beforePilot);
+              assert.deepEqual(JSON.parse(await read()),beforePilot);
               console.log('PASS autopilot thresholds, pause, narrow layout, read status, direct navigation and budget isolation');
               assert.deepEqual(timelineErrors,[]);
               await ledger.close();
