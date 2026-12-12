@@ -3267,6 +3267,26 @@ function Simulator51({state,year,month,saldo,period}){
   valid?el("div",{className:"v51-result","aria-live":"polite"},el("small",null,"Beräknat saldo · "+months51[m]+" "+y),el("b",null,money51(base+diff)),row51("Utan ändring",money51(base)),row51("Skillnad",(diff>0?"+":"")+money51(diff))):el("p",{role:"alert"},"Ange hela kronor mellan 0 och 1 000 000 000."),
   el("p",null,"Utgår från vald månads slutsaldo och kommande månaders budget. Sparandet ökar med den angivna besparingen varje månad. Köpet dras en gång. Senare saldoavstämningar och avkastning räknas inte med. Testet sparas inte."));
 }
+function Health51({state,year,month}){
+ const rows=[-2,-1,0].map(d=>{
+  const [y,m]=offset51(year,month,d);
+  const item=prognos_js_1.monthNetResult(state,y,m);
+  const pct=item.netto>0?Math.round(100*item.spar/item.netto):null;
+  return {period:months51[m]+" "+y,pct,...item};
+ });
+ const total=rows.reduce((s,r)=>s+r.spar,0);
+ const max=Math.max(1,...rows.map(r=>Math.abs(r.spar)));
+ return el("div",{className:"v51-stack"},
+  el("div",{className:"v51-result"},el("small",null,"Budgeterat kvar på tre månader"),el("b",null,money51(total)),
+   row51("Per månad i snitt",money51(total/3))),
+  el("strong",null,"Sparutrymme och sparkvot"),
+  rows.map(r=>el("div",{key:r.period,className:"v51-bar"},
+   row51(r.period,r.pct===null?"—":r.pct+" %"),
+   el("div",{className:"v51-track"},el("div",{style:{width:Math.abs(r.spar)/max*100+"%",background:r.spar<0?"var(--me-warning)":"var(--me-green)"}})),
+   el("small",null,money51(r.spar)+" kvar · "+(r.facit?"Lönespecifikation":"Beräknad lön")))),
+  el("p",null,"Sparkvoten är andelen av nettoinkomsten som blir kvar efter dina utgifter och nöjespengar. Ett minus visar ett underskott. Utan positiv nettoinkomst visas ingen kvot."),
+  el("p",null,"Siffrorna bygger på din budget för vald månad och de två föregående. Saknade utgifter kan göra att sparutrymmet ser större ut."));
+}
 function Insights51({state,setState,year,month,setView,insights,netto,sparande,utgifter,spending,goal,saldo,dec,prognosDel,expenseOverview,extras,openWrapped}){
  const [active,open]=R51.useState(null);
  const close=()=>open(null);
@@ -3279,12 +3299,12 @@ function Insights51({state,setState,year,month,setView,insights,netto,sparande,u
  const message=minus?"Det saknas "+money51(-sparande)+" i månadens budget.":delta?
   "Du har "+delta.value.replace(/^[+−-]/,"")+(delta.tone==="good"?" mer":" mindre")+" kvar än i "+insights.previous+".":
   "Du har "+money51(sparande)+" kvar efter utgifter och nöjen.";
- const tips=minus?"Gå igenom de största utgifterna och kontrollera att alla inkomster är med.":goal>saldo&&goal>dec?"Jämför decemberprognosen med ditt årsmål. Prova en lägre månadskostnad i simulatorn.":goal>0&&dec>=goal?"Decemberprognosen når ditt årsmål. Testa hur ett större köp skulle påverka marginalen.":"Välj ett sparmål och följ hur långt månadens överskott räcker.";
+ const tips=minus?"Gå igenom de största utgifterna och kontrollera att alla inkomster är med.":goal>0&&goal>dec?"Jämför decemberprognosen med ditt årsmål. Prova en lägre månadskostnad i simulatorn.":goal>0&&dec>=goal?"Decemberprognosen når ditt årsmål. Testa hur ett större köp skulle påverka marginalen." :"Välj ett sparmål och följ hur långt månadens överskott räcker.";
  const analysis=el("div",{className:"v51-stack"},row51(period,"Budget"),row51("Nettoinkomst",money51(netto)),row51("Min andel av utgifterna",money51(utgifter)),row51("Nöjespengar",money51(spending)),row51("Kvar",money51(sparande)),row51("Budgeterad sparkvot",rate===null?"—":rate+" %"),
   el("p",null,"Sparkvoten visar hur stor del av nettoinkomsten som blir kvar efter utgifter och nöjen. Den gäller din budget. Faktiskt sparande kan skilja sig."),
-  el("strong",null,tips),el(BudgetInsights,{data:insights}));
+  el("strong",null,tips),el("div",{className:"v51-list"},action51(minus?"Granska utgifterna":goal>0?"Prova i simulatorn":"Ange sparmål",()=>open(minus?"pie":goal>0?"tune":"goals"),minus?"pie":goal>0?"tune":"flag")),el(BudgetInsights,{data:insights}));
  const panels={
-  assistant:["Ekonomisk assistent",analysis],health:["Ekonomisk hälsa",analysis],
+  assistant:["Ekonomisk assistent",analysis],health:["Ekonomisk hälsa",el(Health51,{state,year,month})],
   goals:["Sparmål",el(Goals51,{state,setState,saldo,dec,goal,year,period})],
   trend:["Sparprognos",prognosDel],tax:["Årslön och skatt",el(YearSummaryCard,{state,setState,year})],
   pie:["Utgiftsanalys",el(R51.Fragment,null,period,expenseOverview,el(PrisDel,{state,mKey}),el(KategoriDel,{state,mKey}))],
@@ -3306,7 +3326,7 @@ function Insights51({state,setState,year,month,setView,insights,netto,sparande,u
    el("div",{className:"v51-stack"},el("h2",null,"Utforska"),
     el("div",{className:"v51-list"},["trend","tax","pie","tune","add"].map(id=>el(R51.Fragment,{key:id},action51(panels[id][0],()=>open(id),id)))),
     el("button",{className:"v51-link",onClick:openWrapped},glyph51("star"),"Ekonomi Wrapped "+year,glyph51("arrow")))),
-  active&&el(Panel51,{title:panels[active][0],onClose:close},panels[active][1]));
+  active&&el(Panel51,{key:active,title:panels[active][0],onClose:close},panels[active][1]));
 }
 exports.Work51=function Work51({state,setState,year,month,fastLon}){
  const [review,set]=R51.useState(false);
@@ -8266,6 +8286,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
  .v51-hub .v51-stack h2{margin-top:0}
  .v51-nav{justify-content:start}
 }
+.v51-bar small{color:var(--me-muted);font-size:13px}
+.v51-track{margin:7px 0 4px;border-radius:8px;overflow:hidden;background:var(--me-line)}
+.v51-track>div{height:7px;border-radius:8px}
 
 `;
 // Färgen sätts där knappen ritas, så att den följer ljust och mörkt läge.

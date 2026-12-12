@@ -345,6 +345,8 @@ jobs:
               await lp.getByRole('button',{name:'Anpassa översikten'}).waitFor();
               const cardOrder=()=>lp.locator('.v51-home>[data-card]').evaluateAll(nodes=>nodes.map(el=>el.dataset.card));
               assert.deepEqual(await cardOrder(),['pay','line','budget','cost']);
+              // On startup normalizeExpense adds price history to the fee created by the timeline.
+              await lp.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).privateExpenses.find(x=>x.name==='Testavgift')?.amountHistory?.[0]?.amount===50,anchor);
               const oldBudget=await read();
               await press('Anpassa översikten');
               await press('Flytta Månadens utgifter upp');
@@ -376,6 +378,9 @@ jobs:
               }
               await lp.getByRole('button',{name:/Se varför/}).click({timeout:5000});
               await lp.getByText('Budgeterad sparkvot',{exact:true}).waitFor({timeout:5000});
+              await dismiss();
+              await lp.getByRole('button',{name:/Ekonomisk hälsa/}).click({timeout:5000});
+              assert.equal(await lp.locator('.v51-bar').count(),3);
               await dismiss();
               await press('Framtidssimulator');
               await press('12 mån');
