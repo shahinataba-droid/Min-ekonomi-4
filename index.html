@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<title>Min Ekonomi 5.3</title>
+<title>Min Ekonomi 5.4</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBFAF8">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -389,13 +389,21 @@ function MinEkonomi() {
     const [viewY, setViewY] = (0, react_1.useState)(now.getFullYear());
     const [viewM, setViewM] = (0, react_1.useState)(now.getMonth());
     const [tab, selectTab] = (0, react_1.useState)(()=>window.location.hash==="#tidslinje"?"timeline":"overview");
+    const positions=react_1.useRef({});
+    const origin=react_1.useRef("overview");
     const setTab=id=>{
+        if(tab===id){
+            window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+            return;
+        }
+        positions.current[tab]={key:viewY+"-"+viewM,y:window.scrollY};
+        if(id==="timeline")origin.current=tab;
         if(id==="timeline"&&tab!=="timeline")window.history.pushState(null,"","#tidslinje");
         else if(tab==="timeline"&&id!=="timeline")window.history.replaceState(null,"",window.location.pathname+window.location.search);
         selectTab(id);
     };
     (0, react_1.useEffect)(()=>{
-        const onNav=()=>selectTab(current=>window.location.hash==="#tidslinje"?"timeline":current==="timeline"?"overview":current);
+        const onNav=()=>selectTab(current=>window.location.hash==="#tidslinje"?"timeline":current==="timeline"?origin.current:current);
         window.addEventListener("popstate",onNav);
         return ()=>window.removeEventListener("popstate",onNav);
     },[]);
@@ -489,7 +497,8 @@ function MinEkonomi() {
         return { monthCalc, familyTotal, privateTotal };
     }, [state, viewY, viewM, loading, lasFel]);
     (0, react_1.useLayoutEffect)(() => {
-        window.scrollTo(0,0);
+        const position=positions.current[tab];
+        window.scrollTo(0,tab!=="timeline"&&position?.key===viewY+"-"+viewM?position.y:0);
     }, [tab]);
     if (lasFel)
         return react_1.default.createElement(nodskarm_jsx_1.NodSkarm, { variant: "las", fel: lasFel.fel });
@@ -510,7 +519,7 @@ function MinEkonomi() {
             tab!=="timeline" && react_1.default.createElement("div", { style: { position: "absolute", top: 28, right: 16, zIndex: 5 } },
                 react_1.default.createElement(byggstenar_jsx_1.IconBtn, { icon: lucide_react_1.Settings, onClick: () => {setSettingsStart(null);setShowSettings(true);}, label: "Inst\u00E4llningar" })),
             react_1.default.createElement("div", { key: tab, className: "me-view" },
-                tab === "timeline" && react_1.default.createElement(Timeline,{state,setState,back:()=>setTab("overview")}),
+                tab === "timeline" && react_1.default.createElement(Timeline,{state,setState,fromInsights:origin.current==="insights",back:()=>setTab(origin.current)}),
                 (tab === "overview" || tab === "insights") && (react_1.default.createElement(oversikt_jsx_1.OverviewTab, { showInsights:tab==="insights", pilot, navigate:setTab, openTimeline:()=>setTab("timeline"),state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView, monthCalc: monthCalc, familyTotal: familyTotal, privateTotal: privateTotal, aterstall:ersattData, driveBadge:react_1.default.createElement(installningar_jsx_1.DriveStatusBadge,{state,onOpen:()=>{setSettingsStart("drive");setShowSettings(true);}}) })),
                 tab === "schedule" && (react_1.default.createElement(schema_jsx_1.ScheduleTab, { state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView, monthCalc: monthCalc })),
                 tab === "family" && react_1.default.createElement(familj_jsx_1.FamilyTab, { state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView }),
@@ -532,7 +541,7 @@ function MinEkonomi() {
                 borderTop: `1px solid ${tema_js_1.C.hair}`,
                 padding: "10px 14px calc(10px + env(safe-area-inset-bottom))",
             } },
-            react_1.default.createElement("div", { style: { maxWidth: bred ? 560 : 480, margin: "0 auto", display: "flex", justifyContent: "space-around" } }, TABS.map((t) => {
+            react_1.default.createElement("div", {className:"rail54",style: { "--active":Math.max(0,TABS.findIndex(t=>t.id===tab)),maxWidth: bred ? 560 : 480, margin: "0 auto", display: "flex", justifyContent: "space-around" } }, TABS.map((t) => {
                 const Icon = t.icon;
                 const active = tab === t.id || (tab==="timeline"&&t.id==="overview");
                 return (react_1.default.createElement("button", { key: t.id, className:"me-nav-item", "data-me-nav":t.id, "aria-description":t.id==="insights"&&pilot.dot?"Nya besked från Ekonomisk autopilot":undefined, "aria-current":active?"page":undefined, onClick: () => setTab(t.id), style: {
@@ -822,7 +831,7 @@ function Event({e,open,ready,extra}){
    !extra&&e.missing&&h("small",{className:"tl-missing"},"Ange datum"),note&&h("small",null,note)),
   h("strong",{className:"tl-sum"},signed(e.record?.amount??e.amount)));
 }
-function Timeline({state,setState,back}){
+function Timeline({state,setState,back,fromInsights}){
  const today=useToday(),t=state.timeline||{};
  const [span,setSpan]=R.useState(0),[trial,simulate]=R.useState(null),[modal,show]=R.useState(null);
  const baseline=R.useMemo(()=>M.plan(state,today,span),[state,today,span]);
@@ -852,7 +861,7 @@ function Timeline({state,setState,back}){
  }
  const plusButton=h("button",{type:"button",className:"tl-action","aria-label":"Lägg till eller testa köp",onClick:()=>show("add")},icon(I.Plus,22));
  return h("div",{className:"tl"},
-  h("header",null,h("button",{type:"button",onClick:back,"aria-label":"Tillbaka till översikt"},icon(I.ChevronLeft,25)),
+  h("header",null,h("button",{type:"button",onClick:back,"aria-label":fromInsights?"Tillbaka till insikter":"Tillbaka till översikt"},icon(I.ChevronLeft,25)),
    h("h1",null,"Ekonomisk tidslinje"),h("button",{type:"button",onClick:setup,"aria-label":"Saldo och datum"},icon(I.CalendarDays))),
   h("div",{className:"tl-tabs"},[[0,"Till nästa lön"],[30,"30 dagar"],[90,"90 dagar"]].map(([value,label])=>
    h("button",{key:value,"aria-pressed":span===value,onClick:()=>{setSpan(value);if(value!==span)simulate(null);}},label))),
@@ -877,6 +886,7 @@ function Timeline({state,setState,back}){
      btn("Ta bort testköpet",()=>simulate(null),"tl-link")),
     ready&&p.low<0&&h("div",{className:"tl-notice tl-warning",role:"status"},h("strong",null,"Det saknas "+money(-p.low)+" den "+dateText(p.lowDay)),h("p",null,"Saldot går under noll "+dateText(p.shortDay)+". Kontrollera betalningsdagarna.")),
     ready&&span!==0&&p.low>=0&&h("div",{className:"tl-notice"},"Lägsta saldo "+money(p.low)+" den "+dateText(p.lowDay)+"."),
+    ready&&h(require("../ui/sparkurva.jsx").BalanceChart,{key:span+"-"+today,plan:p,until,baseline:currentTrial?baseline:null}),
     missing>0&&h("p",{className:"tl-note"},missing===1?"En utgift saknar datum. ":missing+" utgifter saknar datum. ","Beloppet reserveras direkt i respektive månad. Tryck på raden för att ange dag."),
     p.unplaced.length>0&&h("div",{className:"tl-notice"},h("strong",null,"Inkomster utan datum"),h("p",null,"Räknas först när du väljer dag eller bekräftar insättningen."),p.unplaced.map(e=>h(Event,{key:e.id,e,open,ready,extra:"Ange datum"})))),
    h("section",{className:"tl-list"},
@@ -2655,7 +2665,7 @@ const detail_lon = require("../motor/lon.js");
 const tema_js_1 = require("../ui/tema.js");
 const sparkurva_jsx_1 = require("../ui/sparkurva.jsx");
 const byggstenar_jsx_1 = require("../ui/byggstenar.jsx");
-function WalletCard({ year, month, onNav, onToday, bruttolon, netto, ob, overtid, fastLon, rorligLabel, facit, motPrognos, onDetails }) {
+function WalletCard({ year, month, onChange, onNav, onToday, bruttolon, netto, ob, overtid, fastLon, rorligLabel, facit, motPrognos, onDetails }) {
     const nowD = new Date();
     const isNow = year === nowD.getFullYear() && month === nowD.getMonth();
     return (react_1.default.createElement("div", { className:"me-wallet", style: {
@@ -2668,21 +2678,7 @@ function WalletCard({ year, month, onNav, onToday, bruttolon, netto, ob, overtid
             overflow: "hidden",
         } },
         react_1.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", position: "relative" } },
-            react_1.default.createElement("div", { style: {
-                    fontSize: 11.5,
-                    color: "rgba(255,255,255,0.6)",
-                    fontWeight: 600,
-                    letterSpacing: 0.2,
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    minWidth: 0,
-                    marginRight: 8,
-                } },
-                "NETTOL\u00D6N \u00B7 ",
-                hjalpare_js_1.MONTHS[month].toUpperCase(),
-                " ",
-                year),
+            react_1.default.createElement(byggstenar_jsx_1.MonthButton,{year,month,onChange,wallet:true}),
             react_1.default.createElement("div", { style: { display: "flex", gap: 6, flexShrink: 0, alignItems: "center" } },
                 !isNow && (react_1.default.createElement("button", { onClick: onToday, style: { border: "none", background: tema_js_1.C.blue, color: "#fff", height: 28, borderRadius: 8,
                         padding: "0 10px", fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
@@ -3610,7 +3606,6 @@ function OverviewTab({ pilot,navigate,showInsights,openTimeline,state, setState,
     // Vilka månader i året som är avstämda mot kontot, och var i året vi är.
     const idag = new Date();
     const nuIdx = viewY < idag.getFullYear() ? 11 : viewY > idag.getFullYear() ? -1 : idag.getMonth();
-    const avstamda = forecast.map((_, i) => i).filter((i) => (state.balanceCheckpoints || {})[(0, hjalpare_js_1.monthKeyOf)(viewY, i)] !== undefined);
     const takt = (0, prognos_js_1.sparmalTakt)(forecast, Number(settings.sparmal) || 0, nuIdx);
     const prognosDel = (react_1.default.createElement(react_1.default.Fragment, null,
         react_1.default.createElement(byggstenar_jsx_1.SectionLabel, null,
@@ -3625,7 +3620,7 @@ function OverviewTab({ pilot,navigate,showInsights,openTimeline,state, setState,
                     ? `${(0, hjalpare_js_1.fmt)(takt.saknas)} kvar till sparmålet. Det kräver ${(0, hjalpare_js_1.fmt)(takt.perManad)} mer i månaden i ${takt.kvar} ${takt.kvar === 1 ? "månad" : "månader"}.`
                     : `${(0, hjalpare_js_1.fmt)(takt.saknas)} kvar till sparmålet.`)),
             react_1.default.createElement("div", { style: { marginTop: 12 } },
-                react_1.default.createElement(sparkurva_jsx_1.Sparkurva, { rader: forecast, mal: Number(settings.sparmal) || 0, nu: nuIdx, avstamda: avstamda })))));
+                react_1.default.createElement(sparkurva_jsx_1.Sparkurva, { rader: forecast, mal: Number(settings.sparmal) || 0, nu: nuIdx, month:viewM, key:currentMonthKey })))));
     const h=react_1.default.createElement;
     const goal=Number(settings.sparmal)||0;
     const saldo=Number(computedThisMonth);
@@ -3746,7 +3741,7 @@ react_1.default.createElement(byggstenar_jsx_1.SectionLabel, { right: react_1.de
                                 (0, hjalpare_js_1.fmt)(it.amount)),
                             react_1.default.createElement(byggstenar_jsx_1.TaBortKnapp, { onClick: () => setState((s) => ({ ...s, extraIncomes: s.extraIncomes.filter((x) => x.id !== it.id) })), label: `Ta bort ${it.name}` })))))))
     );
-    const wallet=react_1.default.createElement(WalletCard, { year: viewY, month: viewM, onNav: (d) => {
+    const wallet=react_1.default.createElement(WalletCard, { onChange:setView, year: viewY, month: viewM, onNav: (d) => {
                         let m = viewM + d, y = viewY;
                         if (m < 0) {
                             m = 11;
@@ -4596,7 +4591,7 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
     });
     return (react_1.default.createElement("div", null,
         react_1.default.createElement(byggstenar_jsx_1.BigTitle, { sub: "Tryck p\u00E5 en dag f\u00F6r att se passet eller \u00E4ndra det." }, "Schema"),
-        react_1.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", margin: "6px 4px 14px" } },
+        react_1.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap:"wrap", rowGap:6, margin: "6px 4px 14px" } },
             react_1.default.createElement(byggstenar_jsx_1.MonthNav, { year: viewY, month: viewM, onChange: setView }),
             react_1.default.createElement("button", { onClick: resetMonth, style: { border: "none", background: tema_js_1.C.fill, borderRadius: 10, padding: "8px 10px", fontSize: 12.5, fontWeight: 600, color: tema_js_1.C.text, display: "flex", alignItems: "center", gap: 5, cursor: "pointer" } },
                 react_1.default.createElement(lucide_react_1.RotateCcw, { size: 13 }),
@@ -7301,7 +7296,7 @@ function Hopfalld({ rubrik, under, children }) {
 }
 function BigTitle({ children, sub }) {
     return (react_1.default.createElement("div", { className:"me-page-title", style: { padding: "26px 4px 16px" } },
-        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  5.3"),
+        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  5.4"),
         react_1.default.createElement("h1", { className:"me-page-heading", style: { ...tema_js_1.T.display, color: tema_js_1.C.text } }, children),
         sub && react_1.default.createElement("div", { className:"me-page-sub", style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, marginTop: 4, maxWidth: 300 } }, sub)));
 }
@@ -7384,6 +7379,26 @@ function AngraRad({ text, onAngra, knapp = "Ångra" }) {
         react_1.default.createElement("span", { style: { flex: 1, minWidth: 0, fontSize: 14, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, text),
         react_1.default.createElement("button", { onClick: onAngra, style: { border: "none", background: "none", color: tema_js_1.DARK.blue, fontSize: 14, fontWeight: 700, padding: "12px 14px", cursor: "pointer" } }, knapp)));
 }
+function MonthButton({year,month,onChange,wallet=false}){
+ const R=react_1.default,h=R.createElement,months=hjalpare_js_1.MONTHS;
+ const [page,setPage]=R.useState(null),today=new Date();
+ const close=()=>setPage(null);
+ const choose=(y,m)=>{close();onChange(y,m)};
+ const title=months[month]+" "+year;
+ return h(R.Fragment,null,
+  h("button",{type:"button",className:"month54","aria-label":"Välj månad, "+title,"aria-haspopup":"dialog","aria-expanded":page!==null,onClick:()=>setPage(year)},
+   h("span",null,wallet&&h("small",null,"Nettolön"),title),
+   h(lucide_react_1.ChevronRight,{size:14,style:{transform:"rotate(90deg)"}})),
+  page!==null&&h(Sheet,{title:"Välj månad",onClose:close},
+   h("div",{className:"year54"},
+    h(IconBtn,{icon:lucide_react_1.ChevronLeft,label:"Föregående år",onClick:()=>setPage(page-1)}),
+    h("strong",{"aria-live":"polite"},page),
+    h(IconBtn,{icon:lucide_react_1.ChevronRight,label:"Nästa år",onClick:()=>setPage(page+1)})),
+   h("div",{className:"months54"},months.map((name,i)=>h("button",{type:"button",key:name,
+    "aria-pressed":page===year&&month===i,"aria-label":name+" "+page,onClick:()=>choose(page,i)},name))),
+   h("button",{type:"button",className:"today54",onClick:()=>choose(today.getFullYear(),today.getMonth())},"Till innevarande månad")));
+}
+exports.MonthButton=MonthButton;
 function MonthNav({ year, month, onChange }) {
     const go = (delta) => {
         let m = month + delta, y = year;
@@ -7413,10 +7428,7 @@ function MonthNav({ year, month, onChange }) {
                 marginRight: 6,
             } }, "Idag")),
         react_1.default.createElement(IconBtn, { icon: lucide_react_1.ChevronLeft, onClick: () => go(-1), label: "F\u00F6reg\u00E5ende m\u00E5nad" }),
-        react_1.default.createElement("div", { style: { minWidth: 96, textAlign: "center", fontWeight: 700, fontSize: 15 } },
-            hjalpare_js_1.MONTHS[month],
-            " ",
-            year),
+        react_1.default.createElement(MonthButton,{year,month,onChange}),
         react_1.default.createElement(IconBtn, { icon: lucide_react_1.ChevronRight, onClick: () => go(1), label: "N\u00E4sta m\u00E5nad" })));
 }
 // Beloppsfält. I vila visas beloppet som i resten av appen, "9 800". När man
@@ -7457,6 +7469,22 @@ function FieldRow({ label, children }) {
         children));
 }
 function Sheet({ title, onClose, children }) {
+    const panel=react_1.useRef(null);
+    react_1.useLayoutEffect(()=>{
+        const previous=document.activeElement,el=panel.current;
+        if(!el.contains(document.activeElement))el.focus({preventScroll:true});
+        return ()=>{if(previous?.isConnected)previous.focus({preventScroll:true})};
+    },[]);
+    const keyDown=e=>{
+        if(e.key==="Escape"){e.stopPropagation();onClose();}
+        if(e.key!=="Tab")return;
+        e.stopPropagation();
+        const focusable=[...panel.current.querySelectorAll("button,input,textarea,select,summary,[tabindex],a[href]")].filter(el=>el.tabIndex>=0&&!el.disabled&&el.getClientRects().length);
+        const first=focusable[0],last=focusable.at(-1);
+        if(first&&(e.shiftKey?(e.target===first||e.target===panel.current):e.target===last)){
+            e.preventDefault();(e.shiftKey?last:first).focus();
+        }
+    };
     return (react_1.default.createElement("div", { className: "me-scrim", style: {
             position: "fixed",
             inset: 0,
@@ -7467,7 +7495,7 @@ function Sheet({ title, onClose, children }) {
             alignItems: "flex-end",
             zIndex: 50,
         }, onClick: onClose },
-        react_1.default.createElement("div", { className: "me-sheet", role:"dialog", "aria-modal":true, "aria-label":title, onClick: (e) => e.stopPropagation(), style: {
+        react_1.default.createElement("div", { className: "me-sheet", ref:panel, tabIndex:-1, onKeyDown:keyDown, role:"dialog", "aria-modal":true, "aria-label":title, onClick: (e) => e.stopPropagation(), style: {
                 background: tema_js_1.C.bg,
                 width: "100%",
                 // På en bred skärm blir arket ett ark, inte en vägg.
@@ -7481,7 +7509,7 @@ function Sheet({ title, onClose, children }) {
                 overflowY: "auto",
             } },
             react_1.default.createElement("div", { style: { width: 36, height: 4, background: tema_js_1.C.faint, borderRadius: 2, margin: "6px auto 14px" } }),
-            react_1.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 } },
+            react_1.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, position:"sticky", top:-10, padding:"10px 0", background:tema_js_1.C.bg, zIndex:4 } },
                 react_1.default.createElement("div", { style: { fontSize: 19, fontWeight: 800 } }, title),
                 react_1.default.createElement("button", { onClick: onClose, "aria-label": "St\u00E4ng", style: { border: "none", background: tema_js_1.C.fill, width: 44, height: 44, flexShrink:0, borderRadius: 12, cursor: "pointer" } },
                     react_1.default.createElement(lucide_react_1.X, { size: 16, style: { margin: "0 auto" } }))),
@@ -8107,158 +8135,137 @@ function WrappedSheet({ state, year, onClose }) {
 }
 
 },
+"src/motor/diagram.js":function(module,exports,require){
+"use strict";
+const {plus}=require("./tidslinje.js");
+// Använd redan beräknade saldon. I lönevyn slutar kurvan före lönedagen.
+exports.days=function(plan,until){
+ if(!plan.ready)return [];
+ const end=until&&plan.next?plus(plan.next.date,-1):plan.end;
+ const rows=[{label:"Start",value:plan.opening,count:0}];
+ let i=0,value=plan.opening;
+ for(let date=plan.today;date<=end;date=plus(date,1)){
+  const start=i;
+  while(i<plan.events.length&&plan.events[i].date===date)value=plan.events[i++].saldo;
+  rows.push({date,value,count:i-start});
+ }
+ return rows;
+};
+exports.scale=function(values,includeZero){
+ const min=Math.min(...values),max=Math.max(...values);
+ let low=includeZero?Math.min(min,0):min,high=includeZero?Math.max(max,0):max;
+ if(low===high){const pad=Math.max(1,Math.abs(low)*.05);low-=pad;high+=pad;}
+ const raw=(high-low)/3,unit=10**Math.floor(Math.log10(raw));
+ const step=Math.max(.01,unit*[1,2,2.5,5,10].find(n=>n*unit>=raw));
+ const start=Math.floor(low/step),end=Math.ceil(high/step);
+ const ticks=Array.from({length:end-start+1},(_,i)=>Number(((start+i)*step).toFixed(2)));
+ return {ticks,low:ticks[0],high:ticks[ticks.length-1]};
+};
+},
 "src/ui/sparkurva.jsx":function(module,exports,require){
 "use strict";
-/* Sparprognosens graf. Ritas som ren SVG: saldot månad för månad med en skala
-   som börjar på noll, sparmålet som streckad linje, hel linje för det som
-   varit och streckad för prognosen, och en markering där saldot stämts av. */
-var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    var desc = Object.getOwnPropertyDescriptor(m, k);
-    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-      desc = { enumerable: true, get: function() { return m[k]; } };
-    }
-    Object.defineProperty(o, k2, desc);
-}) : (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    o[k2] = m[k];
-}));
-var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
-    Object.defineProperty(o, "default", { enumerable: true, value: v });
-}) : function(o, v) {
-    o["default"] = v;
-});
-var __importStar = (this && this.__importStar) || (function () {
-    var ownKeys = function(o) {
-        ownKeys = Object.getOwnPropertyNames || function (o) {
-            var ar = [];
-            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
-            return ar;
-        };
-        return ownKeys(o);
-    };
-    return function (mod) {
-        if (mod && mod.__esModule) return mod;
-        var result = {};
-        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
-        __setModuleDefault(result, mod);
-        return result;
-    };
-})();
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.Sparkurva = Sparkurva;
-const react_1 = __importStar(require("react"));
-const hjalpare_js_1 = require("../motor/hjalpare.js");
-const tema_js_1 = require("./tema.js");
-// Jämnt steg för skalan: 1, 2, 2,5 eller 5 gånger en tiopotens.
-function jamntSteg(max, antal) {
-    const ra = max / antal;
-    const tio = Math.pow(10, Math.floor(Math.log10(ra)));
-    for (const f of [1, 2, 2.5, 5, 10])
-        if (f * tio >= ra)
-            return f * tio;
-    return 10 * tio;
+const R=require("react"),h=R.createElement,H=require("../motor/hjalpare.js"),D=require("../motor/diagram.js");
+const {ChevronLeft,ChevronRight}=require("lucide-react");
+const ink="var(--v-ink)",gold="var(--me-gold)",muted="var(--me-muted)",green="var(--me-green)";
+const compact=v=>Math.abs(v)>=1000000?(v/1000000).toLocaleString("sv-SE",{maximumFractionDigits:5})+" mn":
+ Math.abs(v)>=1000?(v/1000).toLocaleString("sv-SE",{maximumFractionDigits:5})+" t":v.toLocaleString("sv-SE");
+function Plot({rows,index,select,label,step=false,bars=false,goal=0,now,compare,note}){
+ const ref=R.useRef(null),id="fade"+R.useId().replace(/[^a-z0-9]/gi,"");
+ const [width,resize]=R.useState(300);
+ R.useLayoutEffect(()=>{
+  const el=ref.current,measure=()=>{if(el.clientWidth)resize(el.clientWidth)};
+  measure();
+  if(typeof ResizeObserver==="undefined"){
+   window.addEventListener("resize",measure);
+   return ()=>window.removeEventListener("resize",measure);
+  }
+  const obs=new ResizeObserver(measure);obs.observe(el);return ()=>obs.disconnect();
+ },[]);
+ const last=rows.length-1,row=rows[index],values=rows.map(r=>r.value);
+ if(goal>0)values.push(goal);
+ if(compare)values.push(...compare.map(r=>r.value));
+ const {ticks,low,high}=D.scale(values,bars);
+ const left=Math.max(...ticks.map(t=>compact(t).length))*6+13,right=width-13;
+ const dx=(right-left)/(bars?rows.length:last),offset=left+(bars?dx/2:0);
+ const x=i=>offset+i*dx,y=v=>14+127*(high-v)/(high-low);
+ const path=(items,start=0)=>items.map((r,i)=>(!i?"M":step?"H":" L")+x(start+i)+(step&&i?"V":" ")+y(r.value)).join("");
+ const line=(d,stroke,dash)=>h("path",{d,stroke,fill:"none",strokeWidth:2.3,strokeLinejoin:"round",strokeLinecap:"round",strokeDasharray:dash});
+ const guide=(v,color,dash)=>h("line",{x1:left,x2:right,y1:y(v),y2:y(v),stroke:color,strokeDasharray:dash});
+ const pick=i=>select(Math.max(0,Math.min(last,i)));
+ function point(e){
+  const px=e.clientX-e.currentTarget.getBoundingClientRect().left;
+  pick(Math.round((px-offset)/dx));
+ }
+ function key(e){
+  const move={ArrowRight:index+1,ArrowUp:index+1,ArrowLeft:index-1,ArrowDown:index-1,Home:0,End:last,PageUp:index+7,PageDown:index-7};
+  if(Object.hasOwn(move,e.key)){e.preventDefault();pick(move[e.key]);}
+ }
+ const arrow=(delta,Icon)=>h("button",{type:"button","aria-label":(delta<0?"Föregående":"Nästa")+" punkt",disabled:index+delta<0||index+delta>last,onClick:()=>pick(index+delta)},h(Icon,{size:19}));
+ const ticksX=step?[0,...(last>=8?[Math.round(last/2)]:[]),last]:width>=400?rows.map((_,i)=>i):[0,3,6,9,11];
+ const future=!step&&now<last;
+ return h("div",{className:"graph54"},
+  h("div",{className:"plot54",ref,role:"slider",tabIndex:0,"aria-label":label,"aria-valuemin":0,"aria-valuemax":last,
+   "aria-valuenow":index,"aria-valuetext":row.label+", "+H.fmtOre(row.value),onKeyDown:key,
+   onPointerDown:e=>{if(e.isPrimary&&e.button===0){e.currentTarget.setPointerCapture(e.pointerId);point(e)}},
+   onPointerMove:e=>{if(e.isPrimary&&e.currentTarget.hasPointerCapture(e.pointerId))point(e)}},
+   h("svg",{width:"100%",height:169,"aria-hidden":true},
+    h("defs",null,h("linearGradient",{id,x1:"0%",x2:"0%",y1:"0%",y2:"100%"},h("stop",{stopColor:gold,stopOpacity:.23}),h("stop",{offset:"100%",stopColor:gold,stopOpacity:0}))),
+    ticks.map(v=>h("g",{key:v},guide(v,v===0?muted:"var(--me-line)",v===0?undefined:"2 3"),
+     h("text",{x:left-9,y:y(v)+3.5,textAnchor:"end",fill:muted},compact(v)))),
+    goal>0&&guide(goal,green,"5 4"),
+    h("g",{className:"draw54",key:bars?"columns":"curve"},
+     bars?rows.map((r,i)=>h("rect",{key:i,x:x(i)-dx*.32,y:Math.min(y(0),y(r.value)),width:dx*.64,
+      height:Math.abs(y(0)-y(r.value)),rx:3,fill:r.value<0?"var(--negative54)":gold,opacity:index===i?1:.6})):
+     h(R.Fragment,null,
+      h("path",{d:path(rows)+" V142 H"+x(0)+" Z",fill:"url(#"+id+")"}),
+      compare&&line(path(compare),muted,"3 5"),
+      (!future||now>0)&&line(path(future?rows.slice(0,now+1):rows),gold),
+      future&&line(path(rows.slice(Math.max(0,now)),Math.max(0,now)),gold,"3 5"),
+      rows.map((r,i)=>(r.checked||i===now)&&h("circle",{key:i,cx:x(i),cy:y(r.value),r:3.7,fill:r.checked?"var(--me-surface)":gold,stroke:r.checked?ink:gold,strokeWidth:1.8})))),
+    h("line",{x1:x(index),x2:x(index),y1:7,y2:145,stroke:gold,opacity:.5}),
+    h("circle",{cx:x(index),cy:y(row.value),r:10,fill:gold,opacity:.16}),
+    h("circle",{cx:x(index),cy:y(row.value),r:5,fill:ink,stroke:"var(--me-surface)",strokeWidth:2}),
+    ticksX.map(i=>h("text",{key:i,x:x(i),y:161,textAnchor:i===last?"end":i===0?"start":"middle",fill:index===i?ink:muted,fontWeight:index===i?700:500},rows[i].short)))),
+  h("div",{className:"read54"},arrow(-1,ChevronLeft),
+   h("div",{"aria-live":"polite","aria-atomic":true},h("span",null,row.label),h("strong",null,H.fmtOre(row.value)),h("small",null,note)),arrow(1,ChevronRight)));
 }
-const kort = (v) => (Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString("sv-SE")} tkr` : v.toLocaleString("sv-SE"));
-/** rader: [{ month, saldo }], mal: sparmålet, nu: index för innevarande månad
-    (-1 om hela året ligger framåt, 11 om det är förbi), avstamda: index där
-    saldot är avstämt mot kontot. */
-function Sparkurva({ rader, mal, nu, avstamda }) {
-    const ref = (0, react_1.useRef)(null);
-    const [bredd, setBredd] = (0, react_1.useState)(320);
-    const [vald, setVald] = (0, react_1.useState)(null);
-    (0, react_1.useEffect)(() => {
-        const el = ref.current;
-        if (!el)
-            return undefined;
-        const mat = () => setBredd(el.clientWidth || 320);
-        mat();
-        if (typeof ResizeObserver !== "undefined") {
-            const ro = new ResizeObserver(mat);
-            ro.observe(el);
-            return () => ro.disconnect();
-        }
-        window.addEventListener("resize", mat);
-        return () => window.removeEventListener("resize", mat);
-    }, []);
-    const H = 176, V = 8, HO = 8, TOPP = 16, BOTTEN = 20;
-    const w = Math.max(120, bredd);
-    const pw = w - V - HO, ph = H - TOPP - BOTTEN;
-    const varden = rader.map((r) => Number(r.saldo) || 0);
-    const visaMal = mal > 0;
-    const lagst = Math.min(0, ...varden);
-    const hogst = Math.max(1, ...varden, visaMal ? mal : 0) * 1.08;
-    const x = (i) => (rader.length === 1 ? V + pw / 2 : V + (i / (rader.length - 1)) * pw);
-    const y = (v) => TOPP + ph - ((v - lagst) / (hogst - lagst)) * ph;
-    const steg = jamntSteg(hogst - lagst, 3);
-    const linjer = [];
-    for (let v = Math.ceil(lagst / steg) * steg; v <= hogst; v += steg)
-        linjer.push(v);
-    const p = varden.map((v, i) => ({ x: x(i), y: y(v), v, i }));
-    const bana = (pp) => pp.map((q, i) => `${i ? "L" : "M"}${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join(" ");
-    const hittills = p.filter((q) => q.i <= nu);
-    const framat = p.filter((q) => q.i >= Math.max(0, nu));
-    const yta = p.length ? `${bana(p)} L${p[p.length - 1].x.toFixed(1)} ${y(lagst).toFixed(1)} L${p[0].x.toFixed(1)} ${y(lagst).toFixed(1)} Z` : "";
-    const narmast = (clientX) => {
-        const el = ref.current;
-        if (!el || !p.length)
-            return;
-        const px = clientX - el.getBoundingClientRect().left;
-        let b = 0;
-        p.forEach((q) => { if (Math.abs(q.x - px) < Math.abs(p[b].x - px))
-            b = q.i; });
-        setVald(b);
-    };
-    const v = vald !== null ? p[vald] : null;
-    const arAvstamd = (i) => avstamda && avstamda.includes(i);
-    return (react_1.default.createElement("div", null,
-        react_1.default.createElement("div", { ref: ref, style: { position: "relative", height: H, touchAction: "pan-y" }, onMouseMove: (e) => narmast(e.clientX), onMouseLeave: () => setVald(null), onTouchStart: (e) => e.touches[0] && narmast(e.touches[0].clientX), onTouchMove: (e) => e.touches[0] && narmast(e.touches[0].clientX), onTouchEnd: () => setVald(null) },
-            react_1.default.createElement("svg", { width: w, height: H, role: "img", "aria-label": "Saldo m\u00E5nad f\u00F6r m\u00E5nad", style: { display: "block", overflow: "visible" } },
-                react_1.default.createElement("defs", null,
-                    react_1.default.createElement("linearGradient", { id: "sparyta", x1: "0", y1: "0", x2: "0", y2: "1" },
-                        react_1.default.createElement("stop", { offset: "0%", stopColor: tema_js_1.C.orange, stopOpacity: "0.16" }),
-                        react_1.default.createElement("stop", { offset: "100%", stopColor: tema_js_1.C.orange, stopOpacity: "0" }))),
-                linjer.map((g) => (react_1.default.createElement("g", { key: g },
-                    react_1.default.createElement("line", { x1: V, x2: w - HO, y1: y(g), y2: y(g), stroke: g === 0 ? tema_js_1.C.divider : tema_js_1.C.hair, strokeWidth: "1" }),
-                    !(visaMal && Math.abs(y(g) - y(mal)) < 13) && (react_1.default.createElement("text", { x: V, y: y(g) - 3, fontSize: "9.5", fill: tema_js_1.C.faint, style: { fontVariantNumeric: "tabular-nums" } }, kort(g)))))),
-                visaMal && (react_1.default.createElement("g", null,
-                    react_1.default.createElement("line", { x1: V, x2: w - HO, y1: y(mal), y2: y(mal), stroke: tema_js_1.C.green, strokeWidth: "1.2", strokeDasharray: "5 4" }),
-                    react_1.default.createElement("text", { x: V, y: y(mal) - 4, fontSize: "10", fontWeight: "700", fill: tema_js_1.C.green },
-                        "M\u00E5l ",
-                        (0, hjalpare_js_1.fmt)(mal)))),
-                yta && react_1.default.createElement("path", { d: yta, fill: "url(#sparyta)" }),
-                nu >= 0 && nu < p.length && nu < 11 && (react_1.default.createElement("line", { x1: p[nu].x, x2: p[nu].x, y1: TOPP, y2: TOPP + ph, stroke: tema_js_1.C.divider, strokeWidth: "1" })),
-                hittills.length > 1 && react_1.default.createElement("path", { d: bana(hittills), fill: "none", stroke: tema_js_1.C.orange, strokeWidth: "2.5", strokeLinecap: "round", strokeLinejoin: "round" }),
-                framat.length > 1 && react_1.default.createElement("path", { d: bana(framat), fill: "none", stroke: tema_js_1.C.orange, strokeWidth: "2", strokeLinecap: "round", strokeDasharray: "1 5" }),
-                p.map((q) => arAvstamd(q.i) ? (react_1.default.createElement("circle", { key: q.i, cx: q.x, cy: q.y, r: "4.5", fill: tema_js_1.C.card, stroke: tema_js_1.C.text, strokeWidth: "2" })) : q.i === nu ? (react_1.default.createElement("circle", { key: q.i, cx: q.x, cy: q.y, r: "4.5", fill: tema_js_1.C.orange, stroke: tema_js_1.C.card, strokeWidth: "2" })) : (react_1.default.createElement("circle", { key: q.i, cx: q.x, cy: q.y, r: "2.5", fill: q.i < nu ? tema_js_1.C.orange : tema_js_1.C.card, stroke: tema_js_1.C.orange, strokeWidth: "1.5" }))),
-                v && react_1.default.createElement("line", { x1: v.x, x2: v.x, y1: TOPP, y2: TOPP + ph, stroke: tema_js_1.C.text, strokeOpacity: "0.3", strokeWidth: "1" }),
-                rader.map((r, i) => (react_1.default.createElement("text", { key: i, x: x(i), y: H - 4, textAnchor: "middle", fontSize: "10", fill: i === nu || i === vald ? tema_js_1.C.text : tema_js_1.C.sub, fontWeight: i === nu || i === vald ? 700 : 400 }, r.month)))),
-            v && (react_1.default.createElement("div", { style: {
-                    position: "absolute", top: 0, left: Math.min(Math.max(v.x - 60, 0), Math.max(0, w - 130)),
-                    background: tema_js_1.C.text, color: tema_js_1.C.bg, borderRadius: 8, padding: "4px 8px", fontSize: 11.5, fontWeight: 700,
-                    whiteSpace: "nowrap", pointerEvents: "none", fontVariantNumeric: "tabular-nums",
-                } },
-                rader[v.i].month,
-                " \u00B7 ",
-                (0, hjalpare_js_1.fmt)(v.v),
-                arAvstamd(v.i) ? " · avstämt" : v.i > nu ? " · prognos" : ""))),
-        react_1.default.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "2px 14px", marginTop: 6, fontSize: 11, color: tema_js_1.C.sub } },
-            nu >= 0 && react_1.default.createElement("span", null,
-                react_1.default.createElement(Streck, null),
-                " Hittills"),
-            nu < 11 && react_1.default.createElement("span", null,
-                react_1.default.createElement(Streck, { prickad: true }),
-                " Prognos"),
-            avstamda && avstamda.length > 0 && (react_1.default.createElement("span", null,
-                react_1.default.createElement("svg", { width: "11", height: "11", style: { verticalAlign: "-1px", marginRight: 4 } },
-                    react_1.default.createElement("circle", { cx: "5.5", cy: "5.5", r: "4", fill: tema_js_1.C.card, stroke: tema_js_1.C.text, strokeWidth: "2" })),
-                "Avst\u00E4mt mot kontot")))));
+function pair(items,current,choose){
+ return h("div",{className:"pair54"},items.map(([value,title])=>h("button",{type:"button",key:title,"aria-pressed":current===value,onClick:()=>choose(value)},title)));
 }
-function Streck({ prickad }) {
-    return (react_1.default.createElement("svg", { width: "18", height: "8", style: { verticalAlign: "0", marginRight: 4 } },
-        react_1.default.createElement("line", { x1: "1", x2: "17", y1: "4", y2: "4", stroke: tema_js_1.C.orange, strokeWidth: "2.5", strokeLinecap: "round", strokeDasharray: prickad ? "1 5" : undefined })));
-}
-
+exports.Sparkurva=function({rader,mal,nu,month}){
+ const [index,select]=R.useState(month),[bars,mode]=R.useState(false);
+ if(rader.length!==12)return h("p",null,"Det saknas underlag för hela året.");
+ const rows=rader.map((r,i)=>({short:r.month,label:H.MONTHS[i],value:bars?r.spar:r.saldo,checked:r.isCheckpoint}));
+ const r=rader[index],goal=bars?0:mal;
+ const note=bars?"Kvar efter utgifter och nöjen":(r.isCheckpoint?"Avstämt saldo":index>nu?"Prognos":"Beräknat saldo");
+ return h("div",null,pair([[false,"Saldo"],[true,"Sparutrymme"]],bars,mode),
+  h(Plot,{rows,index,select,label:bars?"Sparutrymme per månad":"Saldo per månad",bars,goal,now:nu,note}),
+  h("div",{className:"key54"},!bars&&nu>=0&&h("span",null,"━ Hittills"),!bars&&nu<11&&h("span",null,"┄ Prognos"),
+   !bars&&rows.some(r=>r.checked)&&h("span",null,"○ Avstämt"),
+   goal>0&&h("span",{style:{color:green}},"┄ Mål "+H.fmt(goal))));
+};
+exports.BalanceChart=function({plan,until,baseline}){
+ const [open,toggle]=R.useState(false),[selected,select]=R.useState(null);
+ const days=R.useMemo(()=>D.days(plan,until),[plan,until]);
+ const last=days.length-1;
+ if(last<1)return null;
+ const low=days.reduce((a,b,i)=>b.value<days[a].value?i:a,0);
+ const index=selected===null?last:Math.min(selected,last);
+ const rows=days.map(r=>{
+  if(!r.date)return {...r,short:"Start",label:"Ingående saldo"};
+  const d=+r.date.slice(8),m=H.MONTHS[+r.date.slice(5,7)-1].toLowerCase();
+  return {...r,label:d+" "+m,short:d+" "+m.slice(0,3)};
+ });
+ const r=rows[index],compare=baseline?D.days(baseline,until):null;
+ const note=!index?"Före dagens poster":r.count===1?"Efter 1 post":r.count?"Efter "+r.count+" poster":"Inga poster den dagen";
+ return h("section",{className:"days54"},
+  h("button",{className:"expand54",type:"button","aria-expanded":open,onClick:()=>toggle(!open)},
+   h("svg",{viewBox:"0 0 24 24",width:20,height:20,fill:"none",stroke:"currentColor",strokeWidth:2,"aria-hidden":true},h("path",{d:"M3 4v16h18M6 9h5v5h5V6h5"})),
+   "Saldo dag för dag",h(ChevronRight,{size:18})),
+  open&&h(R.Fragment,null,pair([[low,"Lägsta saldo"],[last,"Slutsaldo"]],index,select),
+   h(Plot,{rows,index,select,label:"Saldo per dag",step:true,compare,note}),
+   compare&&h("div",{className:"key54"},"┄ Utan testköp "+H.fmtOre(compare[index].value))));
+};
 },
 "src/ui/tema.js":function(module,exports,require){
 "use strict";
@@ -8877,6 +8884,58 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 .ap-actions button{flex:1 1 105px}
 .ap-options button{display:block;width:100%}
 .ap-history .ap-card{margin:8px 0 14px}
+/* Design 5.4 */
+.me-app{--negative54:#ae382b}
+:root[data-me-theme=dark] .me-app{--negative54:#ff9b86}
+.rail54,.rail54 .me-nav-item{position:relative}
+.rail54::before{content:"";position:absolute;inset:0 auto 0 0;width:20%;transform:translateX(calc(var(--active)*100%));background:var(--me-gold-soft);border-radius:18px;pointer-events:none}
+.me-app .rail54 .me-nav-item[aria-current=page]{background:transparent!important}
+.me-app .me-view{animation-name:me-fade-in}
+.me-app .me-sheet{scroll-padding-top:78px;outline:none;color:var(--v-ink);text-align:left}
+.me-app .month54,.year54,.pair54,.read54,.days54 .expand54{display:flex;align-items:center;justify-content:center;gap:6px}
+.me-app .month54,.months54 button,.today54,.pair54 button,.read54 button{border:0;cursor:pointer;background:transparent;color:inherit;padding:0;min-height:44px;font-weight:650;font-size:15px}
+.me-app .month54 svg,.today54{color:var(--me-gold)}
+.me-app .me-wallet .month54{color:#fff7e9;text-align:left;line-height:1.28;gap:4px;font-size:14px}
+.me-wallet .month54 small{display:block;color:#f3ce95;font-size:10px;letter-spacing:1.4px;margin-bottom:2px;text-transform:uppercase}
+.me-app .me-wallet .month54 svg{color:#f3ce95}
+.year54{justify-content:space-between;font:600 24px Georgia,serif}
+.months54{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.months54 button{border-radius:14px;background:var(--me-surface);border:1px solid var(--v-stroke);font-size:clamp(12px,3.55vw,15px);min-height:50px}
+.months54 button[aria-pressed=true]{color:var(--v-cream);background:var(--v-ink);border-color:transparent}
+.today54{display:block;margin:auto}
+.days54{background:var(--me-surface);border:1px solid var(--v-stroke);border-radius:18px;padding:4px 12px;margin:10px 0}
+.days54 .expand54{gap:9px;font-size:14px;font-weight:670;width:100%}
+.expand54 svg{color:var(--me-gold)}
+.expand54 svg:last-child{margin-left:auto}
+.expand54[aria-expanded=true] svg:last-child{transform:rotate(90deg)}
+.days54:has([aria-expanded=true]){padding-bottom:12px}
+.pair54{padding:3px;gap:3px;border-radius:16px;background:var(--v-soft)}
+.pair54 button{flex:1;min-width:0;font-size:13px;border-radius:13px;color:var(--me-muted);min-height:40px}
+.pair54 button[aria-pressed=true]{background:var(--me-surface);box-shadow:0 2px 6px #3824120e;color:var(--me-gold)}
+.graph54{font-variant-numeric:tabular-nums}
+.plot54{margin:10px 0;cursor:crosshair;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;border-radius:6px}
+.plot54:focus-visible{outline:2px solid var(--me-gold);outline-offset:3px}
+.plot54 svg{display:block;font:11px system-ui,sans-serif;pointer-events:none}
+.read54{border-radius:16px;background:var(--me-gold-soft);text-align:center;justify-content:space-between;padding:10px 5px}
+.read54 button{display:grid;place-items:center;flex:none;width:44px;color:var(--me-gold)}
+.read54 div{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.read54 span{font-size:13px;font-weight:650;color:var(--me-gold)}
+.read54 strong{font:600 clamp(19px,5.3vw,23px)/1.2 Georgia,serif;font-variant-numeric:tabular-nums}
+.read54 small,.key54{font-size:12px;line-height:1.3;color:var(--me-muted)}
+.key54{display:flex;gap:4px 12px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.key54:empty{display:none}
+@keyframes reveal54{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@media (prefers-reduced-motion:no-preference){
+ .rail54::before{transition:transform 300ms cubic-bezier(.22,.82,.22,1)}
+ .draw54{animation:reveal54 490ms cubic-bezier(.22,.78,.26,1)}
+ .expand54 svg:last-child{transition:transform 210ms ease}
+ .days54 .graph54{animation:me-fade-in .2s ease-out}
+ .pair54 button,.months54 button{transition:background-color .19s ease,color .19s ease}
+}
+@media (prefers-reduced-motion:reduce){
+ .me-app .me-view,.me-app .me-sheet,.me-app .me-nav-item svg{animation:none}
+ .me-app button{transition:none}
+}
 `;
 // Färgen sätts där knappen ritas, så att den följer ljust och mörkt läge.
 exports.linkBtnStyle = {
@@ -9358,7 +9417,7 @@ function SkuldSheet({ item, monthKey, monthLabel, onClose, onSave, onRemove }) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BUILD_ID = void 0;
-exports.BUILD_ID = "5.3.0";
+exports.BUILD_ID = "5.4.0";
 
 }};const cache={};function load(id){if(id==='react')return vv.default;if(id==='react-dom/client')return yv;if(id==='lucide-react')return load('icons.jsx');if(cache[id])return cache[id].exports;if(!modules[id])throw Error('Module not found '+id);const m=cache[id]={exports:{}};modules[id](m,m.exports,s=>{if(!s.startsWith('.'))return load(s);const bits=id.split('/');bits.pop();for(const p of s.split('/')){if(p==='..')bits.pop();else if(p!=='.')bits.push(p);}return load(bits.join('/'));});return m.exports;}
 load('entry.jsx');})();

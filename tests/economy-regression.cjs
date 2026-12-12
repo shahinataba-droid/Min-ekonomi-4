@@ -260,3 +260,36 @@ test('Autopilot filters corrupted preferences and can be paused',()=>{
  assert.deepEqual(auto.settings({off:[false,'x'],seen:'not an array',income:0,price:{},bill:NaN}),auto.settings());
  assert.deepEqual(auto.scan(fixture,now,{off:Object.keys(auto.categories)}),[]);
 });
+
+const chart=motor('diagram');
+test('Daily curve excludes payday and keeps the starting balance separate',()=>{
+ const plan=TL.plan(fixture,now),copy=JSON.stringify(plan);
+ const days=chart.days(plan,true);
+ assert.equal(days.length,13);
+ assert.equal(days[0].value,8450);
+ assert.deepEqual(days.at(-1),{date:'2026-12-22',value:plan.before,count:0});
+ assert.equal(days.find(d=>d.date==='2026-12-14').value,7250);
+ assert.equal(chart.days(plan,false).at(-1).value,36250);
+ assert.equal(chart.days({...plan,today:plan.next.date},true).length,1);
+ assert.deepEqual(chart.days({...plan,ready:false},true),[]);
+ assert.equal(JSON.stringify(plan),copy);
+});
+test('Daily curve uses last posting of a day, carries negative balances and spans years',()=>{
+ const plan=TL.plan(fixture,now,90,{date:'2026-12-14',cost:9000.5});
+ const days=chart.days(plan,false);
+ assert.equal(days.length,91);
+ assert.deepEqual(days[4],{date:'2026-12-14',value:-1750.5,count:2});
+ assert.equal(days[5].value,days[4].value);
+ assert.equal(days.at(-1).value,plan.closing);
+ assert.equal(days.at(-1).date,'2027-03-10');
+});
+test('Plot range covers constant, fractional and negative figures and includes zero for bars',()=>{
+ for(const data of [[0],[1],[.1,.11],[-3,-.25],[-9000,800000],[35000,35000.01]]){
+  for(const bars of [true,false]){
+   const {ticks,low,high}=chart.scale(data,bars);
+   assert.ok(Number.isFinite(low)&&Number.isFinite(high)&&low<high);
+   assert.ok(data.every(n=>low<=n&&n<=high));
+   assert.ok(!bars||ticks.includes(0));
+  }
+ }
+});
