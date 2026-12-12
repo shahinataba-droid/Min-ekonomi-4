@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<title>Min Ekonomi 5.2</title>
+<title>Min Ekonomi 5.3</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBFAF8">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -213,6 +213,7 @@ const tema_js_1 = require("./ui/tema.js");
 const byggstenar_jsx_1 = require("./ui/byggstenar.jsx");
 const nodskarm_jsx_1 = require("./ui/nodskarm.jsx");
 const {Timeline} = require("./flikar/tidslinje.jsx");
+const autopilot = require("./flikar/autopilot.jsx");
 const oversikt_jsx_1 = require("./flikar/oversikt.jsx");
 const schema_jsx_1 = require("./flikar/schema.jsx");
 const familj_jsx_1 = require("./flikar/familj.jsx");
@@ -376,6 +377,7 @@ function App() {
 }
 function MinEkonomi() {
     const [state, setState, loading, saveError, lasFel, ersattData, sparaNu] = useAppState();
+    const pilot = autopilot.useAutopilot(state);
     // Startfilen säger till när en nyare version hämtats medan appen var öppen.
     const [nyVersion, setNyVersion] = (0, react_1.useState)(false);
     (0, react_1.useEffect)(() => {
@@ -509,7 +511,7 @@ function MinEkonomi() {
                 react_1.default.createElement(byggstenar_jsx_1.IconBtn, { icon: lucide_react_1.Settings, onClick: () => {setSettingsStart(null);setShowSettings(true);}, label: "Inst\u00E4llningar" })),
             react_1.default.createElement("div", { key: tab, className: "me-view" },
                 tab === "timeline" && react_1.default.createElement(Timeline,{state,setState,back:()=>setTab("overview")}),
-                (tab === "overview" || tab === "insights") && (react_1.default.createElement(oversikt_jsx_1.OverviewTab, { showInsights:tab==="insights", openTimeline:()=>setTab("timeline"),state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView, monthCalc: monthCalc, familyTotal: familyTotal, privateTotal: privateTotal, aterstall:ersattData, driveBadge:react_1.default.createElement(installningar_jsx_1.DriveStatusBadge,{state,onOpen:()=>{setSettingsStart("drive");setShowSettings(true);}}) })),
+                (tab === "overview" || tab === "insights") && (react_1.default.createElement(oversikt_jsx_1.OverviewTab, { showInsights:tab==="insights", pilot, navigate:setTab, openTimeline:()=>setTab("timeline"),state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView, monthCalc: monthCalc, familyTotal: familyTotal, privateTotal: privateTotal, aterstall:ersattData, driveBadge:react_1.default.createElement(installningar_jsx_1.DriveStatusBadge,{state,onOpen:()=>{setSettingsStart("drive");setShowSettings(true);}}) })),
                 tab === "schedule" && (react_1.default.createElement(schema_jsx_1.ScheduleTab, { state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView, monthCalc: monthCalc })),
                 tab === "family" && react_1.default.createElement(familj_jsx_1.FamilyTab, { state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView }),
                 tab === "private" && react_1.default.createElement(privat_jsx_1.PrivateTab, { state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView })),
@@ -545,6 +547,7 @@ function MinEkonomi() {
                         padding: "2px 10px",
                     } },
                     react_1.default.createElement(Icon, { size: 22, strokeWidth: active ? 2.4 : 2 }),
+                    t.id==="insights"&&pilot.dot&&react_1.default.createElement("i",{className:"ap-dot","aria-hidden":true}),
                     react_1.default.createElement("span", { style: { fontSize: 10.5, fontWeight: active ? 700 : 500 } }, t.label)));
             }))),
         showSettings && (react_1.default.createElement(installningar_jsx_1.SettingsSheet, { state: state, setState: setState, onClose: () => setShowSettings(false), aterstall: ersattData,initialSection:settingsStart }))));
@@ -892,7 +895,7 @@ function Timeline({state,setState,back}){
   (modal==="trial"||modal==="add")&&h(Add,{mode:ready?"trial":"expense",today,end:p.end,trial:modal==="trial"&&currentTrial?trial:null,close,simulate,add,ready}),
   modal?.kind&&h(Edit,{row:modal,update,close,ready,t,openSetup:()=>show({settings:true,month:modal.key>=today.slice(0,7)?modal.key:undefined})}));
 }
-Object.assign(exports,{Timeline,Launch});
+Object.assign(exports,{Timeline,Launch,useToday});
 
 },
 "src/flikar/familj.jsx":function(module,exports,require){
@@ -2401,6 +2404,200 @@ function Kalkyler({ state }) {
 }
 
 },
+"src/motor/autopilot.js":function(module,exports,require){
+"use strict";
+const H=require("./hjalpare.js"),U=require("./utgifter.js"),P=require("./prognos.js"),TL=require("./tidslinje.js");
+const money=H.fmt,shift=H.shiftMonthKey,month=H.monthLabelFromKey;
+const categories={cash:"Saldo före lön",budget:"Underskott i budgeten",income:"Lägre nettoinkomst",price:"Höjda avgifter",bill:"Större periodiska räkningar",debt:"Sista avbetalningen"};
+const limits={income:[500,1000,2000,3000],price:[25,50,100,250],bill:[500,1000,1500,3000,5000]};
+function settings(value){
+ const pick=(key,fallback)=>limits[key].includes(value?.[key])?value[key]:fallback;
+ return {off:Object.keys(categories).filter(k=>Array.isArray(value?.off)&&value.off.includes(k)),
+  income:pick("income",1000),price:pick("price",50),bill:pick("bill",1500),dot:value?.dot!==false,
+  seen:Array.isArray(value?.seen)?value.seen.filter(x=>typeof x==="string"&&/^[a-z0-9]+$/.test(x)).slice(-500):[]};
+}
+// Read receipts only need a stable change identifier. Keep names and amounts out of preferences.
+function token(fields){
+ const str=JSON.stringify(fields);
+ let a=2166136261,b=5381;
+ for(let i=0;i<str.length;i++){a=Math.imul(a^str.charCodeAt(i),16777619);b=Math.imul(b,33)^str.charCodeAt(i)}
+ return (a>>>0).toString(36)+"z"+(b>>>0).toString(36);
+}
+const signed=n=>(Math.round(n)>0?"+":"")+money(n);
+const dateLabel=k=>Number(k.slice(8))+" "+month(k.slice(0,7));
+const source=r=>r.facit?"lönespecifikation":"prognos";
+function scan(state,today,options){
+ const config=settings(options),first=today.slice(0,7),items=[];
+ const enabled=k=>!config.off.includes(k);
+ const add=(kind,key,id,title,value,body,rows,tab,signature,priority=2)=>{
+  if(!enabled(kind))return;
+  const code=token([kind,key,id,signature]);
+  items.push({kind,key,code,title,value,body,rows,tab,priority});
+ };
+ if(enabled("cash")&&TL.hasBalance(state.timeline,today)){
+  const p=TL.plan(state,today);
+  if(p.next){
+   const before=p.events.filter(e=>e.date<p.next.date);
+   const lowest=before.reduce((v,e)=>Math.min(v,e.saldo),p.opening);
+   const starts=p.opening<0?today:before.find(e=>e.saldo<0)?.date;
+   if(starts&&lowest<0){
+    const uncertain=before.some(e=>e.missing)||p.history.some(e=>e.missing);
+    add("cash",p.next.key,"low","Risk för minus före lönen",money(lowest),
+     "Tidslinjen visar ett möjligt underskott från "+dateLabel(starts)+". Kontrollera saldot och vilka räkningar som redan är betalda."+(uncertain?" Utgifter utan datum har reserverats.":""),
+     [["Datum för angivet saldo",dateLabel(state.timeline.asOf)],["Lägsta beräknade saldo",money(lowest)],["Nästa lön",dateLabel(p.next.date)]],"timeline",[p.next.date,Math.round(lowest)],0);
+   }
+  }
+ }
+ if(enabled("income")||enabled("budget")){
+  let prev;
+  for(let i=0;i<=3;i++){
+   const k=shift(first,i),[y,m]=k.split("-").map(Number),cur=P.monthNetResult(state,y,m-1);
+   if(cur.spar<=-0.5){
+    add("budget",k,"short","Budgeten går minus",money(cur.spar),
+     "De planerade utgifterna inklusive nöjespengar är större än nettoinkomsten. Det här är månadens budget, inte saldot på kontot.",
+     [["Nettoinkomst · "+source(cur),money(cur.netto)],["Min del av familjens utgifter",money(cur.jag)],["Privata utgifter",money(cur.priv)],["Nöjespengar",money(cur.spending)]],
+     "analysis",[Math.round(cur.netto),Math.round(cur.spar)],1);
+   }
+   if(prev&&prev.netto-cur.netto>=config.income){
+    const rows=[[month(shift(k,-1))+" · "+source(prev),money(prev.netto)],[month(k)+" · "+source(cur),money(cur.netto)]];
+    let detail="Nettoinkomsten i budgeten sjunker jämfört med "+month(shift(k,-1))+".";
+    if(!prev.facit&&!cur.facit){
+     const parts=[["OB",cur.obKr-prev.obKr],["Övertid",cur.overtidKr-prev.overtidKr],["Fast lön",cur.fastLon-prev.fastLon],
+      ["Semestertillägg",cur.semesterKr-prev.semesterKr],["Arbetstidsförkortning",cur.atfKr-prev.atfKr],
+      ["Extra brutto",cur.extra.gross+cur.extra.engangs-prev.extra.gross-prev.extra.engangs],
+      ["Sjukavdrag och VAB",prev.sjuk.avdrag-prev.sjuk.obKvar+prev.vab.avdrag-cur.sjuk.avdrag+cur.sjuk.obKvar-cur.vab.avdrag]]
+      .filter(([,n])=>Math.abs(n)>=1).sort((a,b)=>a[1]-b[1]);
+     if(parts.length&&parts[0][1]<0)detail+=" Störst minskning före skatt gäller "+parts[0][0].toLowerCase().replace(/^ob$/,"OB")+".";
+     for(const [label,n] of parts)rows.push([label+" · före skatt",signed(n)]);
+    }else detail+=" För månader med lönespec används sparade belopp.";
+    const extra=cur.extra.net-prev.extra.net;
+    if(Math.abs(extra)>=1)rows.push(["Extra netto",signed(extra)]);
+    add("income",k,"pay","Lägre nettoinkomst",signed(cur.netto-prev.netto),detail,rows,"analysis",[Math.round(cur.netto),Math.round(prev.netto),cur.facit,prev.facit]);
+   }
+   prev=cur;
+  }
+ }
+ for(const [scope,list] of [["private",state.privateExpenses],["family",state.familyExpenses]]){
+  const who=scope==="family"?"Familjens hela belopp":"Privat";
+  for(const [index,it] of list.entries()){
+   if(it.type!=="recurring")continue;
+   const name=String(it.name||"Utgift"),id=scope+":"+(it.id??index),step=Math.max(1,Number(it.interval)||1);
+   const plan=U.skuldPlan(it);
+   if(plan){
+    if(plan.slut&&plan.slut>=first&&plan.slut<=shift(first,3)){
+     const k=plan.slut,last=U.amountForMonth(it,k),next=shift(k,step),previous=shift(k,-step);
+     const regular=U.isExpenseActive(it,previous)?U.amountForMonth(it,previous):null;
+     const rows=[[who+" · sista betalning",money(last)],["Varav avgift",money(plan.avgift)],["Nästa period · "+month(next),money(0)]];
+     if(regular>0)rows.unshift(["Föregående betalning",money(regular)]);
+     add("debt",k,id,name+" · sista avbetalningen",money(last),"Enligt skuldplanen är det här den sista betalningen. Från "+month(next)+" finns ingen ny betalning för posten.",rows,scope,[last,regular,next],3);
+    }
+    continue;
+   }
+   for(let i=0;i<=3;i++){
+    const k=shift(first,i);
+    if(!U.isExpenseActive(it,k))continue;
+    const prev=shift(k,-step),price=U.baseAmountForMonth(it,k),before=U.baseAmountForMonth(it,prev);
+    const current=U.amountForMonth(it,k);
+    const paid=state.timeline?.paid?.[id+"@"+k]||(scope==="family"&&state.timeline?.family!=="transfer"&&state.timeline?.paid?.["share@"+k]);
+    if(U.isExpenseActive(it,prev)&&price-before>=config.price&&enabled("price")){
+     const rows=[[who+" · "+month(prev),money(before)],["Nytt grundbelopp",money(price)]];
+     if(price!==current)rows.push(["Belopp just den här månaden",money(current)]);
+     const lastYear=shift(k,-12),then=U.baseAmountForMonth(it,lastYear);
+     if(U.isExpenseActive(it,lastYear)&&then>0)rows.push(["Mot samma månad förra året",((price/then-1)*100).toLocaleString("sv-SE",{maximumFractionDigits:1,signDisplay:"exceptZero"})+" %"]);
+     add("price",k,id,name+" · höjt grundbelopp",signed(price-before),
+      "Grundbeloppet per betalning ökar jämfört med förra perioden. Tillfälliga ändringar räknas inte som en prishöjning.",rows,scope,[price,before,current]);
+    }else if(step>1&&current>=config.bill&&!paid){
+     add("bill",k,id,name+" ska betalas",money(current),"Den här räkningen återkommer med "+step+" månaders mellanrum. Den ingår redan i budgeten.",[[who,money(current)],["Betalningsmånad",month(k)]],scope,[current,step]);
+    }
+   }
+  }
+ }
+ return items.sort((a,b)=>(a.kind==="cash"?-1:b.kind==="cash"?1:a.key.localeCompare(b.key)||a.priority-b.priority));
+}
+Object.assign(exports,{categories,limits,settings,scan});
+},
+"src/flikar/autopilot.jsx":function(module,exports,require){
+"use strict";
+const R=require("react"),h=R.createElement,H=require("../motor/hjalpare.js"),A=require("../motor/autopilot.js");
+const {useToday}=require("./tidslinje.jsx"),{ChevronRight}=require("lucide-react");
+const storageKey="minekonomi-wrapped-beta:autopilot-v1";
+function loadPrefs(){
+ try{return A.settings(JSON.parse(localStorage.getItem(storageKey)))}catch{return A.settings()}
+}
+function useAutopilot(state){
+ const day=useToday();
+ const [prefs,setPrefs]=R.useState(loadPrefs),[error,setError]=R.useState(false);
+ const {off,income,price,bill}=prefs,disabled=off.join(",");
+ const data=R.useMemo(()=>{
+  if(!state)return {items:[]};
+  try{return {items:A.scan(state,day,{off,income,price,bill})}}
+  catch{return {items:[],failed:true}}
+ },[state,day,disabled,income,price,bill]);
+ const seen=new Set(prefs.seen),fresh=data.items.filter(x=>!seen.has(x.code));
+ const change=part=>{
+  const next=A.settings({...prefs,...part});
+  setPrefs(next);
+  try{localStorage.setItem(storageKey,JSON.stringify(next));setError(false)}catch{setError(true)}
+ };
+ const mark=items=>change({seen:[...new Set([...prefs.seen,...items.map(x=>x.code)])]});
+ return {...data,day,prefs,error,change,mark,seen,fresh,dot:prefs.dot&&fresh.length>0};
+}
+const numberText=n=>n===1?"1 nytt besked":n+" nya besked";
+const icon=()=>h("svg",{"aria-hidden":true,width:22,height:22,viewBox:"0 0 24 24",stroke:"currentColor",strokeWidth:1.6,strokeLinecap:"round",strokeLinejoin:"round",fill:"none"},
+ h("circle",{cx:12,cy:12,r:9.5}),h("path",{d:"M16 8l-2.5 5.5L8 16l2.5-5.5z"}));
+const btn=(label,onClick,css="ap-link")=>h("button",{type:"button",className:css,onClick},label);
+const muted=text=>h("p",{className:"ap-muted"},text);
+const paused=p=>p.off.length===Object.keys(A.categories).length;
+function Launch({pilot:p,open}){
+ const n=p.fresh.length;
+ const info=p.failed?"Kunde inte läsa prognosen":paused(p.prefs)?"Pausad":n?numberText(n):"Inga nya besked";
+ return h("button",{type:"button",className:"ap-open",onClick:open},
+  h("i",null,icon()),h("span",null,h("strong",null,"Ekonomisk autopilot"),h("small",null,info)),
+  n>0&&h("b",{"aria-hidden":true},n),h(ChevronRight,{size:17,"aria-hidden":true}));
+}
+function Options({p}){
+ const {prefs:a,change}=p;
+ const toggle=(label,checked,click)=>h("label",{className:"ap-switch"},h("span",null,label),h("input",{type:"checkbox",checked,onChange:click}));
+ const descriptions={income:"Minskning jämfört med månaden före",price:"Höjning per betalning",bill:"Belopp per räkning"};
+ return h("details",{className:"ap-options"},h("summary",null,"Anpassa bevakningen"),
+  muted("Välj vilka förändringar du vill se. Val och läsmarkeringar sparas på den här enheten."),
+  toggle("Visa prick på Insikter",a.dot,()=>change({dot:!a.dot})),
+  Object.entries(A.categories).map(([k,label])=>{
+   const checked=!a.off.includes(k);
+   return h("div",{key:k,className:"ap-option"},
+    toggle(label,checked,()=>change({off:checked?[...a.off,k]:a.off.filter(x=>x!==k)})),
+    checked&&A.limits[k]&&h("label",{className:"ap-limit"},descriptions[k],h("select",{value:a[k],onChange:e=>change({[k]:+e.target.value})},A.limits[k].map(v=>h("option",{key:v,value:v},"Minst "+H.fmt(v))))));
+  }),
+  btn(paused(a)?"Aktivera alla":"Pausa alla",()=>change({off:paused(a)?[]:Object.keys(A.categories)})),
+  btn("Återställ standardval",()=>change({...A.settings(),seen:a.seen})));
+}
+const actions={timeline:"Visa tidslinjen",analysis:"Visa månadsbudgeten",private:"Visa i Privat",family:"Visa i Familj"};
+function Item({item:x,p,go,read}){
+ const visit=()=>{if(!read)p.mark([x]);go(x)};
+ return h("article",{className:"ap-card ap-"+x.kind,"data-kind":x.kind},
+  h("div",{className:"ap-kicker"},h("i",{"aria-hidden":true}),x.kind==="cash"?"Före nästa lön":H.monthLabelFromKey(x.key)),
+  h("h3",null,x.title),h("strong",{className:"ap-money"},x.value),h("p",null,x.body),
+  h("details",null,h("summary",null,"Så räknar appen"),
+   x.rows.map(([label,value],i)=>h("div",{className:"ap-line",key:i},h("span",null,label),h("strong",null,value)))),
+  h("div",{className:"ap-actions"},btn(actions[x.tab],visit,"ap-visit"),btn(read?"Markera som oläst":"Markera som läst",()=>read?p.change({seen:p.prefs.seen.filter(code=>code!==x.code)}):p.mark([x]))));
+}
+function Inbox({pilot:p,go}){
+ const first=p.day.slice(0,7),last=H.shiftMonthKey(first,3);
+ const old=p.items.filter(x=>p.seen.has(x.code));
+ const cards=(list,read)=>list.map(x=>h(Item,{item:x,p,go,read,key:x.code}));
+ const empty=p.failed?"Prognosen kunde inte beräknas. Kontrollera dina uppgifter och försök igen.":paused(p.prefs)?"Bevakningen är pausad.":old.length?"Du har läst alla aktuella besked.":"Inga förändringar över dina gränser just nu.";
+ return h("div",{className:"ap-inbox"},
+  h("div",{className:"ap-banner"},h("div",null,icon(),"Från idag"),h("strong",null,H.monthLabelFromKey(first)+" – "+H.monthLabelFromKey(last)),
+   h("span",null,"Uppdateras i appen utifrån din budget, ditt schema och din tidslinje.")),
+  h(Options,{p}),p.error&&h("p",{role:"alert"},"Det gick inte att spara på enheten. Valen gäller tills du laddar om."),
+  p.fresh.length?h("div",{className:"ap-header"},h("strong",null,numberText(p.fresh.length)),btn("Markera alla som lästa",()=>p.mark(p.fresh))):h("p",{role:"status"},empty),
+  cards(p.fresh,false),
+  old.length>0&&h("details",{className:"ap-history"},h("summary",null,"Lästa besked ("+old.length+")"),cards(old,true)),
+  muted("Bevakningen utgår från dagens datum även om du bläddrar till en annan månad. Den visar innevarande månad och tre månader framåt. Inkomster jämförs från nästa månad. Prognoser kan ändras när du ändrar dina uppgifter."),
+  p.prefs.off.includes("cash")?null:muted("För saldovarningar behöver tidslinjen ett saldo som är högst 93 dagar gammalt. Inga bankuppgifter hämtas och inga pengar flyttas."));
+}
+Object.assign(exports,{useAutopilot,Launch,Inbox});
+},
 "src/flikar/oversikt.jsx":function(module,exports,require){
 "use strict";
 /* Fliken Översikt. */
@@ -3287,7 +3484,7 @@ function Health51({state,year,month}){
   el("p",null,"Sparkvoten är andelen av nettoinkomsten som blir kvar efter dina utgifter och nöjespengar. Ett minus visar ett underskott. Utan positiv nettoinkomst visas ingen kvot."),
   el("p",null,"Siffrorna bygger på din budget för vald månad och de två föregående. Saknade utgifter kan göra att sparutrymmet ser större ut."));
 }
-function Insights51({state,setState,year,month,setView,insights,netto,sparande,utgifter,spending,goal,saldo,dec,prognosDel,expenseOverview,extras,openWrapped}){
+function Insights51({pilot,navigate,state,setState,year,month,setView,insights,netto,sparande,utgifter,spending,goal,saldo,dec,prognosDel,expenseOverview,extras,openWrapped}){
  const [active,open]=R51.useState(null);
  const close=()=>open(null);
  const period=insights.period, mKey=hjalpare_js_1.monthKeyOf(year,month);
@@ -3303,7 +3500,16 @@ function Insights51({state,setState,year,month,setView,insights,netto,sparande,u
  const analysis=el("div",{className:"v51-stack"},row51(period,"Budget"),row51("Nettoinkomst",money51(netto)),row51("Min andel av utgifterna",money51(utgifter)),row51("Nöjespengar",money51(spending)),row51("Kvar",money51(sparande)),row51("Budgeterad sparkvot",rate===null?"—":rate+" %"),
   el("p",null,"Sparkvoten visar hur stor del av nettoinkomsten som blir kvar efter utgifter och nöjen. Den gäller din budget. Faktiskt sparande kan skilja sig."),
   el("strong",null,tips),el("div",{className:"v51-list"},action51(minus?"Granska utgifterna":goal>0?"Prova i simulatorn":"Ange sparmål",()=>open(minus?"pie":goal>0?"tune":"goals"),minus?"pie":goal>0?"tune":"flag")),el(BudgetInsights,{data:insights}));
+ const Auto=require("./autopilot.jsx");
+ const visit=x=>{
+  if(x.tab==="timeline"){navigate("timeline");return}
+  const [y,m]=x.key.split("-").map(Number);
+  setView(y,m-1);
+  if(x.tab==="analysis")open("assistant");
+  else navigate(x.tab);
+ };
  const panels={
+  autopilot:["Ekonomisk autopilot",el(Auto.Inbox,{pilot,go:visit})],
   assistant:["Ekonomisk assistent",analysis],health:["Ekonomisk hälsa",el(Health51,{state,year,month})],
   goals:["Sparmål",el(Goals51,{state,setState,saldo,dec,goal,year,period})],
   trend:["Sparprognos",prognosDel],tax:["Årslön och skatt",el(YearSummaryCard,{state,setState,year})],
@@ -3317,6 +3523,7 @@ function Insights51({state,setState,year,month,setView,insights,netto,sparande,u
    el("div",{className:"v51-stack"},
     el("button",{className:"v51-hero",onClick:()=>open("assistant")},
      el("small",null,glyph51("star",17),"Ekonomisk assistent"),el("strong",null,message),el("span",null,"Se varför",glyph51("arrow",17))),
+    el(Auto.Launch,{pilot,open:()=>open("autopilot")}),
     el("div",{className:"v51-tiles"},
      el("button",{onClick:()=>open("health"),className:"v51-health"},
       el("div",{className:"v51-ring",style:{background:"conic-gradient(var(--me-green) "+ring+"%,var(--me-save-line) 0)"}},el("b",null,rate===null?"—":rate+" %")),
@@ -3339,7 +3546,7 @@ exports.Work51=function Work51({state,setState,year,month,fastLon}){
   review&&el(nyheter_jsx_1.LoneAvstamningSheet,{state,setState,year,month,onClose:()=>set(false)}));
 };
 
-function OverviewTab({ showInsights,openTimeline,state, setState, viewY, viewM, setView, monthCalc, familyTotal, privateTotal,driveBadge,aterstall }) {
+function OverviewTab({ pilot,navigate,showInsights,openTimeline,state, setState, viewY, viewM, setView, monthCalc, familyTotal, privateTotal,driveBadge,aterstall }) {
     const [nyhet, setNyhet] = (0, react_1.useState)(null);
     const [budgetOpen,setBudgetOpen]=(0,react_1.useState)(false);
     const [explain,setExplain]=(0,react_1.useState)(null);
@@ -3566,7 +3773,7 @@ react_1.default.createElement(byggstenar_jsx_1.SectionLabel, { right: react_1.de
     const monthNav=h("div",{className:"v51-nav"},h(Months51,{year:viewY,month:viewM,onChange:setView}));
     const customize=h("button",{className:"v51-link v51-edit",onClick:()=>setNyhet("home")},glyph51("tune",18),"Anpassa översikten");
     return h(react_1.default.Fragment,null,
-        showInsights?h(Insights51,{state,setState,year:viewY,month:viewM,setView,insights,netto,sparande,utgifter,spending,goal,saldo,dec,prognosDel,expenseOverview,extras,openWrapped:()=>setNyhet("wrapped")}):
+        showInsights?h(Insights51,{pilot,navigate,state,setState,year:viewY,month:viewM,setView,insights,netto,sparande,utgifter,spending,goal,saldo,dec,prognosDel,expenseOverview,extras,openWrapped:()=>setNyhet("wrapped")}):
         h("div",null,h(Title51,null,"Översikt"),driveBadge,
             !visible.includes("pay")&&monthNav,
             h("div",{className:"v51-home"},visible.map(id=>h("div",{key:id,"data-card":id},cards[id]))),
@@ -7094,7 +7301,7 @@ function Hopfalld({ rubrik, under, children }) {
 }
 function BigTitle({ children, sub }) {
     return (react_1.default.createElement("div", { className:"me-page-title", style: { padding: "26px 4px 16px" } },
-        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  5.2"),
+        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  5.3"),
         react_1.default.createElement("h1", { className:"me-page-heading", style: { ...tema_js_1.T.display, color: tema_js_1.C.text } }, children),
         sub && react_1.default.createElement("div", { className:"me-page-sub", style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, marginTop: 4, maxWidth: 300 } }, sub)));
 }
@@ -8630,6 +8837,46 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
  .me-app .pl-grid select{font-size:10px!important}
 }
 @media(max-width:360px){.pl-pair{grid-template-columns:1fr}.pl-metric{font-size:11px}.pl-box{padding:10px}}
+/* Design 5.3 */
+.me-nav-item[data-me-nav=insights]{position:relative}
+.ap-dot{position:absolute;top:6px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--me-gold);box-shadow:0 0 0 2px var(--me-surface)}
+.ap-open,.ap-card,.ap-options{color:var(--v-ink);background:var(--me-surface);border:1px solid var(--me-line);border-radius:18px;box-shadow:var(--v-lift);padding:14px}
+.ap-open{display:flex;align-items:center;cursor:pointer;gap:11px;width:100%;text-align:left;font-size:15px}
+.ap-open i,.ap-open b{display:grid;place-items:center;border-radius:50%;width:36px;height:36px;color:var(--me-gold);background:var(--v-soft);flex:none}
+.ap-open span{min-width:0;flex:1;display:grid;gap:4px}
+.ap-open small{color:var(--me-muted);font-size:12px}
+.ap-open b{background:var(--me-gold-soft);color:var(--me-gold);font-size:13px;width:auto;min-width:26px;height:26px;padding:0 4px;border-radius:18px}
+.ap-inbox,.ap-banner,.ap-card{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;line-height:1.45;color:var(--v-ink);overflow-wrap:anywhere}
+.ap-banner{border-radius:20px;padding:18px;gap:9px;color:#fff4e3;background:var(--v-wave) no-repeat right center/auto 100%,linear-gradient(135deg,#3b2b1d,#191410)}
+.ap-banner div,.ap-kicker{display:flex;align-items:center;gap:7px;letter-spacing:1.1px;font-weight:650;font-size:11px;text-transform:uppercase;color:#f8cc8c}
+.ap-banner strong{font:600 23px/1.2 Georgia,serif;letter-spacing:-.4px}
+.ap-banner span,.ap-card p,.ap-muted,.ap-line{font-size:13px;line-height:1.55}
+.ap-inbox p,.ap-inbox h3{margin:0}
+.ap-muted,.ap-card p,.ap-line span{color:var(--me-muted)}
+.ap-inbox summary{font-size:14px;font-weight:650;cursor:pointer;padding:12px 0;color:var(--me-gold)}
+.ap-options{padding:0 14px}
+.ap-option,.ap-card details{border-top:1px solid var(--me-line)}
+.ap-header,.ap-actions,.ap-line,.ap-switch,.ap-limit{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.ap-switch{font-size:14px;min-height:48px;cursor:pointer}
+.ap-switch input{width:20px;height:20px;accent-color:var(--me-gold);flex:none}
+.ap-limit{font-size:12px;color:var(--me-muted);padding-bottom:10px;flex-wrap:wrap}
+.ap-limit select{border:1px solid var(--me-line);background:var(--v-cream);border-radius:12px;padding:8px;min-height:44px;color:var(--v-ink)}
+.ap-card{--signal:var(--me-gold);gap:7px;padding:16px}
+.ap-budget,.ap-cash{--signal:var(--me-warning)}
+.ap-debt{--signal:var(--me-green)}
+.ap-kicker{color:var(--signal)}
+.ap-kicker i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.ap-card h3{font-size:17px;line-height:1.25}
+.ap-money{font:600 28px/1.12 Georgia,serif;letter-spacing:-.5px;color:var(--signal)}
+.ap-card details{margin-top:5px}
+.ap-line{padding:5px 0;align-items:baseline}
+.ap-line strong{max-width:48%;text-align:right;font-variant-numeric:tabular-nums}
+.ap-inbox button{cursor:pointer;background:transparent;color:var(--me-gold);border:none;min-height:44px;padding:4px;font-size:13px;font-weight:630}
+.ap-inbox .ap-visit{background:var(--me-gold-soft);border-radius:12px;padding:8px 11px}
+.ap-actions,.ap-header{flex-wrap:wrap;gap:4px}
+.ap-actions button{flex:1 1 105px}
+.ap-options button{display:block;width:100%}
+.ap-history .ap-card{margin:8px 0 14px}
 `;
 // Färgen sätts där knappen ritas, så att den följer ljust och mörkt läge.
 exports.linkBtnStyle = {
@@ -9111,7 +9358,7 @@ function SkuldSheet({ item, monthKey, monthLabel, onClose, onSave, onRemove }) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BUILD_ID = void 0;
-exports.BUILD_ID = "5.2.0";
+exports.BUILD_ID = "5.3.0";
 
 }};const cache={};function load(id){if(id==='react')return vv.default;if(id==='react-dom/client')return yv;if(id==='lucide-react')return load('icons.jsx');if(cache[id])return cache[id].exports;if(!modules[id])throw Error('Module not found '+id);const m=cache[id]={exports:{}};modules[id](m,m.exports,s=>{if(!s.startsWith('.'))return load(s);const bits=id.split('/');bits.pop();for(const p of s.split('/')){if(p==='..')bits.pop();else if(p!=='.')bits.push(p);}return load(bits.join('/'));});return m.exports;}
 load('entry.jsx');})();

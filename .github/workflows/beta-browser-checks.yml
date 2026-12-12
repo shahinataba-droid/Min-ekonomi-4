@@ -48,7 +48,7 @@ jobs:
               await page.goto('http://127.0.0.1:8765/Min-ekonomi-4/');
               const nav=page.getByRole('navigation',{name:'Huvudmeny'});
               await nav.waitFor();
-              assert.equal(await page.title(),'Min Ekonomi 5.2');
+              assert.equal(await page.title(),'Min Ekonomi 5.3');
               const install=await page.evaluate(async()=>{
                 const url=document.querySelector('link[rel=manifest]').href;
                 const m=await (await fetch(url)).json();
@@ -441,6 +441,59 @@ jobs:
               assert.equal(await sheet.getByLabel('Vecka 1 Mån',{exact:true}).inputValue(),'-');
               await dismiss();
               console.log('PASS planner filters, mobile widths, separate rotation and budget isolation');
+              // Design 5.3. Add a future rate and a final instalment to the synthetic profile.
+              await lp.evaluate(k=>{
+                const s=JSON.parse(localStorage.getItem(k));
+                const item=(id,amount,extra)=>({id,name:id,amount,type:'recurring',startMonth:'2026-01',interval:1,overrides:{},amountHistory:[{from:'2026-01',amount}],...extra});
+                s.privateExpenses.push(
+                  item('Testabonnemang',200,{amountHistory:[{from:'2026-01',amount:200},{from:'2027-01',amount:280}]}),
+                  item('Testavbetalning',500,{skuld:{efter:'2026-12',kvar:125,avgift:25}}));
+                localStorage.setItem(k,JSON.stringify(s));
+              },anchor);
+              await lp.reload();
+              const dot=lp.locator('.ap-dot');
+              await dot.waitFor({timeout:6000});
+              assert.equal(await lp.locator('.ap-open').count(),0);
+              const openPilot=async()=>{
+                await press('Insikter');
+                await lp.getByRole('button',{name:/Ekonomisk autopilot/}).click({timeout:6000});
+              };
+              await openPilot();
+              const pilot=lp.getByRole('dialog',{name:'Ekonomisk autopilot',exact:true});
+              const apPress=name=>pilot.getByRole('button',{name,exact:true}).click({timeout:6000});
+              const beforePilot=await read();
+              await pilot.getByText('Anpassa bevakningen',{exact:true}).click({timeout:5000});
+              const price=pilot.getByLabel('Höjning per betalning');
+              assert.equal(await pilot.locator('.ap-price').count(),1);
+              await price.selectOption('100');
+              assert.equal(await pilot.locator('.ap-price').count(),0);
+              await price.selectOption('50');
+              assert.match(await pilot.locator('.ap-debt .ap-money').innerText(),/150 kr/);
+              await pilot.locator('.ap-price summary').click({timeout:5000});
+              for(const width of [320,384,430,1100]){
+                await lp.setViewportSize({width,height:824});
+                await lp.waitForTimeout(140);
+                assert.ok(await pilot.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'autopilot '+width);
+              }
+              await lp.setViewportSize({width:384,height:824});
+              await apPress('Pausa alla');
+              assert.equal(await dot.count(),0);
+              await apPress('Aktivera alla');
+              assert.equal(await dot.count(),1);
+              await apPress('Markera alla som lästa');
+              assert.equal(await dot.count(),0);
+              assert.equal(await read(),beforePilot);
+              await lp.reload();
+              await openPilot();
+              assert.equal(await dot.count(),0);
+              await pilot.getByText(/^Lästa besked/).click({timeout:5000});
+              await pilot.locator('.ap-price').getByRole('button',{name:'Markera som oläst'}).click({timeout:5000});
+              assert.equal(await dot.count(),1);
+              await pilot.locator('.ap-price').getByRole('button',{name:'Visa i Privat'}).click({timeout:5000});
+              assert.equal(await lp.locator('[data-me-nav=private]').getAttribute('aria-current'),'page');
+              await lp.getByText('Januari 2027',{exact:true}).first().waitFor({timeout:5000});
+              assert.equal(await read(),beforePilot);
+              console.log('PASS autopilot thresholds, pause, narrow layout, read status, direct navigation and budget isolation');
               assert.deepEqual(timelineErrors,[]);
               await ledger.close();
               console.log('PASS timeline, simulation, actual payment, widths and persistent reload');

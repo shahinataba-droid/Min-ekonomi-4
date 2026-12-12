@@ -199,3 +199,64 @@ test('Compare rotations over 12 pay periods, reject invalid cycles and preserve 
  planner.extras(sandbox,'2027-01-01','2027-12-31');planner.holiday(sandbox,'2027-01-01','2027-12-31',14);
  assert.equal(JSON.stringify(sandbox),saved);
 });
+const auto=motor('autopilot');
+const bill=(id,amount,props={})=>expenses.normalizeExpense({id,name:id,amount,type:'recurring',startMonth:'2025-01',...props});
+const anyKind=(state,kind,config={})=>auto.scan(state,now,config).filter(x=>x.kind===kind);
+test('Autopilot compares real monthly totals through New Year without comparing to past months',()=>{
+ const s={...base,lonFacit:{'2026-12':{brutto:48000,skatt:10000},'2027-01':{brutto:44000,skatt:11000},'2027-02':{brutto:44000,skatt:11000},'2027-03':{brutto:43001,skatt:11000},'2027-04':{brutto:20000,skatt:5000}}};
+ const changes=anyKind(s,'income');
+ assert.deepEqual(changes.map(r=>r.key),['2027-01']);
+ assert.equal(changes[0].rows.length,2);
+ assert.equal(changes[0].value.replace(/\D/g,''),'5000');
+ assert.deepEqual(anyKind(s,'income',{income:500}).map(r=>r.key),['2027-01','2027-03']);
+ assert.equal(anyKind(s,'income',{off:['income']}).length,0);
+});
+test('Autopilot identifies OB changes in a forecast and distinguishes extra income from salary',()=>{
+ const util=motor("hjalpare");
+ const s={...model,overrides:{...Object.fromEntries(util.daysInMonth(2026,11).map(d=>[util.dateKey(d),'LEDIG'])),'2026-11-07':'Natthelg'},extraIncomes:[{month:'2026-12',kind:'net',name:'Bonus',amount:5000}]};
+ const jan=anyKind(s,'income').find(x=>x.key==='2027-01');
+ assert.ok(jan.rows.some(([k])=>k.startsWith('OB')));
+ assert.ok(jan.rows.some(([k])=>k==='Extra netto'));
+});
+test('Autopilot uses billing cadence, ignores temporary adjustments, and recognizes a paid invoice',()=>{
+ const phone=bill('phone',300,{overrides:{'2026-12':600}}),quarter=bill('insurance',1800,{interval:3});
+ const s={...base,privateExpenses:[phone,quarter]};
+ assert.deepEqual(anyKind(s,'price'),[]);
+ assert.deepEqual(anyKind(s,'bill').map(r=>r.key),['2027-01']);
+ const paid={...s,timeline:{...s.timeline,paid:{'private:insurance@2027-01':{delta:0,amount:-1800}}}};
+ assert.deepEqual(anyKind(paid,'bill'),[]);
+ const raised={...s,privateExpenses:[expenses.setPermanentAmount(quarter,'2026-12',1980)]};
+ assert.deepEqual(anyKind(raised,'bill'),[]);
+ const prices=anyKind(raised,'price');assert.equal(prices.length,1);assert.equal(prices[0].key,'2027-01');
+ assert.ok(prices[0].rows.some(([k,v])=>k.includes('förra året')&&v.includes('10')));
+ assert.deepEqual(anyKind(raised,'price',{price:250}),[]);
+});
+test('Autopilot distinguishes the whole family bill from the personal budget',()=>{
+ const s={...base,familyExpenses:[expenses.setPermanentAmount(bill('home',30000),'2026-12',35000)],lindaOverrides:{'2026-12':5000}};
+ assert.ok(anyKind(s,'price')[0].rows[0][0].includes('Familjens hela'));
+ assert.ok(!anyKind(s,'budget').some(x=>x.key==='2026-12'));
+ const r=anyKind({...s,spendingByMonth:{'2026-12':3500}},'budget')[0];
+ assert.equal(r.value.replace(/\D/g,''),'1500');
+});
+test('Autopilot uses final partial debt payment including fee and never assumes early termination pays off a debt',()=>{
+ const item=bill('debt',1000,{skuld:{efter:'2026-11',kvar:1250,avgift:39}});
+ const [last]=anyKind({...base,privateExpenses:[item]},'debt');
+ assert.equal(last.key,'2027-01');assert.equal(last.value,'289 kr');
+ assert.deepEqual(anyKind({...base,privateExpenses:[{...item,endMonth:'2026-12'}]},'debt'),[]);
+ const quarterly={...item,skuld:{...item.skuld,kvar:250},interval:3};
+ assert.ok(anyKind({...base,privateExpenses:[quarterly]},'debt')[0].body.includes('april 2027'));
+});
+test('Autopilot follows the confirmed balance, excludes expenses after payday, and keeps read markers stable',()=>{
+ const s={...fixture,timeline:TL.reconcile({},1000,now)},copy=JSON.stringify(s);
+ const [first]=anyKind(s,'cash');assert.equal(first.value.replace(/\D/g,''),'3200');
+ assert.equal(anyKind(s,'cash',{seen:[first.code]})[0].code,first.code);
+ assert.notEqual(anyKind({...s,timeline:TL.reconcile({},1200,now)},'cash')[0].code,first.code);
+ assert.deepEqual(anyKind({...s,timeline:undefined},'cash'),[]);
+ assert.deepEqual(anyKind({...s,timeline:TL.reconcile({},1000,'2026-08-01')},'cash'),[]);
+ assert.deepEqual(anyKind({...s,privateExpenses:s.privateExpenses.map(x=>({...x,dueDay:24}))},'cash'),[]);
+ assert.equal(JSON.stringify(s),copy);
+});
+test('Autopilot filters corrupted preferences and can be paused',()=>{
+ assert.deepEqual(auto.settings({off:[false,'x'],seen:'not an array',income:0,price:{},bill:NaN}),auto.settings());
+ assert.deepEqual(auto.scan(fixture,now,{off:Object.keys(auto.categories)}),[]);
+});
