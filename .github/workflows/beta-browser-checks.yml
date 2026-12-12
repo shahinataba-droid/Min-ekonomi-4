@@ -48,7 +48,7 @@ jobs:
               await page.goto('http://127.0.0.1:8765/Min-ekonomi-4/');
               const nav=page.getByRole('navigation',{name:'Huvudmeny'});
               await nav.waitFor();
-              assert.equal(await page.title(),'Min Ekonomi 5.1');
+              assert.equal(await page.title(),'Min Ekonomi 5.2');
               const install=await page.evaluate(async()=>{
                 const url=document.querySelector('link[rel=manifest]').href;
                 const m=await (await fetch(url)).json();
@@ -401,6 +401,46 @@ jobs:
               await lp.getByText('Testmål',{exact:true}).waitFor({timeout:5000});
               await dismiss();
               console.log('PASS insights, widths, goals and simulator isolation');
+              // Design 5.2 – planning should never write to payroll or to the actual schedule.
+              const beforePlanner=await read();
+              await press('Schema');
+              await press('Planera ledighet och pass');
+              const sheet=lp.getByRole('dialog',{name:'Planera',exact:true});
+              const planButton=name=>sheet.getByRole('button',{name,exact:true}).click({timeout:6000});
+              const checkPlanner=async()=>{
+                for(const width of [320,384,430,1100]){
+                  await lp.setViewportSize({width,height:824});
+                  await lp.waitForTimeout(120);
+                  assert.ok(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'planner panel '+width);
+                }
+                await lp.setViewportSize({width:384,height:824});
+              };
+              await sheet.getByLabel('Högst antal semesterdagar').selectOption('4');
+              await planButton('Minst förlorat OB');
+              assert.ok(await sheet.locator('.pl-results details').count()>0);
+              await checkPlanner();
+              await planButton('Extrapass');
+              await planButton('Mest per timme');
+              await sheet.getByLabel('Visa pass').selectOption('night');
+              await sheet.locator('.pl-results summary').first().click({timeout:5000});
+              assert.ok((await sheet.locator('.pl-hero').innerText()).includes('/tim'));
+              await checkPlanner();
+              await planButton('Skiftbyte');
+              await sheet.getByText('Redigera 5-skift',{exact:true}).click({timeout:5000});
+              await sheet.getByLabel('Vecka 1 Mån',{exact:true}).selectOption('-');
+              await planButton('Spara rotation på enheten');
+              await sheet.getByText('Rotationen har sparats på den här enheten.').waitFor({timeout:5000});
+              await checkPlanner();
+              await sheet.getByLabel('Alternativ månadslön före skatt').fill('41000');
+              assert.ok((await sheet.locator('.pl-hero').innerText()).includes('kr'));
+              await dismiss();
+              assert.equal(await read(),beforePlanner);
+              await press('Planera ledighet och pass');
+              await planButton('Skiftbyte');
+              await sheet.getByText('Redigera 5-skift',{exact:true}).click({timeout:5000});
+              assert.equal(await sheet.getByLabel('Vecka 1 Mån',{exact:true}).inputValue(),'-');
+              await dismiss();
+              console.log('PASS planner filters, mobile widths, separate rotation and budget isolation');
               assert.deepEqual(timelineErrors,[]);
               await ledger.close();
               console.log('PASS timeline, simulation, actual payment, widths and persistent reload');

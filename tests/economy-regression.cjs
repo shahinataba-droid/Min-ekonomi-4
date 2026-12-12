@@ -141,3 +141,61 @@ test('Overtime spanning midnight rejects overlaps but allows adjacent entries',(
  const hours=ob.overtimeForEntry('2026-12-05','07:00','09:00');
  assert.equal(hours.h72,2);assert.equal(hours.h94,0);
 });
+const planner=motor('planera'), model=motor('tillstand').DEFAULT_STATE;
+const sandbox={...model,settings:{...model.settings,taxMode:'flat',skatt:30,semesterdagar:2},overrides:{'2026-12-29':'Natt','2026-12-30':'LEDIG','2026-12-31':'EM','2027-01-01':'LEDIG','2027-01-02':'FM','2027-01-03':'LEDIG'}};
+test('Planner counts full days after nights, groups lost OB by payday and respects remaining leave',()=>{
+ const first=planner.holiday(sandbox,'2026-12-30','2027-01-03',2)[0];
+ assert.deepEqual([first.first,first.last,first.days],['2026-12-31','2027-01-03',4]);
+ assert.deepEqual(first.months.map(x=>x.pay),['2027-01','2027-02']);
+ near(first.net,first.ob*.7);
+ const reduced={...sandbox,overrides:{...sandbox.overrides,'2026-09-10':'SEMESTER'}};
+ assert.equal(planner.holiday(reduced,'2026-12-30','2027-01-03',2)[0].shifts.length,1);
+ const full={...reduced,overrides:{...reduced.overrides,'2026-04-04':'SEMESTER'}};
+ assert.equal(planner.holiday(full,'2026-12-30','2027-01-03',2).length,0);
+});
+test('A holiday crossing the leave year uses each allowance separately',()=>{
+ const s={...sandbox,settings:{...sandbox.settings,semesterdagar:1},overrides:{'2027-03-30':'LEDIG','2027-03-31':'EM','2027-04-01':'FM'}};
+ assert.equal(planner.holiday(s,'2027-03-31','2027-04-01',2)[0].days,2);
+});
+test('Planner keeps overtime, sick leave and VAB out of holidays',()=>{
+ const s={...sandbox,overrides:{...sandbox.overrides,'2027-01-01':'VAB','2027-01-02':'SJUK'},overtimeEntries:[{date:'2026-12-30',start:'23:00',end:'02:00'}]};
+ assert.equal(planner.holiday(s,'2026-12-30','2027-01-03',2).length,0);
+});
+test('Extra shifts respect both sides of a night, absence and existing overtime',()=>{
+ const s={...sandbox,overrides:{...sandbox.overrides,'2026-12-31':'SEMESTER'}};
+ assert.equal(planner.extras(s,'2026-12-30','2026-12-30').length,0);
+ const free={...s,overrides:{...s.overrides,'2026-12-29':'LEDIG'}};
+ assert.ok(planner.extras(free,'2026-12-30','2026-12-30').length>0);
+ assert.equal(planner.extras(free,'2026-12-30','2026-12-30','night').length,0);
+ const withOT={...free,overtimeEntries:[{date:'2026-12-30',start:'11:00',end:'19:00'}]};
+ assert.equal(planner.extras(withOT,'2026-12-30','2026-12-30').length,0);
+});
+test('Extra pay matches payroll preview, payment lag, locked months and hourly sorting',()=>{
+ const options=planner.extras(sandbox,'2027-01-01','2027-02-28','all',11,'rate');
+ assert.ok(options.length>3);
+ options.forEach((v,i)=>{
+  if(i)assert.ok(options[i-1].rate>=v.rate);
+  const old=motor('kalkyler').extrapass(sandbox,v.day,v.key);
+  near(v.gross,old.brutto);near(v.net,old.netto);assert.equal(v.pay,old.utbetalas);
+ });
+ const instant={...sandbox,settings:{...sandbox.settings,rorligtEfterskott:false}};
+ assert.equal(planner.payKey(instant,'2026-12-31'),'2026-12');
+ const locked={...instant,lonFacit:{'2027-01':{brutto:45000,skatt:10000}}};
+ assert.deepEqual(planner.extras(locked,'2027-01-01','2027-01-31'),[]);
+ assert.deepEqual(planner.holiday(locked,'2027-01-01','2027-01-31',4),[]);
+});
+test('Compare rotations over 12 pay periods, reject invalid cycles and preserve all inputs',()=>{
+ const saved=JSON.stringify(sandbox),c=planner.compare(sandbox,'2027-01');
+ assert.equal(c.current.rows.length,12);assert.equal(c.other.rows[11].pay,'2028-01');
+ let hours=0,kr=0;
+ for(let m=0;m<12;m++){
+  const r=ob.computeMonthOB(2027,m,{},40000,avtal.reglerFor(sandbox.settings));hours+=r.workedHours;kr+=r.kr;
+ }
+ near(c.current.hours,hours);near(c.current.ob,kr);
+ near(c.delta,(c.other.ob-c.current.ob)*.7);
+ assert.ok(planner.compare(sandbox,'2027-01',planner.sample,0,50000).delta>c.delta);
+ const invalid=planner.sample.slice();invalid[34]='Natthelg';
+ assert.ok(planner.compare(sandbox,'2027-01',invalid).error);
+ planner.extras(sandbox,'2027-01-01','2027-12-31');planner.holiday(sandbox,'2027-01-01','2027-12-31',14);
+ assert.equal(JSON.stringify(sandbox),saved);
+});

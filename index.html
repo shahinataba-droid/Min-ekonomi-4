@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<title>Min Ekonomi 5.1</title>
+<title>Min Ekonomi 5.2</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBFAF8">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -3698,6 +3698,291 @@ function PrivateTab({ state, setState, viewY, viewM, setView }) {
 }
 
 },
+"src/motor/planera.js":function(module,exports,require){
+"use strict";
+const H=require("./hjalpare.js"), S=require("./schema.js"), A=require("./avtal.js");
+const O=require("./ob.js"), L=require("./lonebas.js"), G=require("./lon.js"), T=require("./skatt.js");
+const {plus}=require("./tidslinje.js");
+const DAY=86400000, HOUR=3600000, date=k=>new Date(k+"T00:00:00Z");
+const monthParts=k=>[Number(k.slice(0,4)),Number(k.slice(5,7))-1];
+const payKey=(state,key)=>H.shiftMonthKey(key.slice(0,7),state.settings.rorligtEfterskott===false?0:1);
+const basePay=(state,k)=>L.fastLonForMonth(state.settings,...monthParts(k));
+const work=(state,day,rules)=>S.shiftForDate(date(day),state.overrides,rules);
+const absent=k=>["SJUK","VAB"].includes(k);
+const iso=k=>H.dateKey(new Date(k));
+function overtime(state){
+ return state.overtimeEntries.map(e=>{
+  const a=Date.parse(e.date+"T"+e.start+"Z"), b=Date.parse(e.date+"T"+e.end+"Z");
+  return [a,b+(b<=a?DAY:0)];
+ }).filter(pair=>pair.every(Number.isFinite));
+}
+// Only the change to regular taxable pay is simulated. Annual lump sums stay fixed.
+function marginal(state){
+ const cache=new Map();
+ return (k,gross)=>{
+  if(!cache.has(k)){
+   const [y,m]=monthParts(k);
+   cache.set(k,G.monthGross(state,y,m).tabellGross);
+  }
+  const base=cache.get(k),tax=x=>T.taxForMonth(x,state.settings,Number(k.slice(0,4)));
+  return gross-(tax(base+gross)-tax(base));
+ };
+}
+function holiday(state,from,until,limit,mode="long"){
+ const rules=A.reglerFor(state.settings),net=marginal(state);
+ const startMonth=Number(state.settings.semesteraretStart)||4;
+ const year=k=>Number(k.slice(0,4))-(Number(k.slice(5,7))<startMonth?1:0);
+ const left=new Map(), reserved=new Set();
+ const room=y=>left.has(y)?left.get(y):Number(state.settings.semesterdagar??25);
+ for(const [k,v] of Object.entries(state.overrides)){
+  if(v==="SEMESTER")left.set(year(k),room(year(k))-1);
+ }
+ for(const [a,b] of overtime(state)){reserved.add(iso(a));reserved.add(iso(b-1))}
+ const entries=[];
+ // Keep the preceding night in the calendar even when the search starts mid-rotation.
+ for(let k=plus(from,-1);k<=until;k=plus(k,1)){
+  const s=work(state,k,rules), worked=S.isWorkedShift(s);
+  if(!worked&&!absent(s)&&!reserved.has(k))continue;
+  const pay=payKey(state,k);
+  entries.push({k,s,pay,last:worked&&S.SHIFTS[s].overnight?plus(k,1):k,
+   fixed:k<from||reserved.has(k)||!worked||!!L.facitFor(state,pay),
+   ob:worked?O.tiersToKr(O.obForShift(s,date(k),rules),basePay(state,k)):0});
+ }
+ const results=[];
+ for(let i=0;i<entries.length;i++){
+  const first=i?plus(entries[i-1].last,1):from;
+  const used=new Map(),loss=new Map();
+  for(let j=i;j<entries.length&&j<i+limit;j++){
+   const item=entries[j],y=year(item.k);
+   used.set(y,(used.get(y)||0)+1);
+   if(item.fixed||used.get(y)>room(y))break;
+   loss.set(item.pay,(loss.get(item.pay)||0)+item.ob);
+   const last=entries[j+1]?plus(entries[j+1].k,-1):until;
+   const days=1+(date(last)-date(first))/DAY;
+   if(days<1||first>entries[i].last)continue;
+   const shifts=entries.slice(i,j+1);
+   const months=Array.from(loss,([pay,ob])=>({pay,ob,net:-net(pay,-ob)}));
+   results.push({first,last,days,shifts,months,net:months.reduce((a,m)=>a+m.net,0),ob:months.reduce((a,m)=>a+m.ob,0)});
+  }
+ }
+ // For each starting point retain the strongest option, then offer distinct periods.
+ const long=(a,b)=>b.days-a.days||a.shifts.length-b.shifts.length||a.ob-b.ob;
+ results.sort(mode==="ob"?(a,b)=>a.ob-b.ob||long(a,b):long);
+ const best=[];
+ for(const r of results){
+  if(!best.some(b=>r.first<=b.last&&r.last>=b.first))best.push(r);
+  if(best.length>=12)break;
+ }
+ return best;
+}
+function extras(state,from,until,filter="all",gap=11,sort="net"){
+ const rules=A.reglerFor(state.settings),net=marginal(state);
+ const busy=overtime(state),blocked=new Set(),results=[];
+ for(let day=plus(from,-2);day<=plus(until,3);day=plus(day,1)){
+  const key=work(state,day,rules);
+  if(S.isWorkedShift(key)){
+   const {start,end}=S.shiftInterval(key,date(day));
+   busy.push([+start,+end]);
+  }
+  if(absent(key)||key==="SEMESTER")blocked.add(day);
+ }
+ for(let day=from;day<=until;day=plus(day,1)){
+  const d=date(day), pay=payKey(state,day);
+  if(S.isWorkedShift(work(state,day,rules))||blocked.has(day)||L.facitFor(state,pay))continue;
+  const weekend=d.getUTCDay()===0||d.getUTCDay()===6;
+  const options=weekend?["Daghelg","Natthelg"]:["FM","EM","Natt","XpassFM","XpassEM"];
+  const salary=basePay(state,day);
+  for(const key of options){
+   const sh=S.SHIFTS[key],{start,end}=S.shiftInterval(key,d);
+   if(filter==="night"&&!sh.overnight||filter==="day"&&sh.overnight)continue;
+   if(blocked.has(iso(+end-1))||busy.some(([a,b])=>+start<b+gap*HOUR&&+end>a-gap*HOUR))continue;
+   const t=O.overtimeForEntry(day,sh.start,sh.end);
+   const gross=salary*(t.h94/94+t.h72/72),delta=net(pay,gross);
+   results.push({day,key,pay,gross,net:delta,hours:t.totalHours,h94:t.h94,h72:t.h72,rate:delta/t.totalHours});
+  }
+ }
+ return results.sort((a,b)=>b[sort]-a[sort]||b.net-a.net||a.day.localeCompare(b.day));
+}
+// Each row is a Monday–Sunday week. This is a sample, not the employer's rotation.
+const sample=[
+ "FM FM FM FM FM - -","EM EM EM EM EM - -","Natt Natt Natt Natt Natt - -",
+ "- - - - - Natthelg Natthelg","- - - - - Daghelg Daghelg"
+].join(" ").split(" ");
+const valid=cycle=>Array.isArray(cycle)&&cycle.length===35&&cycle.every(k=>k==="-"||S.SHIFT_KEYS.includes(k));
+function compare(state,month,cycle=sample,week=0,salary=null){
+ if(!valid(cycle)||!cycle.some(k=>k!=="-"))return {error:"Lägg in minst ett arbetspass."};
+ for(let i=0;i<cycle.length;i++){
+  const a=S.SHIFTS[cycle[i]], b=S.SHIFTS[cycle[(i+1)%cycle.length]];
+  if(a?.overnight&&b&&b.start<a.end)return {error:"Överlapp efter nattpasset på dag "+(i+1)+". Ändra nästa pass."};
+ }
+ const rules=A.reglerFor(state.settings),start=date(month+"-01");
+ const monday=H.addDays(start,-((start.getUTCDay()+6)%7));
+ function summary(alternate){
+  const rows=[];
+  const shift=d=>{
+   if(!alternate)return S.baseShiftForDate(d,rules);
+   const index=((d-monday)/DAY+week*7+35)%35;
+   return cycle[index];
+  };
+  for(let i=0;i<12;i++){
+   const key=H.shiftMonthKey(month,i),pay=payKey(state,key);
+   const fixed=alternate&&salary!==null?salary:basePay(state,pay);
+   const wage=alternate&&salary!==null?salary:basePay(state,key);
+   const row={key,pay,ob:0,hours:0,nights:0,free:0,shifts:0};
+   for(const d of H.daysInMonth(...monthParts(key))){
+    const s=shift(d);
+    if(!S.isWorkedShift(s)){
+     if(!S.SHIFTS[shift(H.addDays(d,-1))]?.overnight)row.free++;
+     continue;
+    }
+    row.shifts++;
+    row.hours+=S.shiftDurationHours(s);
+    if(S.SHIFTS[s].overnight)row.nights++;
+    row.ob+=O.tiersToKr(O.obForShift(s,d,rules),wage);
+   }
+   row.net=fixed+row.ob-T.taxForMonth(fixed+row.ob,state.settings,monthParts(pay)[0]);
+   rows.push(row);
+  }
+  const sum=k=>rows.reduce((v,r)=>v+r[k],0);
+  return {rows,net:sum("net"),ob:sum("ob"),hours:sum("hours"),shifts:sum("shifts"),free:sum("free"),nights:sum("nights"),rate:sum("hours")?sum("net")/sum("hours"):null};
+ }
+ const current=summary(false),other=summary(true);
+ return {current,other,delta:other.net-current.net};
+}
+Object.assign(exports,{holiday,extras,compare,sample,valid,payKey});
+},
+"src/flikar/planera.jsx":function(module,exports,require){
+"use strict";
+const R=require("react"),h=R.createElement;
+const {Sheet}=require("../ui/byggstenar.jsx"),H=require("../motor/hjalpare.js"),S=require("../motor/schema.js");
+const P=require("../motor/planera.js"),{plus,localDay}=require("../motor/tidslinje.js");
+const fmt=H.fmt,month=H.monthLabelFromKey;
+const delta=n=>(Math.round(n)>0?"+":"")+fmt(n);
+const short=k=>Number(k.slice(8))+" "+H.MONTHS[Number(k.slice(5,7))-1].slice(0,3).toLowerCase();
+const weekday=k=>["Sön","Mån","Tis","Ons","Tor","Fre","Lör"][new Date(k+"T00:00Z").getUTCDay()];
+const when=k=>weekday(k)+" "+short(k);
+const list=n=>Array.from({length:n},(_,i)=>i);
+const note=text=>h("p",{className:"pl-note"},text);
+const box=(...children)=>h("div",{className:"pl-box"},...children);
+const line=(name,value)=>h("div",{className:"pl-row"},h("span",null,name),h("strong",null,value));
+const pick=(label,value,choices,set)=>h("label",{className:"pl-field"},label,h("select",{"aria-label":label,value,onChange:e=>set(e.target.value)},choices.map(([v,title])=>h("option",{key:v,value:v},title))));
+const segment=(label,value,choices,set)=>h("div",{role:"group","aria-label":label,className:"pl-seg"},choices.map(([k,title])=>h("button",{key:k,type:"button","aria-pressed":value===k,onClick:()=>set(k)},title)));
+const hero=(label,value,detail)=>h("div",{className:"pl-hero","aria-live":"polite"},h("small",null,label),h("b",null,value),h("span",null,detail));
+function ResultList({items,render,empty}){
+ const [more,setMore]=R.useState(false);
+ if(!items.length)return box(h("strong",null,"Inga förslag just nu"),note(empty));
+ return h("div",{className:"pl-results"},items.slice(0,more?items.length:3).map(render),
+  items.length>3&&h("button",{type:"button",className:"pl-text",onClick:()=>setMore(!more)},more?"Visa färre":"Visa "+(items.length-3)+" till"));
+}
+function Vacation({state,from,until}){
+ const [limit,setLimit]=R.useState(2),[sort,setSort]=R.useState("long");
+ const rows=R.useMemo(()=>P.holiday(state,from,until,limit,sort),[state,from,until,limit,sort]);
+ const top=rows[0];
+ const range=item=>short(item.first)+(item.first.slice(0,4)!==item.last.slice(0,4)?" "+item.first.slice(0,4):"")+" – "+short(item.last)+" "+item.last.slice(0,4);
+ const cost=r=>Math.round(r.net)===0?"Oförändrat netto":delta(-r.net)+" netto";
+ const render=(r,i)=>h("details",{className:"pl-card",key:r.first+r.last,open:i===0},
+  h("summary",null,h("span",null,h("strong",null,range(r)),h("small",null,r.days+" hela dygn · "+r.shifts.length+" pass")),h("b",null,delta(-r.net))),
+  h("div",{className:"pl-detail"},
+   h("strong",null,"Sök ledigt för följande pass"),
+   r.shifts.map(({k,s})=>h("div",{key:k},line(when(k)+" "+k.slice(0,4),S.SHIFTS[s].label+" · "+S.SHIFTS[s].start))),
+   line("Uteblivet OB före skatt",fmt(r.ob)),
+   r.months.map(m=>h("div",{key:m.pay},line("Netto i "+month(m.pay),delta(-m.net))))));
+ return h(R.Fragment,null,h("h3",null,"Semesteroptimeraren"),
+  pick("Högst antal semesterdagar",limit,list(14).map(i=>[i+1,i+1+(i?" dagar":" dag")]),x=>setLimit(+x)),
+  segment("Prioritera",sort,[["long","Längst ledigt"],["ob","Minst förlorat OB"]],setSort),
+  top&&hero(sort==="long"?"Längst sammanhängande ledighet":"Lägst OB-bortfall",top.days+" hela lediga dygn",range(top)+" · "+cost(top)),
+  h(ResultList,{items:rows,render,empty:"Prova en längre period eller kontrollera antalet kvarvarande semesterdagar."}),
+  note("Ett betalt semesterpass räknas som en dag enligt appens inställningar. Hela dygn räknas inom sökperioden. En morgon efter ett arbetat nattpass räknas bort."),
+  note("Upp till tolv separata perioder visas. Redan bokad semester ingår i ledigheten. Övertid, sjukdagar och VAB bryter perioden. Beloppen visar hur uteblivet OB påverkar beräknad nettolön, utan ändring av framtida semestertillägg."));
+}
+function Extra({state,from,until}){
+ const [sort,setSort]=R.useState("net"),[kind,setKind]=R.useState("all"),[rest,setRest]=R.useState(11);
+ const rows=R.useMemo(()=>P.extras(state,from,until,kind,rest,sort),[state,from,until,kind,rest,sort]);
+ const best=rows[0],name=r=>when(r.day)+" "+r.day.slice(0,4)+" · "+S.SHIFTS[r.key].label;
+ const render=r=>{
+  const sh=S.SHIFTS[r.key];
+  return h("details",{className:"pl-card",key:r.day+r.key},h("summary",null,
+   h("span",null,h("strong",null,name(r)),h("small",null,sh.start+"–"+sh.end+" · "+H.fmtH(r.hours))),
+   h("b",null,delta(r.net),h("small",null,fmt(r.rate)+"/tim"))),
+   h("div",{className:"pl-detail"},line("Lön i",month(r.pay)),line("Övertid /94",H.fmtH(r.h94)),line("Övertid /72",H.fmtH(r.h72)),line("Före skatt",fmt(r.gross)),line("Beräknad skatt",fmt(r.gross-r.net)),line("Kvar efter skatt",fmt(r.net))));
+ };
+ return h(R.Fragment,null,h("h3",null,"Jämför extrapass"),
+  h("div",{className:"pl-pair"},pick("Visa pass",kind,[["all","Alla pass"],["day","Dag och kväll"],["night","Natt"]],setKind),
+   pick("Tid mellan pass",rest,[8,11,12,16,24].map(v=>[v,v+" timmar"]),x=>setRest(+x))),
+  segment("Sortera extrapass",sort,[["net","Mest netto"],["rate","Mest per timme"]],setSort),
+  best&&hero(sort==="net"?"Högst netto för ett pass":"Högst netto per timme",delta(best[sort])+(sort==="net"?"":"/tim"),name(best)+" · Lön i "+month(best.pay)),
+  h(ResultList,{items:rows.slice(0,20),render,empty:"Prova en annan period eller byt passfilter. Endast lediga startdagar med tillräcklig tid till passen runtom visas."}),
+  note("Upp till 20 möjliga pass, ett i taget. Vardagar använder vardagspass och helger använder helgpass. Tiden mellan passen är ditt filter. Kontrollera tillgänglighet och arbetstidsregler med arbetsgivaren."),
+  note("Övertid enligt appens /94- och /72-beräkning, utan separat OB. Beräkningen använder ordinarie klockslag även vid tidsomställning."));
+}
+const templateKey="minekonomi-wrapped-beta:rotation-v1";
+function loadTemplate(){
+ try{
+  const v=JSON.parse(localStorage.getItem(templateKey));
+  if(P.valid(v?.cycle)&&Number.isInteger(v.week)&&v.week>=0&&v.week<5)return v;
+ }catch{}
+ return {cycle:P.sample,week:0};
+}
+function Compare({state,start}){
+ const [template,update]=R.useState(loadTemplate),[salary,change]=R.useState(""),[status,setStatus]=R.useState("");
+ const {cycle,week}=template, demo=cycle.join()===P.sample.join();
+ const edit=v=>{update(v);setStatus("Ändringarna är inte sparade.")};
+ const save=()=>{try{localStorage.setItem(templateKey,JSON.stringify({cycle,week}));setStatus("Rotationen har sparats på den här enheten.")}catch{setStatus("Kunde inte spara rotationen på enheten.")}};
+ const result=R.useMemo(()=>salary!==""&&(!Number.isSafeInteger(+salary)||+salary<=0||+salary>10000000)?{error:"Ange en positiv månadslön i hela kronor."}:P.compare(state,start,cycle,week,salary===""?null:+salary),[state,start,cycle,week,salary]);
+ const a=result.current,b=result.other;
+ const metric=(label,x,y,format=fmt)=>h("div",{className:"pl-metric"},h("span",null,label),h("span",null,format(x)),h("strong",null,format(y)));
+ const weekdays=["Mån","Tis","Ons","Tor","Fre","Lör","Sön"];
+ const monday=plus(start+"-01",-((new Date(start+"-01T00:00Z").getUTCDay()+6)%7));
+ return h(R.Fragment,null,h("h3",null,"Jämför skiftscheman"),
+  note(demo?"5-skift är ett exempel. Ändra passen så att de matchar din arbetsplats innan du jämför.":"Du jämför ditt grundschema med en egen femveckorsrotation."),
+  h("details",{className:"pl-card"},h("summary",null,h("strong",null,"Redigera 5-skift"),h("small",null,demo?"Exempel":"Egen rotation")),
+   h("div",{className:"pl-detail"},pick("Veckan som börjar "+short(monday),week,list(5).map(i=>[i,"Vecka "+(i+1)]),x=>edit({cycle,week:+x})),
+    note("Tryck på en dag för att byta pass. Rotationen upprepas var femte vecka. Ett streck betyder ledigt."),
+    h("div",{className:"pl-grid"},weekdays.map(d=>h("b",{key:d},d)),
+     cycle.map((v,i)=>h("select",{key:i,"aria-label":"Vecka "+(1+Math.floor(i/7))+" "+weekdays[i%7],value:v,"data-duty":v==="-"?"free":S.SHIFTS[v].overnight?"night":"day",
+      onChange:e=>edit({week,cycle:cycle.map((s,j)=>j===i?e.target.value:s)})},
+      ["-",...S.SHIFT_KEYS].map(k=>h("option",{key:k,value:k},k==="-"?"–":S.SHIFTS[k].short))))),
+    note("FM och EM är förmiddag och eftermiddag. N är natt, DH och NH är helgpass. X är extrapass i grundschemat."),
+    h("button",{type:"button",className:"pl-save",onClick:save,disabled:!!result.error},"Spara rotation på enheten"),
+    h("button",{type:"button",className:"pl-text",onClick:()=>edit({cycle:P.sample,week:0})},"Visa exempel igen"),
+    status&&h("small",{role:"status"},status))),
+  h("label",{className:"pl-field"},"Alternativ månadslön före skatt",h("input",{value:salary,onChange:e=>change(e.target.value),type:"number",inputMode:"numeric",placeholder:"Samma som idag"})),
+  result.error?h("p",{role:"alert"},result.error):h(R.Fragment,null,
+   hero("Skillnad med 5-skift · 12 månader",delta(result.delta),delta(result.delta/12)+" netto per månad i snitt"),
+   box(metric("Per år","6-skift",demo?"5-skift*":"5-skift",String),
+    metric("Nettolön",a.net,b.net),metric("Snitt/mån",a.net/12,b.net/12),metric("OB brutto",a.ob,b.ob),metric("Arbetstid",a.hours,b.hours,H.fmtH),
+    metric("Nattpass",a.nights,b.nights,String),metric("Hela fridygn",a.free,b.free,String),
+    metric("Netto/tim",a.rate,b.rate,x=>x==null?"—":fmt(x))),
+   h("details",{className:"pl-card"},h("summary",null,"Se månad för månad"),h("div",{className:"pl-detail"},
+    metric("Lönemånad","6-skift","5-skift",String),a.rows.map((r,i)=>h("div",{key:r.key},metric(month(r.pay),r.net,b.rows[i].net))))),
+   note((demo?"* Exempel. ":"")+"Vid samma utgifter förändras sparutrymmet med "+delta(result.delta)+" under de tolv löneutbetalningarna.")),
+  note("Jämför två grundscheman från "+month(start)+" i tolv arbetsmånader med fast lön och OB. Samma skatteinställningar och avtal används. Extra inkomster, övertid, frånvaro, personliga passbyten och engångsbelopp räknas bort."));
+}
+function Panel({state,year,month:chosen}){
+ const [mode,setMode]=R.useState("vac"),[duration,setDuration]=R.useState(12);
+ const tomorrow=plus(localDay(),1),first=tomorrow.slice(0,7),selected=H.monthKeyOf(year,chosen);
+ const [start,setStart]=R.useState(selected<first?first:selected);
+ const from=start===first?tomorrow:start+"-01",until=plus(H.shiftMonthKey(start,duration)+"-01",-1);
+ const choices=list(24).map(i=>H.shiftMonthKey(first,i));
+ if(!choices.includes(start))choices.push(start);
+ const props={state,from,until};
+ return h("div",{className:"pl"},
+  segment("Planering",mode,[["vac","Semester"],["ot","Extrapass"],["compare","Skiftbyte"]],setMode),
+  h("div",{className:mode==="compare"?"":"pl-pair"},
+   pick("Startmånad",start,choices.map(k=>[k,month(k)]),setStart),
+   mode!=="compare"&&pick("Sökperiod",duration,[1,3,6,12].map(i=>[i,i===1?"1 månad":i+" månader"]),x=>setDuration(+x))),
+  mode!=="compare"&&note("Från "+short(from)+" "+from.slice(0,4)+" till "+short(until)+" "+until.slice(0,4)+". Låsta löner hoppas över."),
+  mode==="vac"?h(Vacation,props):mode==="ot"?h(Extra,props):h(Compare,{state,start}),
+  note("Simulering med appens skatteprognos. Ditt schema och din budget ändras inte."));
+}
+exports.Planner=function Planner(props){
+ const [open,setOpen]=R.useState(false);
+ return h(R.Fragment,null,h("button",{type:"button",className:"pl-launch","aria-label":"Planera ledighet och pass",onClick:()=>setOpen(true)},
+  h("svg",{width:24,height:24,viewBox:"0 0 24 24",stroke:"currentColor",strokeWidth:1.6,fill:"none",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":true},h("path",{d:"M4 5h16v15H4zM8 3v4m8-4v4M4 10h16M8 15l2 2 5-5"})),
+  h("span",null,h("strong",null,"Planera ledighet och pass"),h("small",null,"Semester, extrapass och skiftbyte")),h("b",{"aria-hidden":true},"›")),
+  open&&h(Sheet,{title:"Planera",onClose:()=>setOpen(false)},h(Panel,props)));
+};
+},
 "src/flikar/schema.jsx":function(module,exports,require){
 "use strict";
 /* Fliken Schema: kalendern, dagens pass och arket för att byta pass eller lägga in övertid. */
@@ -4109,6 +4394,7 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
             react_1.default.createElement("button", { onClick: resetMonth, style: { border: "none", background: tema_js_1.C.fill, borderRadius: 10, padding: "8px 10px", fontSize: 12.5, fontWeight: 600, color: tema_js_1.C.text, display: "flex", alignItems: "center", gap: 5, cursor: "pointer" } },
                 react_1.default.createElement(lucide_react_1.RotateCcw, { size: 13 }),
                 " \u00C5terst\u00E4ll")),
+        react_1.default.createElement(require("./planera.jsx").Planner,{state,year:viewY,month:viewM}),
         react_1.default.createElement(byggstenar_jsx_1.Spalter, { bred: bred, klistra: true, vanster: react_1.default.createElement(react_1.default.Fragment, null,
                 react_1.default.createElement(ScheduleCalendar, { days: days, overrides: overrides, valdKey: valdKey, idagKey: idagKey, otByDate: otByDate, onValj: setValdKey, regler: regler })), hoger: react_1.default.createElement(react_1.default.Fragment, null,
                 valdDag && (react_1.default.createElement(DayDetail, { d: valdDag, overrides: overrides, fastLon: currentFastLon, ot: otByDate[(0, hjalpare_js_1.dateKey)(valdDag)] || [], idag: (0, hjalpare_js_1.dateKey)(valdDag) === idagKey, onByt: () => setPicker({ date: valdDag, current: (0, schema_js_1.shiftForDate)(valdDag, overrides, regler) || "LEDIG", tab: "shift" }), onOvertid: () => setPicker({ date: valdDag, current: (0, schema_js_1.shiftForDate)(valdDag, overrides, regler) || "LEDIG", tab: "ot" }), regler: regler })),
@@ -6808,7 +7094,7 @@ function Hopfalld({ rubrik, under, children }) {
 }
 function BigTitle({ children, sub }) {
     return (react_1.default.createElement("div", { className:"me-page-title", style: { padding: "26px 4px 16px" } },
-        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  5.1"),
+        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  5.2"),
         react_1.default.createElement("h1", { className:"me-page-heading", style: { ...tema_js_1.T.display, color: tema_js_1.C.text } }, children),
         sub && react_1.default.createElement("div", { className:"me-page-sub", style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, marginTop: 4, maxWidth: 300 } }, sub)));
 }
@@ -8290,6 +8576,60 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 .v51-track{margin:7px 0 4px;border-radius:8px;overflow:hidden;background:var(--me-line)}
 .v51-track>div{height:7px;border-radius:8px}
 
+/* Design 5.2 – planning is isolated from the editable calendar. */
+.pl,.pl *,.pl-launch{box-sizing:border-box;font-variant-numeric:tabular-nums}
+.pl-launch{display:flex;align-items:center;text-align:left;gap:12px;width:100%;margin:0 0 15px;padding:13px 15px;cursor:pointer;background:var(--me-gold-soft);color:var(--me-gold);border:1px solid var(--v-stroke);border-radius:18px}
+.pl-launch span{display:grid;gap:3px;flex:1}
+.pl-launch strong{font-size:15px;color:var(--v-ink)}
+.pl-launch small{color:var(--me-muted);font-size:12px;line-height:1.35}
+.pl-launch b{font:24px Georgia,serif}
+.pl,.pl-box,.pl-detail,.pl-results{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;color:var(--v-ink)}
+.pl h3{margin:4px 0 0;font:600 23px/1.2 Georgia,serif;letter-spacing:-.55px}
+.pl p{margin:0;font-size:13px;line-height:1.5;color:var(--me-muted)}
+.pl p[role=alert]{color:var(--me-warning)}
+.pl button,.pl input,.pl select{font-family:inherit;border:0;min-width:0;min-height:44px;background:transparent;color:inherit;cursor:pointer;border-radius:12px;padding:0 6px;font-weight:600}
+.pl .pl-save{background:var(--me-gold-soft);color:var(--me-gold);font-size:14px}
+.pl-text{color:var(--me-gold)!important;font-size:14px}
+.pl-seg{display:flex;gap:3px;background:var(--v-soft);border-radius:16px;padding:4px}
+.pl-seg button{flex:1;font-size:13px}
+.pl-seg button[aria-pressed=true]{background:var(--me-surface);box-shadow:0 1px 5px #45230619;color:var(--me-gold)}
+.pl-field{display:grid;gap:6px;min-width:0;font-size:13px;font-weight:600}
+.pl-field select,.pl-field input{width:100%;padding:0 10px;font-size:15px;font-weight:500;min-height:46px;background:var(--me-surface);color:var(--v-ink);border:1px solid var(--me-line)}
+.pl-pair{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:9px}
+.pl-hero{display:grid;gap:8px;padding:20px 17px;border-radius:21px;color:#fff9ed;background:var(--v-wave) no-repeat right center/auto 100%,linear-gradient(120deg,#30251d,#1c1410);box-shadow:var(--v-lift)}
+.pl-hero small{font-size:11px;letter-spacing:1.25px;text-transform:uppercase;font-weight:650;color:#f4cd94}
+.pl-hero b{font:600 clamp(24px,6.7vw,32px)/1.16 Georgia,serif;letter-spacing:-.6px}
+.pl-hero span{font-size:13px;line-height:1.4}
+.pl-box,.pl-card{border:1px solid var(--me-line);background:var(--me-surface);border-radius:17px;box-shadow:var(--v-lift)}
+.pl-box{padding:14px}
+.pl-card summary{display:flex;align-items:center;gap:7px;cursor:pointer;min-height:54px;padding:14px;font-weight:600;font-size:14px;list-style:none}
+.pl-card summary::-webkit-details-marker{display:none}
+.pl-card summary>:first-child{flex:1}
+.pl-card summary:after{content:"›";font-size:20px;font-weight:500;color:var(--me-gold)}
+.pl-card[open] summary:after{transform:rotate(90deg)}
+.pl-card summary b{text-align:right;color:var(--me-gold)}
+.pl-card small{display:block;color:var(--me-muted);font-weight:500;font-size:12px;line-height:1.35;margin-top:3px}
+.pl-detail{font-size:13px;border-top:1px solid var(--me-line);margin:0 12px;padding:13px 0}
+.pl-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pl-row span{color:var(--me-muted)}
+.pl-row strong{text-align:right}
+.pl-metric{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:5px;text-align:right;font-size:13px;overflow-wrap:anywhere}
+.pl-metric>:first-child{text-align:left;color:var(--me-muted)}
+.pl-metric strong{color:var(--me-green)}
+.pl-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;align-items:center}
+.pl-grid b{font-size:11px;color:var(--me-muted)}
+.me-app .pl-grid select{appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;font-size:12px!important;font-weight:650;border-radius:8px;padding:0;width:100%;background:var(--me-gold-soft);color:var(--me-gold)}
+.pl-grid select[data-duty=night]{background:#e8e1f8;color:#5a3e98}
+.pl-grid select[data-duty=free]{background:var(--me-save-bg);color:var(--me-green)}
+.pl-grid option{background:var(--me-surface);color:var(--v-ink)}
+@media(max-width:405px){
+ .me-app .pl-field select{font-size:14px!important;padding:0 5px}
+ .pl-seg button{font-size:12px;padding:0 2px}
+ .pl-metric{font-size:12px}
+ .pl-card summary{padding:12px;font-size:13px}
+ .me-app .pl-grid select{font-size:10px!important}
+}
+@media(max-width:360px){.pl-pair{grid-template-columns:1fr}.pl-metric{font-size:11px}.pl-box{padding:10px}}
 `;
 // Färgen sätts där knappen ritas, så att den följer ljust och mörkt läge.
 exports.linkBtnStyle = {
@@ -8771,7 +9111,7 @@ function SkuldSheet({ item, monthKey, monthLabel, onClose, onSave, onRemove }) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BUILD_ID = void 0;
-exports.BUILD_ID = "5.1.0";
+exports.BUILD_ID = "5.2.0";
 
 }};const cache={};function load(id){if(id==='react')return vv.default;if(id==='react-dom/client')return yv;if(id==='lucide-react')return load('icons.jsx');if(cache[id])return cache[id].exports;if(!modules[id])throw Error('Module not found '+id);const m=cache[id]={exports:{}};modules[id](m,m.exports,s=>{if(!s.startsWith('.'))return load(s);const bits=id.split('/');bits.pop();for(const p of s.split('/')){if(p==='..')bits.pop();else if(p!=='.')bits.push(p);}return load(bits.join('/'));});return m.exports;}
 load('entry.jsx');})();
