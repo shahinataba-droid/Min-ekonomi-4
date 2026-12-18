@@ -4317,6 +4317,7 @@ function ShiftPickerSheet({ date, current, onPick, onClose, overtime, onAddOvert
     const [otOpen, setOtOpen] = (0, react_1.useState)(false);
     const [otStart, setOtStart] = (0, react_1.useState)(shiftEnd);
     const [otEnd, setOtEnd] = (0, react_1.useState)((0, ob_js_1.addHoursToTime)(shiftEnd, 2));
+    const [rate,setRate]=react_1.default.useState("auto");
     const entry={date:otDay,start:otStart,end:otEnd};
     const valid=!!(otStart&&otEnd&&otStart!==otEnd);
     const preview=valid?ob_js_1.ratePreview(entry,payBase,rate):{totalHours:0};

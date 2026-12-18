@@ -264,7 +264,7 @@ jobs:
               // A new profile prevents these timeline checks from altering the backup fixture.
               const ledger=await browser.newContext({...devices['Galaxy S9+'],timezoneId:'Europe/Stockholm'});
               const lp=await ledger.newPage(), timelineErrors=[];
-              lp.on('pageerror',e=>timelineErrors.push(e.message));
+              lp.on('pageerror',e=>{timelineErrors.push(e.message);console.error('Page error',e.stack)});
               await lp.clock.setFixedTime(new Date('2026-12-11T12:00:00Z'));
               await lp.goto('http://127.0.0.1:8765/Min-ekonomi-4/');
               const press=async name=>lp.getByRole('button',{name,exact:true}).click({timeout:6000});
