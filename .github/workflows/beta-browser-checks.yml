@@ -588,7 +588,10 @@ jobs:
               await press('Ändra ersättning');
               await press('Enkel');
               assert.match(await lp.locator('.diff55').innerText(),/jämfört med automatiskt/);
-              const narrow55=async()=>assert.ok(await lp.getByRole('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('.switch55 button')].every(b=>b.scrollWidth<=b.clientWidth+1)));
+              const narrow55=async()=>{
+                const problems=await lp.getByRole('dialog').evaluate(el=>[el,...el.querySelectorAll('.switch55 button')].filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>[b.className,b.scrollWidth,b.clientWidth]));
+                assert.deepEqual(problems,[]);
+              };
               await narrow55();
               await press('Spara ersättning');
               await lp.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).overtimeEntries[0].rate==='simple',anchor);
