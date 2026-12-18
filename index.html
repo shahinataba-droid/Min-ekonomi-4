@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<title>Min Ekonomi 5.5</title>
+<title>Min Ekonomi 5.7</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBFAF8">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -4082,6 +4082,325 @@ function compare(state,month,cycle=sample,week=0,salary=null){
  const current=summary(false),other=summary(true);
  return {current,other,delta:other.net-current.net};
 }
+// Planering 5.6. Arbetspass som avstås och dagar med föräldrapenning är två skilda mängder.
+// Skift räknas vid passets början. Anslutning bedöms utifrån hela den arbetsfria perioden.
+const dayCount=(a,b)=>Math.round((date(b)-date(a))/DAY)+1;
+const validKey=k=>typeof k==="string"&&/^20\d\d-\d\d-\d\d$/.test(k)&&Number.isFinite(+date(k))&&iso(+date(k))===k;
+function parentsCalendar(state){
+ const rules=A.reglerFor(state.settings),ot=new Set(),cache=new Map();
+ for(const [a,b] of overtime(state)){ot.add(iso(a));ot.add(iso(b-1))}
+ const item=k=>{
+  if(cache.has(k))return cache.get(k);
+  const d=date(k),s=work(state,k,rules),prev=work(state,plus(k,-1),rules);
+  const shift=S.isWorkedShift(s)?s:null,tail=!!S.SHIFTS[prev]?.overnight;
+  const blocked=ot.has(k)?"övertid":absent(s)||s==="SEMESTER"?S.ABSENCE[s].label:null;
+  const normal=S.baseShiftForDate(d,rules);
+  const uncertain=(!shift&&!!normal&&s==="LEDIG")||(!tail&&S.SHIFTS[S.baseShiftForDate(H.addDays(d,-1),rules)]?.overnight&&!S.isWorkedShift(prev));
+  const ret={k,shift,tail,blocked,normal,uncertain:!!uncertain,free:!shift&&!tail&&!blocked&&!uncertain};
+  cache.set(k,ret);return ret;
+ };
+ return {item,rules};
+}
+function freeBlocks(state,from,until){
+ if(!validKey(from)||!validKey(until)||dayCount(from,until)>750)return [];
+ const {item}=parentsCalendar(state),out=[];
+ for(let k=from;k<=until;){
+  if(!item(k).free){k=plus(k,1);continue}
+  const a=k;
+  while(k<=until&&item(k).free)k=plus(k,1);
+  const b=plus(k,-1),days=dayCount(a,b);
+  if(days<5)continue;
+  const prev=item(plus(a,-1));
+  out.push({a,b,days,prior:prev.shift&&!prev.blocked&&!prev.tail?prev:null});
+ }
+ return out;
+}
+// FK, sjukpenningnivå. Endast hela dagar. Inkomsttaket är tio prisbasbelopp.
+function dayRate(annual,year){
+ const cap={2026:592000,2027:596000}[year];
+ if(!cap||!Number.isFinite(annual)||annual<=0)return null;
+ return Math.max(250,Math.round(Math.min(Math.floor(annual/100)*100,cap)*.776/365));
+}
+function parental(state,opt,context=null){
+ const {a,b,skip=[],kind="salary",amount,sgi,tax=30,manual=null}=opt;
+ const invalid=error=>({error});
+ if(!validKey(a)||!validKey(b)||a>b)return invalid("Välj ett startdatum och ett slutdatum i rätt ordning.");
+ const n=dayCount(a,b);
+ if(n>93)return invalid("Välj högst 93 dagar i taget.");
+ const {item,rules}=context?.env||parentsCalendar(state),days=[],claims=new Set(),missed=[],issues=new Set(),info=new Set();
+ const months=new Map(),fixed=basePay(state,a),useManual=manual!==null;
+ const add=(pay,cut,ob)=>{
+  const v=months.get(pay)||{pay,cut:0,ob:0};
+  v.cut=H.ore(v.cut+cut);v.ob=H.ore(v.ob+ob);months.set(pay,v);
+ };
+ for(let k=a;k<=b;k=plus(k,1)){
+  const day=item(k),take=!skip.includes(k);
+  days.push({...day,take});
+  if(take)claims.add(k);
+  if(day.blocked)issues.add("Schemat innehåller "+day.blocked+" den "+k+". Välj en annan period. Föräldrapenning och semester kan inte kombineras samma dag.");
+  if(k===a&&day.tail)issues.add("Ett nattpass fortsätter in på första dagen. Ta med passets startdag eller välj ett senare datum.");
+  if(day.uncertain)issues.add("Dagen "+k+" har ändrats från arbete till ledig. Bekräfta först ordinarie schema, så att friveckan blir rätt.");
+  if(day.shift){
+   missed.push(day);
+   if(S.SHIFTS[day.shift].overnight)info.add("Nattpass räknas vid startdatumet. Kontrollera uttag per kalenderdag med Försäkringskassan.");
+  }
+ }
+ if(+a.slice(0,4)<2026||+b.slice(0,4)>2027||payKey(state,b).slice(0,4)>"2027")info.add("Skatt och gränser utanför 2026–2027 är uppskattningar. Kontrollera årets villkor.");
+ if(!["salary","amount","sgi"].includes(kind))return invalid("Välj hur dagbeloppet ska räknas.");
+ if(!(Number.isFinite(tax)&&tax>=0&&tax<=100))return invalid("Ange en preliminär skatt mellan 0 och 100 procent.");
+ if(!Number.isFinite(fixed)||fixed<=0)return invalid("Ange en månadslön för perioden.");
+ if(kind==="amount"&&(!Number.isInteger(amount)||(amount!==180&&amount<250)||amount>10000))return invalid("Ange hela kronor före skatt. En hel dag är minst 250 kr på sjukpenningnivå eller 180 kr på lägstanivå.");
+ if(kind==="sgi"&&(!Number.isFinite(sgi)||sgi<=0||sgi>1e8))return invalid("Ange en positiv SGI i kronor per år.");
+ if(useManual&&(!Number.isFinite(manual)||manual<0||manual>1000000))return invalid("Ange ett giltigt löneavdrag per pass.");
+ const periods=new Map(),rates=new Map();
+ let fk=0;
+ for(const d of days){
+  if(!d.take)continue;
+  const y=+d.k.slice(0,4),rate=kind==="amount"?amount:dayRate(kind==="sgi"?sgi:basePay(state,d.k)*12,y);
+  if(rate===null)issues.add("Ange eget dagbelopp för andra år än 2026 och 2027.");
+  else if(kind==="amount"&&rate>(dayRate(9999999,y)??Infinity))issues.add("Dagbeloppet är högre än det beräknade taket för "+y+". Kontrollera beloppet före skatt.");
+  else{rates.set(rate,(rates.get(rate)||0)+1);fk+=rate}
+  if(!d.free)continue;
+  let left=d.k,right=d.k;
+  // Either a complete short gap or proof of a free run of at least five days.
+  while(dayCount(left,right)<5&&item(plus(left,-1)).free)left=plus(left,-1);
+  while(dayCount(left,right)<5&&item(plus(right,1)).free)right=plus(right,1);
+  if(dayCount(left,right)>=5){periods.set("long",true);continue}
+  const adjacent=k=>claims.has(k)&&(item(k).shift||item(k).tail);
+  if(!adjacent(plus(left,-1))&&!adjacent(plus(right,1))){
+   issues.add("Högst fyra arbetsfria dagar i följd. Lägg till en arbetsdag direkt före eller efter med hel ersättning på minst samma nivå, eller välj bort uttaget på de fria dagarna.");
+  }else periods.set("short",true);
+ }
+ // IKEM § 9 mom 3:2–5, heltid. Only the leave from work, never the number of FK days, drives the deduction.
+ const calendar=missed.length>5&&!useManual;
+ if(missed.length>5&&useManual)info.add("Eget avdrag per pass används även för längre perioder. Kontrollera om avdrag i stället ska göras per kalenderdag.");
+ if(missed.length&&!useManual&&b>"2027-03-31")info.add("Antar att avdragsreglerna i IKEM-avtalet 2025–2027 är oförändrade efter mars 2027. Kontrollera mot din lönespecifikation.");
+ for(const d of missed){
+  const salary=basePay(state,d.k);
+  if(!useManual&&A.avtalFor(date(d.k),rules).namn!=="Unionen, tjänsteman")issues.add("Ange eget avdrag per pass för ett annat avtal än tjänstemannaavtalet.");
+  const ob=O.shiftPay(O.obForShift(d.shift,date(d.k),rules),salary);
+  add(payKey(state,d.k),calendar?0:useManual?manual:H.ore(salary/21),ob);
+ }
+ if(calendar){
+  const first=missed[0].k,last=missed[missed.length-1].k;
+  const counts=new Map();
+  for(let k=first;k<=last;k=plus(k,1))counts.set(k.slice(0,7),(counts.get(k.slice(0,7))||0)+1);
+  for(const [k,count] of counts){
+   const salary=basePay(state,k),whole=count===H.daysInMonth(...monthParts(k)).length;
+   add(payKey(state,k),whole?salary:H.ore(salary*12*count/365),0);
+  }
+  info.add("Fler än fem arbetsdagar. Kalenderavdrag från första till sista avstådda passet. Kontrollera periodgränserna med lönekontoret.");
+ }
+ const net=context?.net||marginal(state);
+ let cut=0,ob=0,loss=0,vacation=0;
+ for(const m of months.values()){
+  if(L.facitFor(state,m.pay)){issues.add("Lönen i "+H.monthLabelFromKey(m.pay)+" är redan avstämd. Välj en öppen lönemånad.");continue}
+  if(m.cut+m.ob>(context?context.base(m.pay):G.monthGross(state,...monthParts(m.pay)).tabellGross)+.01)issues.add("Avdraget överstiger löneunderlaget. Kontrollera beloppet och perioden.");
+  m.loss=H.ore(-net(m.pay,-H.ore(m.cut+m.ob)));
+  cut+=m.cut;ob+=m.ob;loss+=m.loss;vacation-=net(m.pay,-m.ob);
+ }
+ const fkTax=Math.floor(fk*tax/100+1e-8),fkNet=fk-fkTax;
+ const ret={days,missed,claims:claims.size,issues:[...issues],info:[...info],long:periods.has("long"),short:periods.has("short"),calendar};
+ if(issues.size)return ret;
+ return {...ret,months:[...months.values()],rates:[...rates],cut:H.ore(cut),ob:H.ore(ob),loss:H.ore(loss),vacation:H.ore(vacation),
+  fk,fkTax,fkNet,delta:H.ore(fkNet-loss)};
+}
+// Pick a workable combination, keeping the full group of shifts in each tax calculation.
+function goalPasses(state,from,until,target,saved=0,maxPerMonth=2,filter="all",gap=11){
+ if(!validKey(from)||!validKey(until)||from>until||dayCount(from,until)>400||
+  !Number.isFinite(target)||target<=0||target>1e8||!Number.isFinite(saved)||saved<0||saved>1e8||
+  !Number.isInteger(maxPerMonth)||maxPerMonth<1||maxPerMonth>6||!Number.isFinite(gap)||gap<0)
+  return {error:"Kontrollera beloppen och sökperioden."};
+ const need=Math.max(0,H.ore(target-saved)),net=marginal(state);
+ let candidates=need?extras(state,from,until,filter,gap).map(r=>{
+  const {start,end}=S.shiftInterval(r.key,date(r.day));return {...r,start:+start,end:+end};
+ }):[];
+ const rows=[],months=new Map();
+ let total=0;
+ while(total<need&&candidates.length){
+  let best=null,high=0;
+  for(const c of candidates){
+   const m=months.get(c.pay)||{count:0,gross:0,net:0};
+   if(m.count>=maxPerMonth)continue;
+   const take=H.ore(net(c.pay,m.gross+c.gross)),gain=H.ore(take-m.net);
+   if(gain>high||(gain===high&&best&&c.start<best.start)){
+    high=gain;best={...c,count:m.count+1,sum:m.gross+c.gross,take};
+   }
+  }
+  if(!best)break;
+  months.set(best.pay,{pay:best.pay,count:best.count,gross:best.sum,net:best.take});
+  total=H.ore(total+high);
+  rows.push(best);
+  candidates=candidates.filter(c=>c.day!==best.day&&(c.end+gap*HOUR<=best.start||c.start>=best.end+gap*HOUR));
+ }
+ return {need,total,left:H.ore(Math.max(0,need-total)),rows:rows.sort((a,b)=>a.start-b.start),
+  months:[...months.values()].sort((a,b)=>a.pay.localeCompare(b.pay))};
+}
+// Direct effect on available net income. Existing expenses and lump sums stay fixed.
+function withoutOvertime(state,start,count){
+ const {monthNetResult}=require("./prognos.js"),net=marginal(state);
+ const rows=[],locked=[];
+ if(!Number.isInteger(count)||count<1||count>12||!validKey(start+"-01"))return {error:"Välj en giltig period."};
+ for(let i=0;i<count;i++){
+  const k=H.shiftMonthKey(start,i),[y,m]=monthParts(k);
+  if(L.facitFor(state,k)){locked.push(k);continue}
+  const r=monthNetResult(state,y,m),diff=-net(k,-r.overtidKr);
+  rows.push({k,pay:r.netto,ot:r.overtidKr,ob:r.obKr,base:r.fastLon,net:H.ore(r.netto-diff),
+    saved:r.spar,left:H.ore(r.spar-diff),diff:H.ore(diff)});
+ }
+ if(!rows.length)return {rows,locked};
+ const mean=key=>H.ore(rows.reduce((sum,r)=>sum+r[key],0)/rows.length);
+ const income=mean("pay"),extra=mean("diff");
+ return {rows,locked,income,extra,net:mean("net"),ob:mean("ob"),base:mean("base"),
+  left:mean("left"),saved:mean("saved"),share:income>0?100*extra/income:null,negative:rows.filter(r=>r.left<0).length};
+}
+// Planera 5.7. Evaluate whole calendar days. Leave from work and withdrawals
+// are mutually exclusive with paid holiday even across the end of a night shift.
+function puzzle(state,o){
+ const {a,b,target,sem,fk}=o;
+ const n=validKey(a)&&validKey(b)?dayCount(a,b):0;
+ if(n<1||n>123)return {error:"Välj en sökperiod på 1–123 dagar."};
+ if(!Number.isInteger(target)||target<1||target>n)return {error:"Önskad längd måste rymmas inom sökperioden."};
+ if(!Number.isInteger(sem)||sem<0||sem>93||!Number.isInteger(fk)||fk<0||fk>93)return {error:"Ange 0–93 hela dagar per typ."};
+ const env=parentsCalendar(state),net=marginal(state),gross=new Map();
+ const ctx={env,net,base:k=>{if(!gross.has(k))gross.set(k,G.monthGross(state,...monthParts(k)).tabellGross);return gross.get(k)}};
+ const startMonth=+state.settings.semesteraretStart||4;
+ const year=k=>+k.slice(0,4)-(+k.slice(5,7)<startMonth?1:0);
+ const taken={};
+ for(const [k,s] of Object.entries(state.overrides))if(s==="SEMESTER")taken[year(k)]=(taken[year(k)]||0)+1;
+ const avail=y=>Math.max(0,Number(state.settings.semesterdagar??25)-(taken[y]||0));
+ const days=Array.from({length:n},(_,i)=>{
+  const d=env.item(plus(a,i)),pay=payKey(state,d.k);
+  const fixed=d.blocked||d.uncertain||!!(d.shift&&L.facitFor(state,pay));
+  const ob=d.shift?O.shiftPay(O.obForShift(d.shift,date(d.k),env.rules),basePay(state,d.k)):0;
+  return {...d,pay,ob,fixed,year:year(d.k),night:!!S.SHIFTS[d.shift]?.overnight};
+ });
+ const available=Object.fromEntries(days.map(d=>[d.year,avail(d.year)]));
+ const pre=[0],obstruct=[0],pool=new Map();
+ for(const d of days){
+  pre.push(pre.at(-1)+(d.shift?1:0));
+  obstruct.push(obstruct.at(-1)+(d.fixed?1:0));
+ }
+ if(fk>0){
+  const check=parental(state,{...o,b:a},ctx);
+  if(check.error)return {error:check.error};
+  if(o.kind==="amount"&&[...new Set(days.map(d=>+d.k.slice(0,4)))].some(y=>o.amount>(dayRate(9999999,y)??Infinity)))return {error:"Dagbeloppet överstiger årets gräns. Kontrollera beloppet på ditt FK-besked."};
+  if(o.kind!=="amount"&&days.some(d=>dayRate(480000,+d.k.slice(0,4))===null))return {error:"Ange ett eget dagbelopp för år utan fastställda gränser."};
+ }
+ const part=(i,j)=>{
+  const id=i*256+j;
+  if(!pool.has(id)){
+   const r=parental(state,{...o,a:days[i].k,b:days[j].k,skip:[]},ctx);
+   pool.set(id,r.fkNet==null?null:{months:r.months,fkNet:r.fkNet,cut:r.cut,info:r.info});
+  }
+  return pool.get(id);
+ };
+ // At each feasible length, evaluate a single continuous FK interval in
+ // every position, including the no-FK option. Group ALL OB by pay month.
+ const atLength=len=>{
+  let money=null,save=null;
+  for(let l=0;l+len<=n;l++){
+   const r=l+len-1;
+   if(days[l].tail||days[r].night||obstruct[r+1]!==obstruct[l])continue;
+   const workCount=pre[r+1]-pre[l];
+   if(workCount>sem+fk)continue;
+   const monthly=new Map(),lots={};
+   for(let t=l;t<=r;t++){
+    const d=days[t];
+    if(!d.shift)continue;
+    lots[d.year]=(lots[d.year]||0)+1;
+    monthly.set(d.pay,H.ore((monthly.get(d.pay)||0)+d.ob));
+   }
+   function consider(i,j){
+    const count=j-i+1,used=workCount-(count?pre[j+1]-pre[i]:0);
+    if(used>sem)return;
+    for(const y in lots){
+     if(lots[y]<=available[y])continue;
+     let parentShifts=0;
+     for(let t=i;t<=j;t++)if(days[t].shift&&days[t].year===+y)parentShifts++;
+     if(lots[y]-parentShifts>available[y])return;
+    }
+    const p=count?part(i,j):{months:[],cut:0,fkNet:0,info:[]};
+    if(!p)return;
+    let loss=0,ob=0;
+    for(const [k,amount] of monthly){
+     const cut=p.months.find(m=>m.pay===k)?.cut||0;
+     if(cut+amount>ctx.base(k)+.01)return;
+     loss+=H.ore(-net(k,-H.ore(cut+amount)));ob+=amount;
+    }
+    const delta=H.ore(p.fkNet-loss);
+    const better=(x,y)=>!y||x.delta>y.delta||x.delta===y.delta&&(x.fk<y.fk||x.fk===y.fk&&x.sem<y.sem);
+    const x={a:days[l].k,b:days[r].k,len,sem:used,fk:count,first:count?days[i].k:null,last:count?days[j].k:null,
+     loss:H.ore(loss),cut:p.cut,ob:H.ore(ob),fkNet:p.fkNet,delta,info:p.info};
+    if(better(x,money))money=x;
+    if(!save||used<save.sem||used===save.sem&&better(x,save))save=x;
+   }
+   consider(0,-1);
+   for(let i=l;i<=r&&fk;i++){
+    if(days[i].tail)continue;
+    for(let j=i;j<=r&&j-i<fk;j++){
+     if(days[j].night)continue;
+     consider(i,j);
+    }
+   }
+  }
+  return money?{money,save}:null;
+ };
+ let longest=null,match=null;
+ for(let len=n;len>0;len--){
+  if(longest&&len>target)continue;
+  const x=atLength(len);
+  if(!x)continue;
+  longest??=x.money;
+  if(len<=target){match=x;break}
+ }
+ if(!longest||!match)return {error:"Inget förslag ryms. Prova fler dagar eller en annan period."};
+ const view=v=>({...v,days:days.filter(d=>d.k>=v.a&&d.k<=v.b).map(d=>({k:d.k,shift:d.shift,tail:d.tail,
+   type:v.first&&d.k>=v.first&&d.k<=v.last?"fk":d.shift?"sem":"free"}))});
+ return {money:view(match.money),save:view(match.save),long:view(longest),available};
+}
+// Purchasing capacity at the end of a day is the lowest future balance after
+// reserving the buffer and savings. Later bills can therefore postpone a purchase.
+function afford(state,today,{price,balance,buffer,reserve,monthly=0}){
+ if(!validKey(today)||![price,buffer,reserve,monthly].every(v=>Number.isFinite(v)&&v>=0&&v<=1e9)||price<.01)
+  return {error:"Ange ett positivt pris och giltiga belopp för buffert och sparande."};
+ if(!Number.isFinite(balance)||Math.abs(balance)>1e9)return {error:"Fyll i dagens saldo, inklusive det belopp du vill skydda."};
+ const T=require("./tidslinje.js"),timeline=T.reconcile(state.timeline||{},balance,today);
+ const ledger=T.plan({...state,timeline},today,396);
+ const cents=x=>Math.round(x*100),floor=cents(buffer)+cents(reserve),cost=cents(price);
+ const series=[];
+ let cash=cents(ledger.opening),idx=0;
+ for(let i=0;i<396;i++){
+  const k=plus(today,i),events=[];
+  while(ledger.events[idx]?.date===k){
+   const e=ledger.events[idx++];cash+=cents(e.amount);
+   if(e.kind==="pay"&&e.amount>0)cash-=cents(monthly);
+   events.push(e);
+  }
+  series.push({k,cash,events});
+ }
+ let low=Infinity,when=null,first=null;
+ for(let i=series.length-1;i>=0;i--){
+  const v=series[i];
+  if(v.cash<=low){low=v.cash;when=v.k}
+  v.room=low-floor;v.lowDay=when;
+  if(i<365&&v.room>=cost)first=v;
+ }
+ const peaks=[];
+ for(const d of series.slice(0,365)){
+  if(!peaks.length||d.room>peaks.at(-1).room)peaks.push(d);
+ }
+ const limit=first||series[364],lowest=series.find(d=>d.k===limit.lowDay);
+ return {day:first?.k||null,after:first?(first.cash-cost)/100:null,room:series[0].room/100,
+  safe:Math.max(0,series[0].room/100),todayLow:series[0].lowDay,checked:ledger.end,end:series[364].k,
+  lowDay:limit.lowDay,lowAfter:(lowest.cash-cost)/100,short:Math.max(0,cost-limit.room)/100,
+  trigger:first?.events.filter(e=>e.amount>0).map(e=>e.name).join(", ")||null,
+  steps:peaks.filter(d=>d.k<=limit.k).map(d=>({k:d.k,room:d.room/100})),
+  undated:ledger.events.filter(e=>e.missing).length,excluded:ledger.unplaced.length,
+  prior:series.some(v=>v.k<limit.k&&v.cash<floor)};
+}
+Object.assign(exports,{puzzle,afford});
+Object.assign(exports,{parental,freeBlocks,dayRate,withoutOvertime,goalPasses});
 Object.assign(exports,{holiday,extras,compare,sample,valid,payKey});
 },
 "src/flikar/planera.jsx":function(module,exports,require){
@@ -4090,7 +4409,7 @@ const R=require("react"),h=R.createElement;
 const {Sheet}=require("../ui/byggstenar.jsx"),H=require("../motor/hjalpare.js"),S=require("../motor/schema.js");
 const P=require("../motor/planera.js"),{plus,localDay}=require("../motor/tidslinje.js");
 const fmt=H.fmt,month=H.monthLabelFromKey;
-const delta=n=>(Math.round(n)>0?"+":"")+fmt(n);
+const delta=n=>Math.round(n)===0?fmt(0):(Math.round(n)>0?"+":"")+fmt(n);
 const short=k=>Number(k.slice(8))+" "+H.MONTHS[Number(k.slice(5,7))-1].slice(0,3).toLowerCase();
 const weekday=k=>["Sön","Mån","Tis","Ons","Tor","Fre","Lör"][new Date(k+"T00:00Z").getUTCDay()];
 const when=k=>weekday(k)+" "+short(k);
@@ -4191,28 +4510,395 @@ function Compare({state,start}){
    note((demo?"* Exempel. ":"")+"Vid samma utgifter förändras sparutrymmet med "+delta(result.delta)+" under de tolv löneutbetalningarna.")),
   note("Jämför två grundscheman från "+month(start)+" i tolv arbetsmånader med fast lön och OB. Samma skatteinställningar och avtal används. Extra inkomster, övertid, frånvaro, personliga passbyten och engångsbelopp räknas bort."));
 }
-function Panel({state,year,month:chosen}){
- const [mode,setMode]=R.useState("vac"),[duration,setDuration]=R.useState(12);
- const tomorrow=plus(localDay(),1),first=tomorrow.slice(0,7),selected=H.monthKeyOf(year,chosen);
+const kr=n=>H.fmtOre(n===0?0:n);
+const pair=(...kids)=>h("div",{className:"pl-pair p56-pair"},...kids);
+const button=(txt,fn,cls="pl-save",props={})=>h("button",{type:"button",className:cls,onClick:fn,...props},txt);
+const error56=txt=>h("p",{className:"p56-warn",role:"alert"},txt);
+const count56=(n,one,many)=>n+" "+(n===1?one:many);
+const field56=(label,v,fn,extra={})=>h("label",{className:"pl-field"},label,h("input",{value:v,"aria-label":label,inputMode:"decimal",autoComplete:"off",maxLength:14,onChange:e=>fn(e.target.value),...extra}));
+const number56=v=>/^\d{1,9}([,.]\d{1,2})?$/.test(String(v).trim())?Number(String(v).trim().replace(",",".")):NaN;
+const detail56=(title,summary,...children)=>h("details",{className:"pl-card"},h("summary",null,h("span",null,title,summary&&h("small",null,summary))),h("div",{className:"pl-detail"},...children));
+const source56=(url,title)=>h("a",{href:url,rel:"noopener noreferrer",target:"_blank"},title);
+const fkBase="https://www.forsakringskassan.se/privatperson/";
+const ratesKey56="minekonomi-wrapped-beta:parental-estimate-v1";
+function savedRates56(initial){
+ try{
+  const x=JSON.parse(localStorage.getItem(ratesKey56));
+  if(x&&["amount","salary","sgi"].includes(x.kind)&&["amount","sgi","tax","manual"].every(k=>typeof x[k]==="string"&&x[k].length<=14))return x;
+ }catch{}
+ return initial;
+}
+const range56=(a,b)=>short(a)+(a.slice(0,4)!==b.slice(0,4)?" "+a.slice(0,4):"")+" – "+short(b)+" "+b.slice(0,4);
+function Parents({state,initialDay,anchor,exampleRate}){
+ const sal=k=>require("../motor/lonebas.js").fastLonForMonth(state.settings,+k.slice(0,4),+k.slice(5,7)-1);
+ const init={kind:exampleRate?"amount":"salary",amount:exampleRate?String(exampleRate):"",sgi:"",tax:"30",manual:""};
+ const [inputs,setInputs]=R.useState(()=>savedRates56(init)),[msg,notify]=R.useState("");
+ const [period,choose]=R.useState({a:initialDay,b:initialDay,skip:[]});
+ const {a,b,skip}=period,{kind,amount,sgi,tax,manual}=inputs;
+ const edit=(k,v)=>{notify("");setInputs({...inputs,[k]:v})};
+ const options={kind,amount:number56(amount),sgi:number56(sgi),tax:number56(tax),manual:manual.trim()===""?null:number56(manual)};
+ const r=P.parental(state,{...options,...period});
+ const blocks=R.useMemo(()=>P.freeBlocks(state,anchor,plus(anchor,540)),[state,anchor]);
+ const block=blocks.find(v=>v.b===b&&(v.a===a||v.prior?.k===a));
+ const select=(a,b=a,skip=[])=>choose({a,b,skip});
+ const [custom,setCustom]=R.useState(false);
+ const preset=custom?"edit":block?block.a:a===initialDay&&b===a?"day":"edit";
+ const change=v=>{
+  setCustom(v==="edit");
+  if(v==="edit")return;
+  if(v==="day"){select(initialDay);return}
+  const x=blocks.find(e=>e.a===v);
+  if(x)select(x.a,x.b);
+ };
+ const dateLabel=k=>when(k)+" "+k.slice(0,4);
+ const valid=!r.error&&!r.issues?.length,prev=block?.prior;
+ const salary=sal(/^20\d\d-\d\d-\d\d$/.test(a)?a:initialDay);
+ const estimate=P.dayRate(salary*12,+a.slice(0,4));
+ const adjustDay=k=>select(a,b,skip.includes(k)?skip.filter(x=>x!==k):[...skip,k]);
+ const setKind=k=>{
+  setInputs({...inputs,kind:k,amount:amount||String(estimate||""),sgi:sgi||String(Math.round(salary*12))});notify("");
+ };
+ const save=()=>{
+  try{localStorage.setItem(ratesKey56,JSON.stringify(inputs));notify("Beloppen är sparade i den här webbläsaren.")}
+  catch{notify("Beloppen kunde inte sparas.")}
+ };
+ const clear=()=>{try{localStorage.removeItem(ratesKey56);setInputs(init);notify("Standardvärdena är återställda.")}catch{notify("Det gick inte att återställa.")}};
+ const settings=detail56("Belopp och avdrag",(kind==="salary"?"Fast lön":kind==="sgi"?"Egen SGI":Number.isFinite(options.amount)?fmt(options.amount)+"/dag":"Eget dagbelopp")+" · "+tax+" % skatt hos FK",
+  pick("Beräkna föräldrapenning med",kind,[["amount","Eget dagbelopp"],["salary","Enbart fast lön"],["sgi","SGI från Försäkringskassan"]],setKind),
+  kind==="amount"&&field56("Hel dag före skatt (kr)",amount,x=>edit("amount",x),{inputMode:"numeric"}),
+  kind==="sgi"&&field56("SGI per år (kr)",sgi,x=>edit("sgi",x),{inputMode:"numeric"}),
+  estimate&&note("Med enbart "+fmt(salary)+" i månadslön blir det cirka "+fmt(estimate)+" per hel dag. Återkommande OB och övertid kan höja din SGI."),
+  field56("Skatteavdrag hos FK (%)",tax,x=>edit("tax",x)),
+  note("30 % är ett exempel när lönen är huvudinkomst. Läs av belopp före skatt på Försäkringskassans utbetalningsbesked."),
+  field56("Eget löneavdrag per pass (kr)",manual,x=>edit("manual",x),{placeholder:"Auto · "+kr(H.ore(salary/21))}),
+  note("Ange avdraget från lönespecen som ett positivt belopp före skatt, utan OB. Ett eget belopp ersätter avtalsberäkningen per arbetspass. Lämna tomt för automatisk beräkning."),
+  button("Spara belopp på enheten",save,"p56-primary",{disabled:!valid}),
+  button("Återställ beloppen",clear,"pl-text"),msg&&h("p",{role:"status"},msg));
+ const compare=[];
+ if(prev){
+  const before=prev.k,weekdayName=weekday(before).toLowerCase();
+  const variants=[
+   ["Bara friveckan",block.a,[]],
+   ["Även "+weekdayName+" "+short(before)+" · "+S.SHIFTS[prev.shift].short,before,[block.b]],
+   ["Hela perioden",before,[]]
+  ];
+  for(const [label,start,exclude] of variants){
+   const x=P.parental(state,{...options,a:start,b:block.b,skip:exclude});
+   const chosen=a===start&&exclude.join()===skip.join();
+   compare.push(h("button",{type:"button",key:label,"aria-pressed":chosen,onClick:()=>select(start,block.b,exclude)},
+    h("span",null,label,h("small",null,(x.claims??"–")+" FK-dagar · "+(x.missed?.length??"–")+" pass")),
+    h("strong",null,x.delta==null?"Granska":delta(x.delta))));
+  }
+ }
+ const missed=r.missed?.length||0;
+ return h("section",{className:"p56-stack","aria-label":"Föräldraledighet"},
+  pick("Välj ledighet",preset,[["day",dateLabel(initialDay)],...blocks.map(v=>[v.a,"Frivecka · "+range56(v.a,v.b)]),["edit","Egna datum"]],change),
+  (custom||preset==="edit")&&pair(
+   field56("Första dagen",a,x=>select(x,b===a||x>b?x:b),{type:"date",min:"2000-01-01",max:"2099-12-31",inputMode:undefined}),
+   field56("Sista dagen",b,x=>select(a,x),{type:"date",min:a,max:"2099-12-31",inputMode:undefined})),
+  r.error?error56(r.error):r.issues.length?r.issues.map(t=>h("div",{key:t},error56(t))):
+   h("div",{className:"pl-hero p56-hero","aria-live":"polite"},
+    h("small",null,"Skillnad efter preliminär skatt"),h("b",null,delta(r.delta)),
+    h("span",null,(a===b?dateLabel(a):range56(a,b))+" · "+count56(r.claims,"FK-dag","FK-dagar")),
+    h("div",{className:"p56-inout"},
+     h("div",null,h("span",null,"Från jobbet"),h("strong",null,delta(-r.loss))),
+     h("div",null,h("span",null,"Från FK"),h("strong",null,delta(r.fkNet))))),
+  prev&&h("div",{className:"p56-compare"},h("strong",null,"Jämför med passet före friveckan"),compare,
+    note("I mittenalternativet är du ledig även "+short(prev.k)+" och sparar FK-dagen den "+short(block.b)+". För hela perioden går det åt en dag till.")),
+  r.long&&note("Minst fem normalt arbetsfria dagar i följd. Då krävs ingen anslutande arbetsdag. Du behöver ha dagar kvar, ta hand om barnet och vara utan arbete och semester under uttaget."),
+  settings,
+  valid&&h("div",{className:"pl-box p56-breakdown"},
+   h("strong",null,"Från jobbet"),
+   missed===1&&note(when(r.missed[0].k)+" · "+S.SHIFTS[r.missed[0].shift].label+" "+S.SHIFTS[r.missed[0].shift].start+"–"+S.SHIFTS[r.missed[0].shift].end),
+   line("Löneavdrag · "+missed+" pass",kr(-r.cut)),line("Uteblivet OB",kr(-r.ob)),
+   line("Minskad preliminär skatt",delta(r.cut+r.ob-r.loss)),
+   h("div",{className:"p56-total"},line("Skillnad i nettolön",delta(-r.loss))),
+   r.months.length>0&&note(r.months.map(m=>month(m.pay)+" · "+delta(-m.loss)).join(" / ")),
+   h("strong",null,"Från Försäkringskassan"),
+   r.rates.length?r.rates.map(([rate,n])=>h("div",{key:rate},line(count56(n,"dag","dagar")+" × "+fmt(rate),fmt(n*rate)))):line("Inga dagar valda","0 kr"),
+   line("Preliminär skatt · "+tax+" %",fmt(-r.fkTax||0)),h("div",{className:"p56-total"},line("Beräknad utbetalning",delta(r.fkNet))),
+   note(kind==="amount"?"Dagbeloppet är ditt räkneexempel tills du stämt av det med Försäkringskassan.":"Uppskattning på sjukpenningnivå. Försäkringskassan beslutar om ersättningen.")),
+  r.days&&detail56("Välj dagar med ersättning",count56(r.days.length,"kalenderdag","kalenderdagar")+" · "+missed+" arbetspass · "+count56(r.claims,"FK-dag","FK-dagar"),
+   note("Alla arbetspass i datumintervallet räknas som lediga. Markera de hela dagar du vill söka föräldrapenning för. Löneavdraget är oberoende av rutorna."),
+   h("div",{className:"p56-checks"},r.days.map(d=>h("label",{key:d.k},
+    h("input",{type:"checkbox",checked:d.take,onChange:()=>adjustDay(d.k),"aria-label":"Uttag "+d.k}),
+    h("span",null,when(d.k)),h("small",null,d.blocked||S.SHIFTS[d.shift]?.label||(d.tail?"Natt till 07":"Arbetsfri"))))),
+   button(skip.length?"Markera alla dagar":"Avmarkera alla dagar",()=>select(a,b,skip.length?[]:r.days.map(d=>d.k)))),
+  r.short&&note("Kort friperiod. En arbetsdag med motsvarande uttag finns i direkt anslutning."),
+  r.info?.map(x=>h("p",{key:x},x)),
+  valid&&missed>0&&detail56("Jämför med betald semester",delta(-r.vacation)+" netto för samma pass",
+   line("Betald semester",delta(-r.vacation)),line("Föräldraledighet inkl. FK",delta(r.delta)),
+   note("Alternativen jämförs med att jobba. Semesteralternativet förutsätter tillräckligt med betalda dagar och oförändrad fast lön. Bara OB-bortfallet påverkar beräkningen. Inga FK-dagar kombineras med semester.")),
+  detail56("Villkor och beräkning","Hela dagar · preliminära belopp",
+   note("Uttag kräver att du tar hand om barnet, avstår från arbete och har dagar kvar. Du kan inte ta ut föräldrapenning under semester, även om den är obetald. Kontrollera hela semesterperioden."),
+   note("Vid 1–4 normalt arbetsfria dagar krävs uttag direkt före eller efter i minst samma omfattning och på minst samma ersättningsnivå. Vid minst fem dagar gäller inte anslutningskravet. Modellen räknar med en och samma nivå per period."),
+   note("Sjukpenningnivån uppskattas med SGI × 0,97 × 0,8 / 365, inom årets gränser. Förutsätter att inkomstvillkoren är uppfyllda. Andra nivåer kan anges som eget dagbelopp."),
+   note("Avtalsexempel för heltidsarbete enligt IKEM § 9. Högst fem arbetsdagar ger månadslön / 21 per pass, längre sammanhängande frånvaro ger kalenderavdrag. Lokala villkor och eventuellt föräldraledighetstillägg ingår inte."),
+   note("Löneavdrag och OB läggs på samma lönemånad enligt appens inställning för rörlig lön. FK beräknas för alla markerade dagar tillsammans. Utbetalningarna kan ske olika månader. Ingen slutskatt eller framtida semestereffekt beräknas."),
+   source56(fkBase+"familj-och-barn/foraldrapenning","Försäkringskassan · Villkor för föräldrapenning"),
+   source56(fkBase+"familj-och-barn/rakna-pa-foraldrapenning","Försäkringskassan · Räkna på föräldrapenning"),
+   source56("https://www.unionen.se/rad-och-stod/kolla-din-lonespecifikation","Unionen · Så fungerar löneavdrag"),
+   source56("https://www.akavia.se/siteassets/03-rad-och-stod/kollektivavtal-privat-sektor/ikem/ikem-avtal-2025-2027.pdf#page=40","Avtalsexempel · IKEM och Sveriges Ingenjörer 2025–2027")));
+}
+function GoalPasses({state,from,until}){
+ const [target,set]=R.useState("12000"),[saved,change]=R.useState("0"),[max,cap]=R.useState(2);
+ const [filter,show]=R.useState("all"),[gap,rest]=R.useState(11);
+ const r=R.useMemo(()=>P.goalPasses(state,from,until,number56(target),number56(saved),max,filter,gap),[state,from,until,target,saved,max,filter,gap]);
+ const goals=Array.isArray(state.savingGoals)?state.savingGoals.filter(g=>g&&typeof g.name==="string"&&g.amount>0):[];
+ return h("section",{className:"p56-stack","aria-label":"Sparmål i extrapass"},
+  h("h3",null,"Hur många extrapass?"),
+  goals.length>0&&h("div",{className:"p56-quick"},goals.map(g=>button(g.name,()=>set(String(g.amount)),"pl-save",{key:g.id}))),
+  pair(field56("Mål (kr)",target,set),field56("Redan sparat (kr)",saved,change)),
+  r.error?error56(r.error):h(R.Fragment,null,
+   hero(r.need?"Förslag för "+fmt(r.need)+" till":"Målet är redan nått",r.rows.length+" extrapass",
+    r.left?fmt(r.left)+" saknas med de här filtren.":r.need?fmt(r.total)+" efter skatt · sista lönen i "+month(r.months.at(-1).pay):"Du behöver inga fler pass."),
+   h("div",{className:"p56-meter"},h("progress",{value:Math.min(number56(target),number56(saved)+r.total),max:number56(target),"aria-label":"Beräknat sparande efter extrapass"}),line("Sparat med förslaget",fmt(number56(saved)+r.total))),
+   r.rows.length>0&&box(h("strong",null,"Föreslagna pass"),
+    r.rows.map(v=>h("div",{key:v.day},line(when(v.day)+" "+v.day.slice(0,4),S.SHIFTS[v.key].label+" · "+H.fmtH(v.hours)))),
+    h("strong",null,"Extra per lön efter skatt"),
+    r.months.map(m=>h("div",{key:m.pay},line(month(m.pay),kr(m.net)))))),
+  detail56("Pass och återhämtning","Högst "+max+" pass per månad · "+gap+" timmar mellan pass",
+   pick("Högst pass per månad",max,[1,2,3,4,5,6].map(i=>[i,i+" pass"]),x=>cap(+x)),
+   pick("Tillåtna pass",filter,[["all","Alla pass"],["day","Dag och kväll"],["night","Natt"]],show),
+   pick("Tid till nästa pass",gap,[11,12,16,24,36].map(i=>[i,i+" timmar"]),x=>rest(+x))),
+  note("Ett förslag utifrån lediga dagar. Pass med högt tillskott prioriteras. Skatten beräknas på hela tillägget för varje lön. Kontrollera tillgänglighet, vila och övertidsgränser med arbetsgivaren."));
+}
+function NoOvertime({state,start,duration}){
+ const r=R.useMemo(()=>P.withoutOvertime(state,start,duration),[state,start,duration]);
+ if(!r.rows?.length)return box(h("strong",null,"Inga öppna löner"),note("Välj en period utan låsta lönespecifikationer."));
+ const bar=(label,n,m,bg)=>h("div",{className:"p56-meter"},line(label,fmt(n)),h("div",{className:"p56-track"},h("i",{style:{width:Math.min(100,Math.max(0,100*n/Math.max(1,m)))+"%",background:bg}})));
+ return h("section",{className:"p56-stack","aria-label":"Utan övertid"},
+  hero("Kvar per månad utan övertid",delta(r.left),"I snitt "+fmt(r.extra)+" mindre efter skatt · "+count56(r.rows.length,"öppen lön","öppna löner")),
+  box(h("strong",null,"Nettolön i snitt"),bar("Med registrerad övertid",r.income,r.income,"var(--me-gold)"),
+   bar("Utan övertid",r.net,r.income,"var(--me-green)"),
+   line("Andel från övertid",r.share==null?"–":r.share.toLocaleString("sv-SE",{maximumFractionDigits:1})+" %"),
+   line("Fast lön före skatt",fmt(r.base)),line("OB före skatt",fmt(r.ob)),
+   h("div",{className:"p56-total"},line("Budgeterade utgifter",fmt(r.income-r.saved))),
+   line("Kvar med övertid",delta(r.saved)),line("Kvar utan övertid",delta(r.left))),
+  r.negative>0&&note(count56(r.negative,"månad går","månader går")+" minus utan övertid."),
+  !r.rows.some(row=>row.ot>0)&&note("Ingen övertid har registrerats för de här lönerna. Därför är beloppen lika."),
+  detail56("Månad för månad","Kvar efter budgeterade utgifter",
+   h("div",{className:"pl-metric"},h("span",null,"Lön"),h("span",null,"Med"),h("span",null,"Utan")),
+   r.rows.map(x=>h("div",{key:x.k,className:"pl-metric"},h("span",null,x.k),h("span",null,fmt(x.saved)),h("strong",null,fmt(x.left))))),
+  r.locked.length>0&&note("Låsta löner har utelämnats · "+r.locked.join(", ")),
+  note("Beräkningen tar bort registrerad övertid från varje öppen lön och räknar om preliminärskatten. OB, utgifter, engångsbelopp och övriga inkomster ligger kvar."));
+}
+const W=require("../motor/bevaka.js"),T57=require("../motor/tidslinje.js");
+const day57=k=>short(k)+" "+k.slice(0,4);
+const date57=(name,v,fn)=>field56(name,v,fn,{type:"date",min:"2000-01-01",max:"2099-12-31",inputMode:undefined});
+const stack57=(...children)=>h("div",{className:"p56-stack"},...children);
+const whole57=(name,v,fn)=>field56(name,v,fn,{inputMode:"numeric",maxLength:3});
+const heads57={sem:"Semester",fk:"Föräldrapenning",free:"Passfri"};
+function calendar57(v){
+ const offset=(new Date(v.a+"T12:00Z").getUTCDay()+6)%7;
+ return box(
+  h("strong",null,range56(v.a,v.b)),
+  h("div",{className:"p57-legend"},Object.entries(heads57).map(([k,label])=>h("span",{key:k},h("i",{"data-type":k}),label))),
+  h("div",{className:"p57-grid",role:"group","aria-label":"Lediga dagar"},
+   ["Må","Ti","On","To","Fr","Lö","Sö"].map(label=>h("span",{key:label},label)),
+   v.days.map(({k,shift,type,tail},i)=>{
+    const label=day57(k)+" · "+heads57[type]+(shift?" · "+S.SHIFTS[shift].label:tail?" · Nattpass slutar":"");
+    return h("div",{key:k,"data-type":type,style:i===0?{gridColumn:offset+1}:null,title:label,"aria-label":label,role:"img"},
+     h("b",null,+k.slice(-2)),h("small",null,type==="fk"?"FK":type==="sem"?"Sem":"Fri"),
+     (!i||k.endsWith("-01"))&&h("em",null,H.MONTHS[+k.slice(5,7)-1].slice(0,3)));
+   })),
+  v.fk>0&&line("Föreslaget FK-uttag",v.first===v.last?day57(v.first):range56(v.first,v.last)),
+  v.fk>0&&line("Varav schemalagda pass",String(v.days.filter(d=>d.shift&&d.type==="fk").length)),
+  v.days.some(d=>d.shift)&&detail56("Pass att söka ledigt för","Se datum och arbetstider",
+   v.days.filter(d=>d.shift).map(d=>h("div",{key:d.k},line(when(d.k)+" · "+S.SHIFTS[d.shift].start, d.type==="sem"?"Semester":"Föräldraledig")))));
+}
+function Puzzle57({state,today,trial}){
+ const y=+today.slice(0,4)+(+today.slice(5,7)>5?1:0);
+ const [p,update]=R.useState(()=>({a:y+"-06-01",b:y+"-08-31",sem:"10",fk:"9",target:"28",
+   ...savedRates56({kind:trial?"amount":"salary",amount:trial?String(trial.rate):"",sgi:"",manual:"",tax:"30"})}));
+ const [choice,choose]=R.useState("money");
+ const set=k=>v=>update(x=>({...x,[k]:v}));
+ const target=number56(p.target);
+ const r=R.useMemo(()=>P.puzzle(state,{...p,sem:number56(p.sem),fk:number56(p.fk),target,
+  amount:number56(p.amount),tax:number56(p.tax),sgi:number56(p.sgi),manual:p.manual.trim()?number56(p.manual):null}),[p,state]);
+ const v=r[choice],period=p.a&&p.b?range56(p.a,p.b):"Välj datum";
+ const rate=p.kind==="amount"?(Number.isFinite(number56(p.amount))?fmt(number56(p.amount))+"/dag":"Ange dagbelopp"):p.kind==="sgi"?"egen SGI":"beräkning från fast lön";
+ const names=[["money","Mest pengar kvar"],["save","Spara semesterdagar"],["long","Längsta ledigheten"]];
+ return stack57(h("h3",null,"Semesterpusslet"),
+  h("div",{className:"p57-limits"},
+   whole57("Lediga dygn",p.target,set("target")),whole57("Max semester",p.sem,set("sem")),whole57("Max FK-dagar",p.fk,set("fk"))),
+  detail56("Period och ersättning",period+(p.fk!=="0"?" · "+rate:""),
+   h("div",{className:"p56-quick"},
+    button("Frivecka · 9 dygn",()=>update(x=>({...x,target:"9",sem:"0",fk:"9"}))),
+    button("Fyra veckor · 28 dygn",()=>update(x=>({...x,target:"28",sem:"10",fk:"9"})))),
+   pair(date57("Från",p.a,set("a")),date57("Till och med",p.b,set("b"))),
+   note("Snabbvalen ändrar antal dygn, semesterpass och FK-dagar. Sök inom högst 123 dygn. Ett semesterpass använder en semesterdag. Ange hur många hela FK-dagar du har att ta av."),
+   pick("Föräldrapenning före skatt",p.kind,[["amount","Eget dagbelopp"],["salary","Beräkna från fast lön"],["sgi","Beräkna från SGI"]],set("kind")),
+   p.kind==="amount"?field56("Kronor per hel dag",p.amount,set("amount")):p.kind==="sgi"?field56("SGI per år (kr)",p.sgi,set("sgi")):null,
+   field56("Skatt på föräldrapenning (%)",p.tax,set("tax")),
+   field56("Löneavdrag före OB per pass (kr)",p.manual,set("manual"),{placeholder:"Enligt avtalsantagande"}),
+   note("Värdena gäller i pusslet. Ett tomt avdrag använder samma beräkning som Föräldraledig.")),
+  r.error?error56(r.error):stack57(
+   r.money.len!==target&&error56("Önskad längd ryms inte. De två första alternativen visar "+r.money.len+" dygn. Prova fler dagar eller en annan period."),
+   h("div",{className:"p56-compare p57-options",role:"group","aria-label":"Jämför upplägg"},
+    names.map(([key,title])=>{
+     const x=r[key];
+     return button(h(R.Fragment,null,h("span",null,title,h("small",null,x.len+" dygn · "+x.sem+" sem · "+x.fk+" FK")),
+      h("strong",null,delta(x.delta))),()=>choose(key),"",{key,"aria-pressed":key===choice});
+    })),
+   hero("Netto jämfört med att jobba",delta(v.delta),range56(v.a,v.b)+" · "+count56(v.len,"ledigt dygn","lediga dygn")),
+   h("div",{className:"p57-sums"},line("Mindre från jobbet efter skatt",delta(-v.loss)),line("Föräldrapenning efter skatt",delta(v.fkNet))),
+   calendar57(v),
+   detail56("Så räknar vi","Löneavdrag, OB och antaganden",
+    line("Löneavdrag före skatt",kr(v.cut)),line("Förlorat OB före skatt",kr(v.ob)),
+    line("Semesterpass",String(v.sem)),line("Hela dagar med FK",String(v.fk)),
+    note("De två första valen jämför lika många dygn. Det sista söker längsta möjliga ledighet. Samma period kan vinna flera jämförelser."),
+    note("Vi söker med högst en sammanhängande period med föräldrapenning och separata betalda semesterpass. Ingen extra semesterersättning ingår. Nattpass räknas vid startdatumet. Dagar med annan frånvaro, övertid eller låsta löner hoppas över."),
+    v.info.map(msg=>h("p",{key:msg},msg)),
+    source56(fkBase+"familj-och-barn/foraldrapenning","Om föräldrapenning hos Försäkringskassan")),
+   note("Prognos med appens löneantaganden. "+(v.fk?"FK bygger på "+rate+" före skatt. Kontrollera uttaget med Försäkringskassan. ":"")+"Stäm av ledigheten med jobbet. Inga dagar bokas.")));
+}
+const unit57=(n,key)=>W.unit(key)==="kr"?kr(n):n.toLocaleString("sv-SE",{maximumFractionDigits:2})+" h";
+const months57=(key,lo,hi)=>list(hi-lo+1).map(i=>H.shiftMonthKey(key,lo+i)).map(k=>[k,month(k)]);
+const raw57=n=>n==null?"":String(n).replace(".",",");
+function WatchItem57({w,state,setState,trial,selected}){
+ const field=w.field,unit=W.unit(field),show=n=>unit57(n,field);
+ const left=W.remaining(w),paid=left===0;
+ const known=Object.keys(state.lonAvstamningar||{}).filter(k=>k>w.month&&state.lonAvstamningar[k]?.[field]!=null).sort();
+ const [pay,select]=R.useState(known[0]||H.shiftMonthKey(w.month,1));
+ const [override,write]=R.useState(null),[manual,enter]=R.useState("");
+ const [remove,ask]=R.useState(false);
+ const saved=state.lonAvstamningar?.[pay]?.[field];
+ const amount=override??raw57(saved);
+ const val=number56(amount),row=W.rowAt(state,pay,field,Number.isFinite(val)?{[field]:val}:{});
+ const suggestion=W.match(state,w,pay,row);
+ const used=W.alreadyConfirmed(state,field,pay),sample=H.ore(row.expected+left+used);
+ const credit=number56(manual);
+ const action=(act,n)=>{
+  setState(s=>W.change(s,w.id,act,pay,n));enter("");write(null);
+ };
+ const choices=months57(w.month,1,Math.min(120,Math.max(18,12*(+selected.slice(0,4)- +w.month.slice(0,4))+13)));
+ for(const k of known)if(!choices.some(([key])=>key===k))choices.push([k,month(k)]);
+ return box(
+  h("div",{className:"p57-status"},h("strong",null,W.fields[field]),h("span",{"data-done":paid},paid?"Kvitterad":show(left)+" kvar")),
+  line(month(w.month),show(w.actual)+" av "+show(w.expected)),
+  w.receipts.map((r,i)=>h("div",{key:i},line("Bekräftat i "+month(r.month),show(r.value)))),
+  !paid&&detail56("Stäm av mot senare lön","Jämför eller bekräfta en rättelse",
+   pick("Senare lönemånad",pay,choices,v=>{select(v);enter("");write(null)}),
+   line("Prognos för "+month(pay),show(row.expected)),
+   field56("På senare besked ("+unit+")",amount,v=>{write(v);enter("")},{placeholder:"Hela raden från beskedet"}),
+   saved!=null&&override==null&&note("Hämtat från sparad avstämning."),
+   used>0&&line("Redan kvitterat på raden",show(used)),
+   trial&&amount===""&&button("Prova med "+show(sample)+" på beskedet",()=>write(raw57(sample)),"pl-save"),
+   amount!==""&&!Number.isFinite(val)&&error56("Ange timmar eller kronor med högst två decimaler."),
+   suggestion>0&&note("Möjlig rättelse på "+show(suggestion)+". Kontrollera att beloppet eller tiden hör till just den här avvikelsen."),
+   suggestion>0&&button("Bekräfta rättelse på "+show(suggestion),()=>action("confirm",suggestion),"p56-primary"),
+   Number.isFinite(val)&&suggestion===0&&note("Ingen ny rättelse syns på raden. Bevakningen ligger kvar."),
+   detail56("Rättelse på separat rad","Bekräfta hela eller delar av det som saknas",
+    field56("Mottagen rättelse ("+unit+")",manual,enter,{placeholder:"Högst "+show(left)}),
+    manual!==""&&(!(credit>0)||credit>left)&&error56("Ange mer än noll och högst "+show(left)+"."),
+    button("Kvittera rättelse i "+month(pay),()=>action("confirm",credit),"p56-primary",{disabled:!(credit>0&&credit<=left)}))),
+  w.receipts.length>0&&button("Ångra senaste kvitteringen",()=>action("undo"),"pl-text"),
+  remove?stack57(note("Ta bort bevakningen med tillhörande historik?"),pair(button("Avbryt",()=>ask(false)),button("Ta bort",()=>action("remove"),"p56-primary"))):
+   button("Ta bort bevakning",()=>ask(true),"pl-text"));
+}
+function Watch57({state,setState,selected,trial}){
+ const [pay,select]=R.useState(selected),[field,choose]=R.useState("h72"),[override,write]=R.useState(null);
+ const all=W.list(state),open=all.filter(w=>W.remaining(w)>0),closed=all.filter(w=>W.remaining(w)===0);
+ const example=trial&&pay===selected&&field==="h72"&&state.overtimeEntries.length===2;
+ const amount=override??(example?"14":raw57(state.lonAvstamningar?.[pay]?.[field])),n=number56(amount);
+ const row=W.rowAt(state,pay,field,Number.isFinite(n)?{[field]:n}:{}),w=W.create(pay,row);
+ const tracked=all.find(x=>x.month===pay&&x.field===field);
+ const item=x=>h(WatchItem57,{key:x.id,state,setState,w:x,trial,selected});
+ const form=stack57(
+  pair(pick("Lönemånad",pay,months57(selected,-24,12),v=>{select(v);write(null)}),
+   pick("Rad på beskedet",field,Object.entries(W.fields),v=>{choose(v);write(null)})),
+  line("Appens prognos",unit57(row.expected,field)),
+  field56("På lönespecifikationen ("+W.unit(field)+")",amount,write,{placeholder:"Ange det som betalats ut"}),
+  example&&override==null&&note("Räkneexempel med 14 av 16 timmar. Det gäller inte din riktiga decemberlön."),
+  tracked?note("Den här raden är redan "+(W.remaining(tracked)?"under bevakning.":"kvitterad.")):
+   w?button("Bevaka "+unit57(W.missing(w),field),()=>setState(s=>W.add(s,w)),"p56-primary"):
+    amount!==""?Number.isFinite(n)?note("Inget underskott att bevaka på raden."):error56("Fyll i ett positivt tal eller noll."):null);
+ return stack57(h("h3",null,"Pengar att bevaka"),
+   note("Följ upp timmar eller kronor som saknas på lönen. Bevakningar påverkar varken budgeten eller köpplanen."),
+   open.length>0&&h("strong",{"aria-live":"polite"},count56(open.length,"öppen bevakning","öppna bevakningar")),
+   open.map(item),
+   closed.length>0&&detail56("Kvitterade ("+closed.length+")","Visa historik eller ångra",closed.map(item)),
+   all.length?detail56("Ny bevakning",null,form):box(h("strong",null,"Ny bevakning"),form),
+   note((trial?"Testbevakningar sparas bara i den här webbläsaren. ":"")+"Följ helst en rad per avvikelse. Samma timmar kan även ingå i totalbeloppet."));
+}
+function Afford57({state,today,trial}){
+ const annual=Number(state.settings.sparmal)||0;
+ const goals=[{id:"annual",name:"Årsmål",amount:annual},...(Array.isArray(state.savingGoals)?state.savingGoals:[])].filter(g=>g&&typeof g.name==="string"&&g.amount>0);
+ const [name,rename]=R.useState(trial?"OLED-skärm":"");
+ const [p,change]=R.useState(()=>({price:trial?"12000":"",buffer:"10000",reserve:trial?"5000":String(annual),monthly:trial?"2000":"0",
+  balance:trial?"18000":T57.hasBalance(state.timeline,today)?raw57(T57.plan(state,today,1).opening):""}));
+ const set=k=>v=>change(old=>({...old,[k]:v}));
+ const num=v=>number56(v.replace(/[ \u00a0\u202f]/g,""));
+ const price=num(p.price),balance=p.balance.trim().startsWith("-")?-num(p.balance.trim().slice(1)):num(p.balance);
+ const reserve=num(p.reserve),buffer=num(p.buffer),monthly=num(p.monthly);
+ const r=R.useMemo(()=>P.afford(state,today,{price,balance,reserve,buffer,monthly}),[state,today,price,balance,reserve,buffer,monthly]);
+ const label=name.trim()||"Ditt köp";
+ return stack57(h("h3",null,"När har jag råd?"),
+  pair(field56("Vad vill du köpa?",name,rename,{inputMode:"text",maxLength:48,placeholder:"T.ex. OLED-skärm"}),
+   field56("Pris (kr)",p.price,set("price"),{placeholder:"12 000"})),
+  pair(field56("Saldo i dag (kr)",p.balance,set("balance")),field56("Buffert (kr)",p.buffer,set("buffer"))),
+  detail56("Skyddat sparande",Number.isFinite(reserve+monthly)?fmt(reserve)+" utöver buffert · "+fmt(monthly)+" per lön":"Kontrollera beloppen",
+   field56("Sparande i saldot att skydda (kr)",p.reserve,set("reserve")),
+   goals.length>0&&h("div",{className:"p56-quick"},goals.map(g=>button(g.name+" · "+fmt(g.amount),()=>set("reserve")(String(g.amount)),"pl-save",{key:g.id}))),
+   field56("Sätt undan vid varje ny lön (kr)",p.monthly,set("monthly")),
+   note("Ett mål fyller i hela beloppet som skyddat redan i dag. Justera om du bara vill skydda en del. Ta bara med pengar som ingår i saldot och undvik att räkna samma sparande två gånger.")),
+  r.error?note(r.error):stack57(
+   hero("Tidigast enligt prognosen",r.day?r.day===today?"I dag":day57(r.day):"Inte inom ett år",label+" · "+kr(price)+(r.day&&r.trigger?" · efter "+r.trigger.toLowerCase():"")),
+   box(line("Köputrymme i dag",kr(r.safe)),
+    line("Buffert och skyddat sparande",kr(buffer+reserve)),
+    r.day?line("Saldo efter köp den "+short(r.day),kr(r.after)):line("Saknas vid periodens slut",kr(r.short)),
+    r.day&&line("Lägsta saldo efter köp",kr(r.lowAfter)),
+    r.day&&h("div",{className:"p56-total"},line("Marginal den "+day57(r.lowDay),kr(H.ore(r.lowAfter-buffer-reserve)))),
+    r.prior&&error56("Redan före köpet går saldot under din valda gräns. Kontrollera tidslinjen först.")),
+   detail56("Så ändras köputrymmet","Efter räkningar, buffert och sparande",
+    h("div",{className:"p57-steps"},r.steps.map(d=>h("div",{key:d.k},
+     line(d.k===today?"I dag · "+short(today):day57(d.k),kr(Math.max(0,d.room))),
+     h("div",{className:"p56-track"},h("i",{style:{width:Math.min(100,Math.max(0,d.room/price*100))+"%",background:d.room>=price?"var(--me-green)":"var(--me-gold)"}}))))),
+    note("Vi söker till "+day57(r.end)+" och kontrollerar saldot vid dagens slut ända till "+day57(r.checked)+". "+fmt(monthly)+" dras från varje ny positiv lön. Köp sker efter dagens inbetalningar och utgifter."),
+    (r.undated>0||r.excluded>0)&&note("Utgifter utan datum reserveras direkt i respektive månad. Inkomster utan datum räknas bort.")),
+   note((trial?"Exemplet börjar "+day57(today)+" med utgifter den 27:e. ":"")+"Prognosen använder planerade händelser på tidslinjen. Kontrollera saldot och att allt som redan betalats är markerat. Inget köp genomförs.")));
+}
+function Panel({state,setState,year,month:chosen,trial=null}){
+ const [mode,setMode]=R.useState(trial?"puzzle":"vac"),[duration,setDuration]=R.useState(trial?6:12);
+ const today=trial?.today||localDay(),tomorrow=plus(today,1),first=tomorrow.slice(0,7),selected=H.monthKeyOf(year,chosen);
  const [start,setStart]=R.useState(selected<first?first:selected);
+ const [payStart,selectPay]=R.useState(selected),[length,setLength]=R.useState(1);
  const from=start===first?tomorrow:start+"-01",until=plus(H.shiftMonthKey(start,duration)+"-01",-1);
  const choices=list(24).map(i=>H.shiftMonthKey(first,i));
  if(!choices.includes(start))choices.push(start);
+ const pays=list(36).map(i=>H.shiftMonthKey(selected,i-12));
  const props={state,from,until};
- return h("div",{className:"pl"},
-  segment("Planering",mode,[["vac","Semester"],["ot","Extrapass"],["compare","Skiftbyte"]],setMode),
-  h("div",{className:mode==="compare"?"":"pl-pair"},
+ const common=["ot","vac","compare","goal"].includes(mode);
+ const [visited,remember]=R.useState(()=>new Set([mode]));
+ const go=v=>{remember(old=>old.has(v)?old:new Set([...old,v]));setMode(v)};
+ const periodOptions=[1,3,6,12].map(i=>[i,i===1?"1 månad":i+" månader"]);
+ const [more,expand]=R.useState(!trial);
+ const primary=[["puzzle","Pusslet"],["watch","Bevaka lön"],["afford","Köpplan"]];
+ const others=[["parent","Föräldraledig"],["goal","Sparmål"],["without","Utan övertid"],["vac","Semester"],["ot","Extrapass"],["compare","Skiftbyte"]];
+ return h("div",{className:"pl pl56"},
+  h("div",{className:"p56-menu p57-menu",role:"group","aria-label":"Planering"},(more?[...primary,...others]:primary).map(([v,label])=>button(label,()=>go(v),"",{key:v,"aria-pressed":mode===v}))),
+  trial&&primary.some(x=>x[0]===mode)&&button(more?"Visa färre verktyg ⌃":"Fler verktyg ⌄",()=>expand(v=>!v),"p57-more",{"aria-expanded":more}),
+  visited.has("puzzle")&&h("div",{hidden:mode!=="puzzle"},h(Puzzle57,{state,today,trial})),
+  visited.has("watch")&&h("div",{hidden:mode!=="watch"},h(Watch57,{state,setState,selected,trial})),
+  visited.has("afford")&&h("div",{hidden:mode!=="afford"},h(Afford57,{state,today,trial})),
+  common&&h("div",{className:mode==="compare"?"":"pl-pair p56-pair"},
    pick("Startmånad",start,choices.map(k=>[k,month(k)]),setStart),
-   mode!=="compare"&&pick("Sökperiod",duration,[1,3,6,12].map(i=>[i,i===1?"1 månad":i+" månader"]),x=>setDuration(+x))),
-  mode!=="compare"&&note("Från "+short(from)+" "+from.slice(0,4)+" till "+short(until)+" "+until.slice(0,4)+". Låsta löner hoppas över."),
-  mode==="vac"?h(Vacation,props):mode==="ot"?h(Extra,props):h(Compare,{state,start}),
-  note("Simulering med appens skatteprognos. Ditt schema och din budget ändras inte."));
+   mode!=="compare"&&pick("Sökperiod",duration,periodOptions,x=>setDuration(+x))),
+  common&&mode!=="compare"&&note(range56(from,until)+". Låsta löner hoppas över."),
+  mode==="without"&&pair(pick("Första lön",payStart,pays.map(k=>[k,month(k)]),selectPay),pick("Antal löner",length,periodOptions,x=>setLength(+x))),
+  mode==="vac"&&h(Vacation,props),mode==="ot"&&h(Extra,props),mode==="compare"&&h(Compare,{state,start}),
+  mode==="without"&&h(NoOvertime,{state,start:payStart,duration:length}),
+  visited.has("parent")&&h("div",{hidden:mode!=="parent"},h(Parents,{state,anchor:trial?.today||selected+"-01",initialDay:trial?.day||selected+"-01",exampleRate:trial?.rate})),
+  visited.has("goal")&&h("div",{hidden:mode!=="goal"},h(GoalPasses,props)),
+  !["puzzle","watch","afford"].includes(mode)&&note("Simulering med appens skatteprognos. Ditt schema och din budget ändras inte."));
 }
+exports.Panel=Panel;
 exports.Planner=function Planner(props){
  const [open,setOpen]=R.useState(false);
  return h(R.Fragment,null,h("button",{type:"button",className:"pl-launch","aria-label":"Planera ledighet och pass",onClick:()=>setOpen(true)},
   h("svg",{width:24,height:24,viewBox:"0 0 24 24",stroke:"currentColor",strokeWidth:1.6,fill:"none",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":true},h("path",{d:"M4 5h16v15H4zM8 3v4m8-4v4M4 10h16M8 15l2 2 5-5"})),
-  h("span",null,h("strong",null,"Planera ledighet och pass"),h("small",null,"Semester, extrapass och skiftbyte")),h("b",{"aria-hidden":true},"›")),
+  h("span",null,h("strong",null,"Planera ledighet och pass"),h("small",null,"Ledighet, extrapass, lönebevakning och köpplan")),h("b",{"aria-hidden":true},"›")),
   open&&h(Sheet,{title:"Planera",onClose:()=>setOpen(false)},h(Panel,props)));
 };
 },
@@ -4621,7 +5307,7 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
             react_1.default.createElement("button", { onClick: resetMonth, style: { border: "none", background: tema_js_1.C.fill, borderRadius: 10, padding: "8px 10px", fontSize: 12.5, fontWeight: 600, color: tema_js_1.C.text, display: "flex", alignItems: "center", gap: 5, cursor: "pointer" } },
                 react_1.default.createElement(lucide_react_1.RotateCcw, { size: 13 }),
                 " \u00C5terst\u00E4ll")),
-        react_1.default.createElement(require("./planera.jsx").Planner,{state,year:viewY,month:viewM}),
+        react_1.default.createElement(require("./planera.jsx").Planner,{state,setState,year:viewY,month:viewM}),
         react_1.default.createElement(byggstenar_jsx_1.Spalter, { bred: bred, klistra: true, vanster: react_1.default.createElement(react_1.default.Fragment, null,
                 react_1.default.createElement(ScheduleCalendar, { days: days, overrides: overrides, valdKey: valdKey, idagKey: idagKey, otByDate: otByDate, onValj: setValdKey, regler: regler })), hoger: react_1.default.createElement(react_1.default.Fragment, null,
                 valdDag && (react_1.default.createElement(DayDetail, { d: valdDag, overrides: overrides, fastLon: currentFastLon, ot: otByDate[(0, hjalpare_js_1.dateKey)(valdDag)] || [], idag: (0, hjalpare_js_1.dateKey)(valdDag) === idagKey, onByt: () => setPicker({ date: valdDag, current: (0, schema_js_1.shiftForDate)(valdDag, overrides, regler) || "LEDIG", tab: "shift" }), onOvertid: () => setPicker({ date: valdDag, current: (0, schema_js_1.shiftForDate)(valdDag, overrides, regler) || "LEDIG", tab: "ot" }), regler: regler })),
@@ -4842,6 +5528,7 @@ function tolkaData(parsed) {
         settings: { ...tillstand_js_1.DEFAULT_STATE.settings, ...migratedSettings },
         lonFacit: somObjekt(parsed.lonFacit),
         lonAvstamningar: somObjekt(parsed.lonAvstamningar),
+        payWatches: require("./motor/bevaka.js").list(parsed),
         overrides: somObjekt(parsed.overrides),
         balanceCheckpoints: somObjekt(parsed.balanceCheckpoints),
         extraIncomes: somLista(parsed.extraIncomes),
@@ -4876,6 +5563,8 @@ function tolkaSakerhetskopia(text) {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || !parsed.settings || typeof parsed.settings !== "object" || Array.isArray(parsed.settings)) {
         throw new Error("Filen saknar giltiga inställningar och verkar inte vara en säkerhetskopia.");
     }
+    if(parsed.payWatches!==undefined&&(!Array.isArray(parsed.payWatches)||parsed.payWatches.some(w=>!require("./motor/bevaka.js").valid(w))||new Set(parsed.payWatches.map(w=>w.id)).size!==parsed.payWatches.length))
+        throw new Error("Kontrollera lönebevakningarna i kopian.");
     const lunch=parsed.settings.lunchByMonth;
     if(lunch!==undefined&&(!lunch||typeof lunch!=="object"||Array.isArray(lunch)||Object.entries(lunch).some(([k,v])=>
         !/^\d{4}-(0[1-9]|1[0-2])$/.test(k)||!Number.isFinite(v)||v<0||v>999999.99)))
@@ -4949,7 +5638,7 @@ const HISTORIK_NYCKEL="min-ekonomi-andringshistorik-v1";
 const HISTORIK_MAX=20, HISTORIK_CHARS=350000;
 let sparKo=Promise.resolve();
 const historikGrupper=[
- ["Lön och lönespecifikationer",["lonFacit","lonAvstamningar"]],
+ ["Lön och lönespecifikationer",["lonFacit","lonAvstamningar","payWatches"]],
  ["Schema och övertid",["overrides","overtimeEntries"]],
  ["Familjeekonomi",["familyExpenses","lindaOverrides","lindaHistory"]],
  ["Privata utgifter",["privateExpenses"]],
@@ -5713,6 +6402,60 @@ function parseLonFacit(text) {
     return { poster, fel };
 }
 
+},
+"src/motor/bevaka.js":function(module,exports,require){
+"use strict";
+const H=require("./hjalpare.js"),N=require("./nyheter.js");
+const fields={h72:"Kvalificerad övertid",h94:"Enkel övertid",ot:"Övertid totalt",ob:"OB-belopp",
+ ob600:"OB /600",ob480:"OB /480",ob400:"OB /400",ob300:"OB /300",ob150:"OB /150",
+ fast:"Fast lön",brutto:"Bruttolön",netto:"Utbetalt"};
+const unit=k=>k.startsWith("h")||k.startsWith("ob")&&k!=="ob"?"h":"kr";
+const month=k=>typeof k==="string"&&/^20\d\d-(0[1-9]|1[0-2])$/.test(k);
+const value=v=>Number.isFinite(v)&&v>=0&&v<=1e9;
+const supported=f=>typeof f==="string"&&Object.hasOwn(fields,f);
+const missing=w=>H.ore(w.expected-w.actual);
+const remaining=w=>H.ore(missing(w)-w.receipts.reduce((v,r)=>v+r.value,0));
+const valid=w=>!!w&&month(w.month)&&supported(w.field)&&w.id===w.month+"_"+w.field&&
+ value(w.actual)&&value(w.expected)&&missing(w)>0&&Array.isArray(w.receipts)&&
+ w.receipts.every(r=>r&&month(r.month)&&r.month>w.month&&value(r.value)&&r.value>0)&&remaining(w)>=0;
+const list=s=>Array.isArray(s.payWatches)?s.payWatches.filter(valid):[];
+function create(key,row){
+ if(!month(key)||!row||!supported(row.id)||!value(row.actual)||!value(row.expected)||row.ok)return null;
+ const w={id:key+"_"+row.id,month:key,field:row.id,actual:H.ore(row.actual),expected:H.ore(row.expected),receipts:[]};
+ return valid(w)&&missing(w)>(unit(w.field)==="h"?.01:1)?w:null;
+}
+function add(state,w){
+ const entries=list(state);
+ if(!valid(w)||entries.some(e=>e.id===w.id))return state;
+ return {...state,payWatches:[w,...entries]};
+}
+function rowAt(s,k,field,actual=s.lonAvstamningar?.[k]||{}){
+ if(!month(k)||!supported(field))return null;
+ const [y,m]=k.split("-").map(Number);
+ return N.loneAvstamning(s,y,m-1,actual).rows.find(r=>r.id===field);
+}
+// A higher figure in a later statement is a possible correction. A person
+// must confirm each partial payment. Never write adjustments into payroll.
+function alreadyConfirmed(s,field,key){
+ return H.ore(list(s).filter(x=>x.field===field).flatMap(x=>x.receipts).filter(r=>r.month===key).reduce((n,r)=>n+r.value,0));
+}
+function match(s,w,key,row){
+ if(!valid(w)||!month(key)||key<=w.month||row?.id!==w.field||!value(row.actual)||!value(row.expected))return 0;
+ const excess=H.ore(row.actual-row.expected-alreadyConfirmed(s,w.field,key));
+ return Math.max(0,Math.min(remaining(w),excess));
+}
+function change(s,id,action,key,amount){
+ const items=list(s),w=items.find(r=>r.id===id);
+ if(!w)return s;
+ if(action==="remove")return {...s,payWatches:items.filter(i=>i.id!==id)};
+ let receipts=w.receipts;
+ if(action==="undo"&&receipts.length)receipts=receipts.slice(0,-1);
+ else if(action==="confirm"&&month(key)&&key>w.month&&value(amount)&&H.ore(amount)>0&&H.ore(amount)<=remaining(w))
+   receipts=[...receipts,{month:key,value:H.ore(amount)}];
+ else return s;
+ return {...s,payWatches:items.map(x=>x.id===id?{...w,receipts}:x)};
+}
+Object.assign(exports,{fields,unit,valid,list,create,add,change,match,alreadyConfirmed,rowAt,remaining,missing});
 },
 "src/motor/nyheter.js":function(module,exports,require){
 "use strict";
@@ -7018,6 +7761,7 @@ const avtal_js_1 = require("./avtal.js");
 // in från en säkerhetskopia, och finns bara i telefonens lagring.
 exports.DEFAULT_STATE = {
     lonFacit: {},
+    payWatches: [],
     lonAvstamningar: {}, // detaljerad avstämning
     settings: {
         fastLonQ1: 40000, // behålls bara för migrering av gammal data
@@ -7483,7 +8227,7 @@ function Hopfalld({ rubrik, under, children }) {
 }
 function BigTitle({ children, sub }) {
     return (react_1.default.createElement("div", { className:"me-page-title", style: { padding: "26px 4px 16px" } },
-        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  5.5"),
+        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  5.7"),
         react_1.default.createElement("h1", { className:"me-page-heading", style: { ...tema_js_1.T.display, color: tema_js_1.C.text } }, children),
         sub && react_1.default.createElement("div", { className:"me-page-sub", style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, marginTop: 4, maxWidth: 300 } }, sub)));
 }
@@ -8245,6 +8989,15 @@ function LoneAvstamningSheet({ state, setState, year, month, onClose }) {
     };
     const checked = r.rows.filter(x => x.actual !== null);
     const diff = checked.filter(x => !x.ok);
+    const watch57=require("../motor/bevaka.js"), tracked=watch57.list(state);
+    const open57=tracked.filter(w=>watch57.remaining(w)>0&&w.month<key);
+    function follow57(row){
+        const w=watch57.create(key,row);
+        if(!w)return null;
+        const saved=tracked.find(x=>x.id===w.id);
+        return saved?h("p",{style:tema_js_1.T.small},watch57.remaining(saved)>0?"Bevakas i Planera":"Kvitterad i Planera"):
+        h("button",{type:"button",className:"link55",onClick:()=>{setState(s=>watch57.add(s,w));setMsg("Sparad under Planera · Bevaka lön.")}},"Bevaka "+numberText(watch57.missing(w),row.unit));
+    }
     return react_1.default.createElement(byggstenar_jsx_1.Sheet, { title: 'Löneavstämning · ' + key, onClose: onClose },
         react_1.default.createElement("div", { style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, lineHeight: 1.55, marginBottom: 12 } },
             "Fyll i beloppen fr\u00E5n l\u00F6nespecen. J\u00E4mf\u00F6relsen uppdateras direkt. OB och \u00F6vertid avser ",
@@ -8282,6 +9035,15 @@ function LoneAvstamningSheet({ state, setState, year, month, onClose }) {
                 " / ",
                 r.rows.length),
             react_1.default.createElement("div", { "aria-live": "polite", style: { color: diff.length ? tema_js_1.C.red : tema_js_1.C.sub, fontSize: 13 } }, checked.length ? `${diff.length} avvikelser att granska` : 'Fyll i första beloppet')),
+        open57.length>0&&h(byggstenar_jsx_1.Card,{style:{marginBottom:12}},
+            h("strong",null,"Tidigare löneavvikelser"),
+            open57.map(w=>{
+                const x=r.rows.find(v=>v.id===w.field),suggestion=watch57.match(state,w,key,x);
+                return h("div",{key:w.id,style:{paddingTop:10,fontSize:14}},
+                    h("strong",null,w.month+" · "+watch57.fields[w.field]+" · "+numberText(watch57.remaining(w),watch57.unit(w.field))+" kvar"),
+                    suggestion>0?h("button",{type:"button",className:"link55",onClick:()=>setState(s=>watch57.change(s,w.id,"confirm",key,suggestion))},"Bekräfta mottagen rättelse på "+numberText(suggestion,x.unit)):
+                     h("p",null,"Kontrollera raden på beskedet. Du kan följa upp och ångra under Planera · Bevaka lön."));
+            })),
         r.rows.map(x => react_1.default.createElement("div", { key: x.id, style: { padding: '10px 0', borderBottom: `1px solid ${tema_js_1.C.hair}` } },
             react_1.default.createElement("label", { htmlFor: 'avst-' + x.id, style: { fontWeight: 650, fontSize: 13 } }, x.label),
             react_1.default.createElement("div", { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'center', marginTop: 5 } },
@@ -8289,6 +9051,7 @@ function LoneAvstamningSheet({ state, setState, year, month, onClose }) {
                     react_1.default.createElement("div", { style: { fontSize: 11, color: tema_js_1.C.faint } }, "Appens prognos"),
                     react_1.default.createElement("div", { style: { fontSize: 14, fontWeight: 600 } }, numberText(x.expected, x.unit))),
                 react_1.default.createElement("input", { id: 'avst-' + x.id, inputMode: "decimal", placeholder: 'Spec · ' + x.unit, value: draft[x.id] ?? '', onChange: e => { setDraft(s => ({ ...s, [x.id]: e.target.value })); setMsg(''); }, style: { ...tema_js_1.inputStyle, minWidth: 0 } })),
+            follow57(x),
             x.id==="lunch"&&Number.isFinite(x.actual)&&x.actual>=0&&x.actual<=999999.99&&x.actual!==x.expected&&/^\d{1,6}([,.]\d{1,2})?$/.test(String(draft.lunch).trim())&&h("button",{
                 type:"button",className:"link55",onClick:()=>{
                  setState(s=>({...s,settings:require("../motor/lonebas.js").withLunch(s.settings,key,x.actual)}));
@@ -9081,6 +9844,89 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 .ap-actions button{flex:1 1 105px}
 .ap-options button{display:block;width:100%}
 .ap-history .ap-card{margin:8px 0 14px}
+/* Design 5.7 */
+.pl56 .p57-menu{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pl .p57-more{font-size:13px;font-weight:600;min-height:36px;color:var(--me-gold);margin:-8px auto -12px}
+.p57-limits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;align-items:end}
+.pl .p57-limits .pl-field{font-size:13px}
+.p57-limits input{font-variant-numeric:tabular-nums}
+.p57-sums,.p57-steps{display:grid;gap:12px}
+.p57-sums{padding:0 6px}
+.p57-steps>div{display:grid;gap:6px}
+.p57-steps .p56-track{height:6px}
+.p57-options button>strong{flex-shrink:0;white-space:nowrap;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.p57-status,.p57-legend,.p57-legend span{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.p57-status{justify-content:space-between}
+.p57-status span{color:var(--me-gold);background:var(--me-gold-soft);border-radius:11px;padding:5px 9px;font-size:14px;font-weight:650}
+.p57-legend{font-size:12px;color:var(--me-muted);gap:8px 12px}
+.p57-legend i{width:11px;height:11px;border-radius:4px}
+.p57-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center;padding:4px 0}
+.p57-grid>span{font-size:12px;color:var(--me-muted)}
+.p57-grid>div{display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:10px;line-height:1.15;min-height:46px;font-size:15px;position:relative;padding:4px 0}
+.p57-grid small,.p57-grid em{font-size:11px;font-style:normal;font-weight:550;margin-top:3px}
+.p57-grid em{font-size:10px;letter-spacing:.3px;margin:0 0 2px;text-transform:uppercase;order:-1}
+.pl56 [data-type=sem]{background:var(--me-gold-soft);color:var(--me-gold)}
+.pl56 [data-type=fk],.p57-status span[data-done=true]{background:var(--me-save-bg);color:var(--me-green)}
+.pl56 [data-type=free]{background:transparent;color:var(--me-muted);box-shadow:inset 0 0 0 1px var(--me-line)}
+.p57-legend i[data-type=sem],.p57-legend i[data-type=fk]{box-shadow:inset 0 0 0 1px currentColor}
+.p57-grid>div[data-type=sem]{box-shadow:inset 0 -2px 0 var(--me-gold)}
+@media(max-width:365px){.pl56 .p57-menu button{font-size:12px}.p57-grid{gap:3px}.p57-options button{padding:10px;font-size:14px}.p57-options small,.pl .p57-limits .pl-field{font-size:12px}}
+
+/* Design 5.6 */
+.pl56 {gap:14px;line-height:1.45;overflow-wrap:anywhere}
+.pl56 [hidden]{display:none}
+.pl56 button:focus-visible,.pl56 summary:focus-visible,.pl56 a:focus-visible{outline:2px solid var(--me-gold);outline-offset:1px}
+.pl56 button:disabled{opacity:.5;cursor:default}
+.pl56 p,.pl56 .pl-field,.pl56 .pl-detail,.pl56 .pl-row{font-size:14px}
+.pl56 .pl-hero small{font-size:12px}
+.pl56 .pl-hero b{font-size:clamp(29px,8vw,40px)}
+.pl56 .pl-hero span{font-size:14px}
+.pl56 a{color:var(--me-gold);text-underline-offset:3px}
+.pl56 .pl-box,.pl56 .pl-detail{gap:10px}
+.pl56 .pl-row{line-height:1.4;align-items:baseline}
+.pl56 .pl-row strong{font-variant-numeric:tabular-nums;max-width:60%;flex-shrink:0}
+.pl56 .pl-field input{padding:0 12px;cursor:text}
+.pl56 .pl-field input::placeholder{color:var(--me-muted);opacity:1}
+.pl56 .pl-field input,.pl56 .pl-field select,.p56-menu button{transition:none!important}
+.pl56 .pl-field select{appearance:none;padding:0 29px 0 11px;background-image:linear-gradient(45deg,transparent 50%,var(--me-gold) 50%),linear-gradient(135deg,var(--me-gold) 50%,transparent 50%);background-size:6px 6px,6px 6px;background-repeat:no-repeat;background-position:calc(100% - 18px) 52%,calc(100% - 12px) 52%}
+.pl56 summary{font-size:15px}
+.pl56 .pl-card small{font-size:13px;font-weight:450}
+.p56-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.p56-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:20px;background:var(--v-soft)}
+.p56-menu button{letter-spacing:-.25px;font-size:14px;min-height:44px;font-weight:550;padding:0 2px;color:var(--me-muted)}
+.p56-menu button[aria-pressed=true],.pl .p56-primary{background:var(--v-ink);color:var(--v-cream);border-radius:15px;font-weight:650;box-shadow:0 3px 6px #39290e12}
+.p56-hero{padding:20px;gap:6px}
+.p56-inout{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #fff4d63b;padding-top:12px;margin-top:8px;gap:8px}
+.p56-inout div{display:grid;gap:2px}
+.p56-inout div:last-child{padding-left:14px;border-left:1px solid #fff4d63b}
+.p56-inout span{color:#f1ddc2}
+.p56-inout strong{font-size:19px;letter-spacing:-.4px}
+.p56-inout div:last-child strong{color:#b4ecc5}
+.p56-total{border-top:1px solid var(--me-line);padding-top:10px}
+.p56-total strong{font-size:16px}
+.p56-breakdown>strong{font-size:17px}
+.p56-breakdown>strong:not(:first-child){border-top:1px solid var(--me-line);padding-top:15px;margin-top:6px}
+.p56-checks{display:grid;gap:2px}
+.p56-checks label{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px;border-bottom:1px solid var(--me-line)}
+.p56-checks label small{margin-left:auto}
+.pl .p56-checks input{width:20px;height:20px;min-height:20px;accent-color:var(--me-green);margin:0 3px}
+.p56-compare{display:grid;gap:6px}
+.p56-compare>strong{font-size:16px;margin:2px}
+.p56-compare button{display:flex;gap:10px;align-items:center;justify-content:space-between;text-align:left;background:var(--me-surface);border:1px solid var(--me-line);padding:11px 13px;font-size:15px;border-radius:15px}
+.p56-compare button[aria-pressed=true]{background:var(--me-save-bg);border-color:var(--me-green);color:var(--me-green)}
+.p56-compare small{display:block;color:var(--me-muted);font-weight:450;font-size:13px;margin-top:3px}
+.p56-compare p{margin-top:5px}
+.p56-meter{display:grid;gap:6px}
+.p56-meter progress,.p56-track{overflow:hidden;background:var(--v-soft);border-radius:9px;width:100%;height:9px;border:none;appearance:none}
+.p56-track i{height:100%;border-radius:9px;display:block}
+.p56-meter progress::-webkit-progress-bar{background:var(--v-soft)}
+.p56-meter progress::-webkit-progress-value{background:var(--me-green);border-radius:9px}
+.p56-meter progress::-moz-progress-bar{background:var(--me-green)}
+.p56-warn{background:var(--v-warn);border-radius:14px;padding:14px}
+.p56-quick{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:390px){.p56-menu button{font-size:13px}.pl56 .p56-pair{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:350px){.p56-menu{grid-template-columns:repeat(2,minmax(0,1fr))}.p56-hero{padding:16px}.p56-inout strong{font-size:16px}}
+
 /* Design 5.5 */
 .me-app .line55{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;min-width:0;font-size:14px;font-variant-numeric:tabular-nums}
 .entry55,.pay55,.lunch55{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;overflow-wrap:anywhere;min-width:0}
@@ -9650,7 +10496,7 @@ function SkuldSheet({ item, monthKey, monthLabel, onClose, onSave, onRemove }) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BUILD_ID = void 0;
-exports.BUILD_ID = "5.5.0";
+exports.BUILD_ID = "5.7.0";
 
 }};const cache={};function load(id){if(id==='react')return vv.default;if(id==='react-dom/client')return yv;if(id==='lucide-react')return load('icons.jsx');if(cache[id])return cache[id].exports;if(!modules[id])throw Error('Module not found '+id);const m=cache[id]={exports:{}};modules[id](m,m.exports,s=>{if(!s.startsWith('.'))return load(s);const bits=id.split('/');bits.pop();for(const p of s.split('/')){if(p==='..')bits.pop();else if(p!=='.')bits.push(p);}return load(bits.join('/'));});return m.exports;}
 load('entry.jsx');})();

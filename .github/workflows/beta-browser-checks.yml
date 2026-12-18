@@ -48,7 +48,7 @@ jobs:
               await page.goto('http://127.0.0.1:8765/Min-ekonomi-4/');
               const nav=page.getByRole('navigation',{name:'Huvudmeny'});
               await nav.waitFor();
-              assert.equal(await page.title(),'Min Ekonomi 5.5');
+              assert.equal(await page.title(),'Min Ekonomi 5.7');
               const install=await page.evaluate(async()=>{
                 const url=document.querySelector('link[rel=manifest]').href;
                 const m=await (await fetch(url)).json();
@@ -419,6 +419,25 @@ jobs:
                 }
                 await lp.setViewportSize({width:384,height:824});
               };
+              // The trial controls must remain separate from logged work and the household ledger.
+              await planButton('Föräldraledig');
+              await sheet.getByLabel('Välj ledighet').selectOption('2027-02-13');
+              await sheet.getByRole('button',{name:/^Även fre/}).click();
+              assert.match(await sheet.locator('.p56-hero').innerText(),/9 FK-dagar/);
+              await sheet.getByText('Välj dagar med ersättning').click();
+              await sheet.getByLabel('Uttag 2027-02-21').check();
+              assert.match(await sheet.locator('.p56-hero').innerText(),/10 FK-dagar/);
+              await checkPlanner();
+              await planButton('Sparmål');
+              await sheet.getByLabel('Redan sparat (kr)').fill('12000');
+              assert.match(await sheet.locator('.pl-hero:visible').innerText(),/0 extrapass/);
+              await checkPlanner();
+              await planButton('Utan övertid');
+              await sheet.getByLabel('Antal löner').selectOption('3');
+              await sheet.getByText(/Låsta löner har utelämnats/).waitFor({timeout:5000});
+              await checkPlanner();
+              assert.equal(await read(),beforePlanner);
+              await planButton('Semester');
               await sheet.getByLabel('Högst antal semesterdagar').selectOption('4');
               await planButton('Minst förlorat OB');
               assert.ok(await sheet.locator('.pl-results details').count()>0);
@@ -427,7 +446,7 @@ jobs:
               await planButton('Mest per timme');
               await sheet.getByLabel('Visa pass').selectOption('night');
               await sheet.locator('.pl-results summary').first().click({timeout:5000});
-              assert.ok((await sheet.locator('.pl-hero').innerText()).includes('/tim'));
+              assert.ok((await sheet.locator('.pl-hero:visible').innerText()).includes('/tim'));
               await checkPlanner();
               await planButton('Skiftbyte');
               await sheet.getByText('Redigera 5-skift',{exact:true}).click({timeout:5000});
@@ -436,13 +455,29 @@ jobs:
               await sheet.getByText('Rotationen har sparats på den här enheten.').waitFor({timeout:5000});
               await checkPlanner();
               await sheet.getByLabel('Alternativ månadslön före skatt').fill('41000');
-              assert.ok((await sheet.locator('.pl-hero').innerText()).includes('kr'));
+              assert.ok((await sheet.locator('.pl-hero:visible').innerText()).includes('kr'));
               await dismiss();
               assert.equal(await read(),beforePlanner);
               await press('Planera ledighet och pass');
               await planButton('Skiftbyte');
               await sheet.getByText('Redigera 5-skift',{exact:true}).click({timeout:5000});
               assert.equal(await sheet.getByLabel('Vecka 1 Mån',{exact:true}).inputValue(),'-');
+              await planButton('Pusslet');
+              await sheet.getByLabel('Lediga dygn',{exact:true}).fill('28');
+              await sheet.getByRole('button',{name:/^Spara semesterdagar/}).click({timeout:6000});
+              assert.ok(await sheet.getByRole('group',{name:'Lediga dagar'}).isVisible());
+              await checkPlanner();
+              await planButton('Bevaka lön');
+              await sheet.getByLabel('Rad på beskedet').selectOption('fast');
+              await sheet.getByLabel('På lönespecifikationen (kr)').fill('10');
+              assert.ok(await sheet.getByRole('button',{name:/^Bevaka [0-9]/}).isVisible());
+              await checkPlanner();
+              await planButton('Köpplan');
+              await sheet.getByLabel('Saldo i dag (kr)').fill('18000');
+              await sheet.getByLabel('Pris (kr)',{exact:true}).fill('12000');
+              await sheet.getByText('Köputrymme i dag',{exact:true}).waitFor({timeout:5000});
+              await checkPlanner();
+              assert.equal(await read(),beforePlanner);
               await dismiss();
               console.log('PASS planner filters, mobile widths, separate rotation and budget isolation');
               // Design 5.3. Add a future rate and a final instalment to the synthetic profile.

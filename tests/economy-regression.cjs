@@ -410,3 +410,201 @@ test('Overtime preview distinguishes a weekday morning from a Saturday morning',
  assert.equal(ob.ratePreview({...shift,date:'2026-12-03'},38000,'qualified').delta,92.64);
  assert.equal(ob.ratePreview({...shift,start:'19:15'},38000,'qualified').delta,92.64);
 });
+
+// Planning is isolated from payroll. The examples below use the factory profile.
+const example56={kind:'amount',amount:950,tax:30};
+const parent56=(a,b=a,options={},profile=model)=>planner.parental(profile,{...example56,a,b,...options});
+test('SGI levels, ceilings and the difference between confirmed rates and estimates',()=>{
+ assert.equal(planner.dayRate(480000,2026),1020);
+ assert.equal(planner.dayRate(567600,2026),1207);
+ assert.equal(planner.dayRate(600000,2026),1259);
+ assert.equal(planner.dayRate(600000,2027),1267);
+ assert.equal(planner.dayRate(600000,2028),null);
+ assert.equal(parent56('2027-01-05',undefined,{kind:'sgi',sgi:480000}).fk,1020);
+ assert.equal(parent56('2027-01-05',undefined,{kind:'salary'}).fk,1020);
+ assert.equal(parent56('2027-01-05',undefined,{amount:180}).fkNet,126);
+});
+test('The full nine-day gap counts even if only one of its days is claimed',()=>{
+ const b=planner.freeBlocks(model,'2027-05-01','2027-08-31');
+ assert.equal(b.length,3);
+ for(const x of b){
+  assert.equal(x.days,9);
+  assert.equal(x.prior.shift,'EM');
+  const free=parent56(x.a,x.b),single=parent56(x.b);
+  assert.ok(single.long);assert.equal(single.claims,1);
+  assert.equal(free.loss,0);assert.equal(free.claims,9);assert.equal(free.fkNet,5985);
+  const extended=parent56(x.prior.k,x.b,{skip:[x.b]}),full=parent56(x.prior.k,x.b);
+  assert.equal(extended.claims,9);assert.equal(extended.days.length,10);
+  assert.equal(extended.missed.length,1);near(extended.cut,1904.76);near(extended.ob,400);
+  near(extended.fkNet,free.fkNet);near(full.delta-extended.delta,665);
+  near(free.delta-extended.delta,extended.loss);
+ }
+});
+test('Short gaps require an adjacent full claim on either side, also for partial selections',()=>{
+ assert.ok(parent56('2027-01-23').issues.length);
+ const start=parent56('2027-01-21','2027-01-24'),end=parent56('2027-01-23','2027-01-25');
+ assert.ok(start.short&&end.short);assert.equal(start.missed.length,1);
+ assert.equal(parent56('2027-01-21','2027-01-24',{skip:['2027-01-21']}).delta,undefined);
+ const four={...model,overrides:{'2027-01-06':'EM'}};
+ assert.equal(parent56('2027-01-02','2027-01-05',{},four).delta,undefined);
+ assert.ok(parent56('2027-01-02','2027-01-06',{},four).short);
+ const five={...model,overrides:{'2027-01-07':'EM'}};
+ assert.equal(parent56('2027-01-04','2027-01-04',{},five).delta,665);
+});
+test('A morning shift without OB uses the correct tax year and separates work loss from withdrawal',()=>{
+ const s=parent56('2026-12-29'),empty=parent56('2026-12-29',undefined,{skip:['2026-12-29']});
+ assert.equal(s.months[0].pay,'2027-01');assert.equal(s.ob,0);near(s.loss,1274.76);
+ assert.equal(empty.fk,0);near(empty.loss,s.loss);near(empty.delta,-s.loss);
+ const adjusted=parent56('2026-12-29',undefined,{manual:2100.75,tax:20});
+ near(adjusted.cut,2100.75);near(adjusted.fkNet,760);
+ const flat={...model,settings:{...model.settings,taxMode:'flat',skatt:27,rorligtEfterskott:false}};
+ const immediate=parent56('2026-12-29',undefined,{manual:2000},flat);
+ assert.equal(immediate.months[0].pay,'2026-12');near(immediate.loss,1460);
+});
+test('No payable result on collisions, locked payslips, invalid dates or invalid amounts',()=>{
+ const d='2027-01-11';
+ for(const key of ['SEMESTER','SJUK','VAB','LEDIG']){
+  const s={...model,overrides:{[d]:key}};
+  assert.ok(parent56(d,d,{},s).issues.length);
+ }
+ assert.equal(parent56('2027-01-18').delta,undefined);
+ assert.equal(parent56(d,d,{},{...model,overtimeEntries:[{date:'2027-01-10',start:'22:00',end:'02:00'}]}).delta,undefined);
+ assert.equal(parent56(d,d,{},{...model,lonFacit:{'2027-02':{brutto:41000,skatt:9600}}}).delta,undefined);
+ for(const settings of [{tax:101},{amount:1270},{amount:-4},{kind:'sgi',sgi:0},{manual:-1},{kind:'bad'},{a:'2027-02-31'},{b:'2028-01-01'}])
+  assert.equal(parent56(d,d,settings).delta,undefined);
+});
+test('Longer periods count workdays for the threshold, not claims',()=>{
+ const r=parent56('2027-01-11','2027-01-16',{skip:['2027-01-12']});
+ assert.equal(r.missed.length,6);assert.equal(r.claims,5);near(r.cut,7890.41);
+ near(parent56('2027-01-11','2027-01-15').cut,5*1904.76);
+ const cross=parent56('2026-12-31','2027-01-02');
+ assert.deepEqual(cross.months.map(x=>x.pay),['2027-01','2027-02']);
+});
+test('Goal plan never overlaps, respects caps and uses cumulative monthly withholding',()=>{
+ const r=planner.goalPasses(model,'2027-02-01','2027-05-31',90000,0,3);
+ assert.ok(r.rows.length>3&&r.left>0);
+ r.rows.slice(1).forEach((x,i)=>assert.ok(x.start>=r.rows[i].end+11*3600000&&x.day!==r.rows[i].day));
+ for(const m of r.months){
+  assert.ok(m.count<=3);
+  const b=motor('lon').monthGross(model,2027,+m.pay.slice(5)-1).tabellGross;
+  near(m.net,Math.round((m.gross-tax.taxForMonth(b+m.gross,model.settings,2027)+tax.taxForMonth(b,model.settings,2027))*100)/100);
+ }
+ const done=planner.goalPasses(model,'2026-12-19','2027-01-31',800,920);
+ assert.equal(done.rows.length,0);assert.equal(done.left,0);
+ assert.ok(planner.goalPasses(model,'2027-01-01','2027-02-01',-1).error);
+});
+test('No-overtime budget uses pay dates and includes each expense only once, without changing source',()=>{
+ const s={...model,privateExpenses:[{id:'one',type:'onetime',amount:1100,month:'2027-02'}],lonFacit:{'2027-03':{brutto:40000,skatt:10100}},overtimeEntries:[{date:'2027-01-06',start:'07:00',end:'13:00'}]};
+ const before=JSON.stringify(s),r=planner.withoutOvertime(s,'2027-01',3);
+ assert.equal(r.rows.length,2);assert.deepEqual(r.locked,['2027-03']);
+ assert.equal(r.rows[0].diff,0);assert.ok(r.rows[1].diff>0);
+ const b=motor('prognos').monthNetResult({...s,overtimeEntries:[]},2027,1);
+ near(r.rows[1].net,b.netto);near(r.rows[1].left,b.netto-1100);
+ assert.equal(planner.withoutOvertime(s,'2027-03',1).rows.length,0);
+ planner.freeBlocks(s,'2026-12-01','2027-03-01');planner.goalPasses(s,'2027-01-01','2027-03-31',6000);parent56('2027-01-07',undefined,{},s);
+ assert.equal(JSON.stringify(s),before);
+});
+
+// 5.7 · The test site and the full planner use the same calculators.
+const puzzle57={a:'2027-06-01',b:'2027-08-31',sem:10,fk:9,kind:'amount',amount:1100,tax:30,target:28};
+const W57=motor('bevaka'),H57=motor('hjalpare');
+const example57={...model,timeline:{days:{'pay@2026-12':22}},
+ privateExpenses:[{id:'sample',name:'Exempel',type:'recurring',interval:1,startMonth:'2000-01',amount:24000,dueDay:27}],
+ overtimeEntries:['2026-11-14','2026-11-22'].map(date=>({date,id:date,start:'07:00',end:'15:00'}))};
+test('Summer puzzle compares equal durations, can extend the holiday and never double-books dates',()=>{
+ const before=JSON.stringify(example57),r=planner.puzzle(example57,puzzle57);
+ assert.deepEqual([r.money.a,r.money.b,r.money.len,r.money.sem,r.money.fk],['2027-07-31','2027-08-27',28,10,9]);
+ assert.deepEqual([r.save.a,r.save.b,r.save.len,r.save.sem,r.save.fk],['2027-06-19','2027-07-16',28,5,9]);
+ assert.equal(r.long.len,35);assert.ok(r.save.delta<r.money.delta);
+ for(const x of [r.money,r.save,r.long]){
+  assert.equal(new Set(x.days.map(d=>d.k)).size,x.len);
+  assert.equal(x.days.filter(d=>d.type==='sem').length,x.sem);
+  assert.equal(x.days.filter(d=>d.type==='fk').length,x.fk);
+  assert.equal(x.days.filter(d=>d.k>=x.first&&d.k<=x.last).length,x.fk);
+  assert.ok(x.days.every(d=>d.type==='fk'?d.k>=x.first&&d.k<=x.last:d.type==='sem'?!!d.shift:!d.shift));
+  assert.ok(!x.days[0].tail&&!schema.SHIFTS[x.days.at(-1).shift]?.overnight);
+  const fk=planner.parental(example57,{...puzzle57,a:x.first,b:x.last});
+  near(fk.cut,x.cut);near(fk.fkNet,x.fkNet);near(x.delta,x.fkNet-x.loss);
+ }
+ near(r.money.loss,5735.20);near(r.money.ob,5006.68);near(r.money.fkNet,6930);
+ assert.equal(JSON.stringify(example57),before);
+});
+test('Puzzle respects exhausted holiday allowance, locked dates, FK cap and partial range',()=>{
+ const r=planner.puzzle({...model,settings:{...model.settings,semesterdagar:0}},{...puzzle57,fk:0});
+ assert.equal(r.long.len,9);assert.equal(r.money.len,9);assert.equal(r.money.sem,0);
+ near(r.money.fkNet,0);near(r.money.delta,0);
+ const p={...puzzle57,a:'2027-06-01',b:'2027-06-30',target:14};
+ const locked=planner.puzzle({...model,lonFacit:{'2027-07':{brutto:41000,skatt:10900}}},p);
+ assert.ok(locked.money.days.every(d=>!d.shift));
+ const blocked=planner.puzzle({...model,overrides:{'2027-06-05':'SEMESTER'}},p);
+ assert.ok(blocked.long.days.every(d=>d.k!=='2027-06-05'));
+ const allPaid=planner.puzzle(model,{...p,sem:20,fk:0});
+ near(allPaid.money.fkNet,0);near(allPaid.money.cut,0);
+ for(const options of [{fk:-1},{target:31},{sem:.5},{a:'2027-02-31'},{b:'2028-01-01'},{amount:10000},{tax:101}])
+  assert.ok(planner.puzzle(model,{...p,...options}).error);
+});
+const shortage57=W57.create('2026-12',W57.rowAt(example57,'2026-12','h72',{h72:14}));
+test('Only missing payroll units can be tracked, once per period and line',()=>{
+ near(W57.missing(shortage57),2);
+ const s=W57.add(example57,shortage57);
+ assert.equal(W57.list(example57).length,0);assert.equal(W57.list(s).length,1);
+ assert.equal(W57.add(s,shortage57),s);
+ for(const value of [undefined,16,17,-5])assert.equal(W57.create('2026-12',W57.rowAt(s,'2026-12','h72',{h72:value})),null);
+ const kr=W57.create('2026-12',W57.rowAt(s,'2026-12','fast',{fast:39000}));
+ assert.equal(W57.unit(kr.field),'kr');near(W57.remaining(kr),1000);
+ assert.equal(W57.unit('ob600'),'h');assert.equal(W57.unit('ob'),'kr');
+});
+test('Correction suggestions consume only unused excess and require a later, explicit confirmation',()=>{
+ const s=W57.add(example57,shortage57),id=shortage57.id,month='2027-01';
+ const row=W57.rowAt(s,month,'h72',{h72:1.5});
+ near(W57.match(s,shortage57,month,row),1.5);
+ near(W57.match(s,shortage57,month,{...row,actual:7}),2);
+ near(W57.match(s,shortage57,month,{...row,id:'h94'}),0);
+ near(W57.match(s,shortage57,'2026-12',row),0);
+ for(const [k,n] of [['2026-12',1],['2026-11',1],[month,3],[month,-1],[month,NaN]])assert.equal(W57.change(s,id,'confirm',k,n),s);
+ const x=W57.change(s,id,'confirm',month,1.5);
+ near(W57.remaining(x.payWatches[0]),.5);near(W57.remaining(s.payWatches[0]),2);
+ near(W57.match(x,x.payWatches[0],month,row),0);
+ near(W57.alreadyConfirmed(x,'h72',month),1.5);
+ near(W57.match(x,x.payWatches[0],month,{...row,actual:2}),.5);
+ near(W57.alreadyConfirmed(x,'h94',month),0);
+ near(W57.alreadyConfirmed(x,'h72','2027-02'),0);
+ const closed=W57.change(x,id,'confirm','2027-02',.5);
+ near(W57.remaining(closed.payWatches[0]),0);
+ assert.deepEqual(W57.change(closed,id,'undo'),x);
+ assert.deepEqual(W57.change(closed,id,'remove').payWatches,[]);
+ assert.deepEqual(storage.tolkaSakerhetskopia(JSON.stringify(x)).payWatches,x.payWatches);
+ for(const payWatches of [[shortage57,shortage57],[{...shortage57,field:'__proto__'}],[{...shortage57,receipts:[{month,value:22}]}]])
+  assert.throws(()=>storage.tolkaSakerhetskopia(JSON.stringify({...s,payWatches})));
+});
+const purchase57={price:12000,balance:18000,buffer:10000,reserve:5000,monthly:2000};
+const buy57=(s,p={})=>planner.afford(s,'2026-12-18',{...purchase57,...p});
+test('Shopping date protects both savings and later bills, and is independent of payroll watches',()=>{
+ const r=buy57(example57);
+ assert.equal(r.day,'2026-12-22');near(r.safe,3000);assert.equal(r.lowDay,'2026-12-27');
+ near(r.lowAfter,r.after-24000);assert.ok(r.lowAfter>=15000);assert.ok(r.checked>r.end);
+ near(buy57(example57,{monthly:0}).after,r.after+2000);
+ assert.deepEqual(buy57(W57.add(example57,shortage57)),r);
+ const emergency={...model,privateExpenses:[{id:'one',type:'onetime',amount:9000,month:'2026-12',dueDay:21}]};
+ const x=buy57(emergency,{price:8000,balance:23000,reserve:2000});
+ assert.equal(x.day,'2026-12-23');assert.equal(x.todayLow,'2026-12-21');near(x.safe,2000);
+ const paid={...emergency,timeline:{paid:{'private:one@2026-12':{amount:-9000,delta:0}}}};
+ assert.equal(buy57(paid,{price:8000,balance:23000,reserve:2000}).day,'2026-12-18');
+});
+test('Purchase forecast handles cents, missing dates, no safe date and invalid values',()=>{
+ const s={...model,privateExpenses:[{type:'onetime',id:'u',month:'2026-12',amount:200.55}],
+  extraIncomes:[{name:'Refund',id:1,kind:'net',amount:1100,month:'2026-12'}]};
+ const before=JSON.stringify(s),r=buy57(s,{price:2799.45});
+ near(r.safe,2799.45);assert.equal(r.day,'2026-12-18');near(r.lowAfter,15000);
+ assert.equal(r.excluded,1);assert.equal(r.undated,1);
+ assert.notEqual(buy57(s,{price:2799.46}).day,'2026-12-18');
+ assert.equal(buy57(s,{price:5000000}).day,null);
+ assert.ok(buy57(s,{balance:0}).prior);
+ for(const o of [{price:0},{monthly:-1},{price:Infinity},{balance:NaN},{reserve:-1}])assert.ok(buy57(s,o).error);
+ assert.equal(JSON.stringify(s),before);
+});
+test('Nine-day free rotation preset fits without salary deductions or paid vacation',()=>{
+ const r=planner.puzzle(example57,{...puzzle57,target:9,sem:0});
+ assert.equal(r.money.len,9);assert.equal(r.money.sem,0);
+ near(r.money.cut,0);near(r.money.ob,0);near(r.money.fkNet,6930);near(r.money.delta,6930);
+});
