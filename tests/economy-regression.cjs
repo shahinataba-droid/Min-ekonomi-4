@@ -404,3 +404,9 @@ test('OB is rounded for each rate and working day before monthly and annual tota
  near(payroll.monthNetResult(s,2026,10).obKr,obPay.kr);
  near(payroll.monthDayValues(s,2026,9,39100).reduce((a,d)=>a+d.ob,0),obPay.kr);
 });
+test('Overtime preview distinguishes a weekday morning from a Saturday morning',()=>{
+ const shift={date:'2026-12-04',start:'22:15',end:'06:45'};
+ assert.equal(ob.ratePreview(shift,38000,'qualified').delta,0);
+ assert.equal(ob.ratePreview({...shift,date:'2026-12-03'},38000,'qualified').delta,92.64);
+ assert.equal(ob.ratePreview({...shift,start:'19:15'},38000,'qualified').delta,92.64);
+});

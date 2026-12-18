@@ -604,12 +604,15 @@ jobs:
               await lp.locator('input[type=time]').last().fill('06:45');
               await press('Kvalificerad');
               await narrow55();
+              // Friday night into Saturday is already fully qualified. Starting before 20 on Friday changes the split.
+              assert.equal(await lp.locator('.diff55').innerText(),'Samma som automatiskt');
+              await lp.getByLabel('Övertid från',{exact:true}).fill('19:15');
               assert.match(await lp.locator('.diff55').innerText(),/^\+/);
               await press('Spara');
               await lp.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).overtimeEntries.some(e=>e.rate==='qualified'),anchor);
               await lp.reload();
               await press('Schema');
-              await press('Visa övertid 2026-12-04 22:15–06:45');
+              await press('Visa övertid 2026-12-04 19:15–06:45');
               await press('Ändra ersättning');
               assert.equal(await lp.getByRole('button',{name:'Kvalificerad',exact:true}).getAttribute('aria-pressed'),'true');
               await press('Automatisk');
@@ -618,7 +621,7 @@ jobs:
               const saved55=JSON.parse(await read()).overtimeEntries;
               assert.equal(saved55.length,2);
               assert.deepEqual(saved55[0],{...beforePilot.overtimeEntries[0],rate:'simple'});
-              assert.equal(saved55[1].start,'22:15');
+              assert.equal(saved55[1].start,'19:15');
               await dismiss();
               console.log('PASS automatic and approved overtime rates, undo, adjacent shifts and 320px controls');
               await press('Inställningar');
