@@ -293,3 +293,114 @@ test('Plot range covers constant, fractional and negative figures and includes z
   }
  }
 });
+
+const table=motor('tabell35'), payroll=motor('prognos'), review=motor('nyheter');
+test('SKVFS monthly table 35 column 1, interval edges, annual editions and high salaries',()=>{
+ for(const [year,gross,expected] of [
+  [2026,0,0],[2026,2000,0],[2026,2001,150],[2026,40000,8903],
+  [2026,61200.75,17556],[2026,61201,17666],[2026,61400,17666],[2026,67200,20856],
+  [2026,80000,27896],[2026,80001,28000],[2026,82401,29664],
+  [2027,2100,0],[2027,2101,151],[2027,40000,8882],[2027,61200,17236],
+  [2027,61201,17346],[2027,80000,27576],[2027,82401,28840],[2027,84201,30312]
+ ]){
+  assert.equal(table.lookup(gross,year),expected);
+  assert.equal(tax.taxForMonth(gross,model.settings,year),expected);
+ }
+ for(const year of [2026,2027]){
+  let last=0;
+  for(let gross=1;gross<=85000;gross++){
+   const t=table.lookup(gross,year);
+   assert.ok(Number.isInteger(t)&&t>=last&&t<=gross);
+   last=t;
+  }
+ }
+ assert.equal(table.lookup(40000,2028),null);
+ assert.match(tax.taxLabel(model.settings,2028),/Uppskattning/);
+ assert.equal(tax.engangsProcentForArslon(2027,678000),34);
+ assert.equal(tax.engangsProcentForArslon(2027,678001),54);
+ near(tax.netForMonth(40000,1000,250,model.settings,34,2027),32028);
+});
+test('Custom tax settings survive upgrades and explicit estimate stays selected',()=>{
+ const legacy={...model.settings,taxMode:'calc'};
+ assert.equal(tax.taxMode(legacy),'table35');
+ const manual={...legacy,tabellMarginal:30,tabellAvdrag:4000};
+ assert.equal(tax.taxMode(manual),'estimate');
+ near(tax.taxForMonth(40000,manual,2026),8000);
+ near(tax.taxForMonth(40000,{...legacy,taxMode:'flat',skatt:22},2026),8800);
+ near(tax.taxForMonth(40000,{...legacy,taxMode:'estimate'},2026),8970);
+ const saved=storage.tolkaSakerhetskopia(JSON.stringify({...model,settings:manual}));
+ assert.equal(tax.taxMode(saved.settings),'estimate');
+});
+test('Approved rates affect a single entry, including overnight, red days and cross-year pay',()=>{
+ const entry={date:'2026-12-15',start:'22:15',end:'07:00',id:'mock'};
+ assert.deepEqual(ob.overtimeForEntry(entry.date,entry.start,entry.end),{h94:1,h72:7.75,totalHours:8.75});
+ assert.deepEqual(ob.overtimeForEntry(entry.date,entry.start,entry.end,'qualified'),{h94:0,h72:8.75,totalHours:8.75});
+ assert.deepEqual(ob.overtimeForEntry('2026-12-25','08:00','12:00','simple'),{h94:4,h72:0,totalHours:4});
+ const qualified={...entry,rate:'qualified'};
+ const early={date:'2026-12-10',start:'10:00',end:'12:00',id:'early'};
+ const old={...model,overtimeEntries:[entry,early]},approved={...model,overtimeEntries:[qualified,early]};
+ const comparison=ob.ratePreview(entry,43200,'qualified');
+ near(comparison.delta,140.43);
+ const difference=40000/72-40000/94;
+ near(payroll.monthNetResult(approved,2027,0).brutto-payroll.monthNetResult(old,2027,0).brutto,difference);
+ near(payroll.monthNetResult(approved,2026,11).brutto,payroll.monthNetResult(old,2026,11).brutto);
+ const rows=review.loneAvstamning(approved,2027,0,{h94:2,h72:8.75}).rows;
+ assert.ok(rows.find(r=>r.id==='h94').ok&&rows.find(r=>r.id==='h72').ok);
+ near(payroll.monthDayValues(approved,2026,11,40000)[14].ot,8.75*40000/72);
+ near(review.wrappedYear(approved,2026,date('2027-01-02')).best.kr,8.75*40000/72);
+ assert.ok(!entry.rate);
+});
+test('Lunch is a payout-month net deduction once only, never tax, expense or a change to gross',()=>{
+ const key='2026-12',settings=salary.withLunch(model.settings,key,213.25);
+ const extraIncomes=[{id:'m',name:'Test',month:key,kind:'net',amount:125}];
+ for(const ref of [base,model]){
+  const old={...ref,extraIncomes},s={...old,settings};
+  const before=payroll.monthNetResult(old,2026,11),result=payroll.monthNetResult(s,2026,11);
+  near(result.brutto,before.brutto);near(result.skatt,before.skatt);
+  near(result.netto,before.netto-213.25);near(result.spar,before.spar-213.25);
+  near(result.priv,before.priv);near(salary.lunchFor(settings,'2026-11'),0);
+  near(payroll.monthNetResult(s,2027,0).netto,payroll.monthNetResult(old,2027,0).netto);
+  const a=motor('arsskatt');
+  near(a.skatteavrakning(s,2026).dragen,a.skatteavrakning(old,2026).dragen);
+  const e=TL.rowsForMonth(s,key,now).find(r=>r.kind==='pay');
+  near(e.amount,Math.round((result.netto-125)*100)/100);
+  const check=review.loneAvstamning(s,2026,11,{lunch:213.25}).rows;
+  assert.ok(check.find(r=>r.id==='lunch').ok);
+  near(check.find(r=>r.id==='skatt').expected,payroll.monthNetResult(model,2026,11).skatt);
+  near(check.find(r=>r.id==='netto').expected,payroll.monthNetResult(model,2026,11).netto-213.25);
+ }
+ const annual={...model,settings,lonFacit:{'2026':{brutto:500000,skatt:120000}}};
+ near(review.wrappedYear(annual,2026,date('2027-01-02')).netto,379786.75);
+ near(payroll.foregaendeAr(annual,2027).netto,379786.75);
+ assert.equal(salary.lunchFor(salary.withLunch(settings,key,0),key),0);
+ assert.equal(salary.lunchFor(settings,key),213.25);
+});
+test('Backup round-trip and rejection of invalid lunch amounts and rate modes',()=>{
+ const s={...model,settings:salary.withLunch(model.settings,'2027-02',316.45),overtimeEntries:[{id:'a',date:'2026-12-12',start:'11:00',end:'14:30',rate:'simple'}]};
+ const restore=state=>storage.tolkaSakerhetskopia(JSON.stringify(state)),restored=restore(s);
+ assert.deepEqual(restored.overtimeEntries,s.overtimeEntries);near(salary.lunchFor(restored.settings,'2027-02'),316.45);
+ assert.throws(()=>restore({...s,settings:{lunchByMonth:{'2026-01':-50}}}),/lunch/);
+ assert.throws(()=>restore({...s,overtimeEntries:[{...s.overtimeEntries[0],rate:'invalid'}]}),/övertid/);
+});
+test('K943 requires a clear negative lunch row and is not assumed to be income tax',()=>{
+ const start=html.indexOf('function parseSpec(raw)'),end=html.indexOf('function pdfRows(',start);
+ assert.ok(start>0&&end>start);
+ const parse=new Function(html.slice(start,end)+';return parseSpec')();
+ const r=parse('9001 Tabellskatt -9 001,00\nK943 Avdrag lunch −320,50\nAtt utbetala 28 678,50');
+ assert.equal(r.values.lunch,320.5);
+ assert.equal(r.values.skatt,9001);
+ assert.equal(r.values.netto,28678.50);
+ assert.equal(parse('K943 Annat -329,00').values.lunch,undefined);
+ assert.equal(parse('K943 Lunch 329,00').values.lunch,undefined);
+});
+test('OB is rounded for each rate and working day before monthly and annual totals',()=>{
+ const settings={...model.settings,lonHistory:[{from:'2020-01',amount:39100}],avtal:[{fran:'2000-01-01',typ:'unionen'}]};
+ const overrides=Object.fromEntries(Array.from({length:31},(_,i)=>['2026-10-'+String(i+1).padStart(2,'0'),'LEDIG']));
+ for(const d of ['05','06','07','08'])overrides['2026-10-'+d]='EM';
+ const s={...model,overrides,settings};
+ const obPay=ob.computeMonthOB(2026,9,overrides,39100,avtal.reglerFor(settings));
+ near(obPay.kr,4*260.67);
+ near(obPay.byTier[600],obPay.kr);
+ near(payroll.monthNetResult(s,2026,10).obKr,obPay.kr);
+ near(payroll.monthDayValues(s,2026,9,39100).reduce((a,d)=>a+d.ob,0),obPay.kr);
+});

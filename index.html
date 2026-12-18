@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<title>Min Ekonomi 5.4</title>
+<title>Min Ekonomi 5.5</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBFAF8">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -466,9 +466,7 @@ function MinEkonomi() {
         const workedSjuk = (0, sjuk_js_1.sickAdjustments)(state, viewY, viewM, currentFastLon); // det som arbetas in
         const workedVab = (0, sjuk_js_1.vabAdjustments)(state, viewY, viewM, currentFastLon);
         const engangsProcent = (0, lon_js_1.engangsRateForYear)(state, viewY);
-        const netto = g.facit
-            ? g.brutto - g.skatt + g.extra.net
-            : (0, skatt_js_1.netForMonth)(g.tabellGross, g.engangsGross, g.extra.net, state.settings, engangsProcent, viewY);
+        const {netto,lunch,skatt}=lon_js_1.payout(g,state.settings,viewY,engangsProcent);
         const monthCalc = {
             ...workedOB,
             // Schemats siffror (arbetad månad)
@@ -489,7 +487,7 @@ function MinEkonomi() {
             vab: g.vab,
             workedVab,
             bruttolon: g.brutto,
-            netto,
+            netto,lunch,skatt,
             facit: g.facit || null,
         };
         const familyTotal = (0, utgifter_js_1.sumExpenses)(state.familyExpenses, currentMonthKey);
@@ -1754,6 +1752,7 @@ function EncryptedBackupPanel({state,aterstall}){
 
 function SettingsSheet({ state, setState, onClose, aterstall, initialSection }) {
     const { settings } = state;
+    const mode55=skatt_js_1.taxMode(settings);
     const upd = (field, v) => setState((s) => ({ ...s, settings: { ...s.settings, [field]: v } }));
     const [showAddLon, setShowAddLon] = (0, react_1.useState)(false);
     const [avancerat, setAvancerat] = (0, react_1.useState)(false);
@@ -1925,9 +1924,9 @@ function SettingsSheet({ state, setState, onClose, aterstall, initialSection }) 
             react_1.default.createElement("div", { style: { fontSize: 11.5, color: tema_js_1.C.sub, marginTop: 6 } }, "Varje \u00E4ndring g\u00E4ller fr\u00E5n sin m\u00E5nad och fram\u00E5t. Tidigare \u00E5r r\u00E4knas om inte \u2014 de beh\u00E5ller den l\u00F6n som faktiskt g\u00E4llde d\u00E5.")),
         react_1.default.createElement(byggstenar_jsx_1.FieldRow, { label: "Skatt" },
             react_1.default.createElement("div", { style: { display: "flex", gap: tema_js_1.S.sm, marginBottom: tema_js_1.S.md } }, [
-                ["calc", "Beräknad"],
+                ["table35", "Tabell 35"],["estimate","Beräknad"],
                 ["flat", "Fast procent"],
-            ].map(([mode, label]) => (react_1.default.createElement("button", { key: mode, onClick: () => upd("taxMode", mode), style: {
+            ].map(([mode, label]) => (react_1.default.createElement("button", { key: mode,"aria-pressed":mode55===mode, onClick: () => upd("taxMode", mode), style: {
                     flex: 1,
                     padding: "10px 0",
                     borderRadius: 12,
@@ -1935,16 +1934,19 @@ function SettingsSheet({ state, setState, onClose, aterstall, initialSection }) 
                     fontWeight: 700,
                     fontSize: 13.5,
                     cursor: "pointer",
-                    background: settings.taxMode === mode ? tema_js_1.C.ink : tema_js_1.C.fill,
-                    color: settings.taxMode === mode ? tema_js_1.C.onInk : tema_js_1.C.text,
+                    background: mode55 === mode ? tema_js_1.C.ink : tema_js_1.C.fill,
+                    color: mode55 === mode ? tema_js_1.C.onInk : tema_js_1.C.text,
                 } }, label)))),
+            mode55==="table35"&&react_1.default.createElement("p",{className:"note55"},"Skatteverkets tabell 35, kolumn 1, för månadslön 2026 och 2027. Andra år använder en uppskattning. En sparad lönespecifikation har alltid företräde."),
+            mode55==="estimate"&&react_1.default.createElement("p",{className:"note55"},"Uppskattning med din marginalsats och ditt fasta avdrag. Justera dem under avancerade skatteinställningar."),
             settings.taxMode === "flat" ? (react_1.default.createElement(react_1.default.Fragment, null,
                 react_1.default.createElement("input", { type: "number", value: settings.skatt, onChange: (e) => upd("skatt", Number(e.target.value)), style: tema_js_1.inputStyle }),
                 react_1.default.createElement("div", { style: { fontSize: 11.5, color: tema_js_1.C.sub, marginTop: 6 } }, "Samma procent varje m\u00E5nad. Enkelt, men missar att skatten stiger med inkomsten."))) : (react_1.default.createElement(react_1.default.Fragment, null, avancerat && (react_1.default.createElement(react_1.default.Fragment, null,
+                mode55==="estimate"&&react_1.default.createElement(react_1.default.Fragment,null,
                 react_1.default.createElement("div", { style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, marginBottom: 6 } }, "Marginalsats (%)"),
                 react_1.default.createElement("input", { type: "number", step: "0.001", value: settings.tabellMarginal, onChange: (e) => upd("tabellMarginal", Number(e.target.value)), style: tema_js_1.inputStyle }),
                 react_1.default.createElement("div", { style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, margin: "10px 0 6px" } }, "Fast avdrag (kr/m\u00E5n)"),
-                react_1.default.createElement("input", { type: "number", value: settings.tabellAvdrag, onChange: (e) => upd("tabellAvdrag", Number(e.target.value)), style: tema_js_1.inputStyle }),
+                react_1.default.createElement("input", { type: "number", value: settings.tabellAvdrag, onChange: (e) => upd("tabellAvdrag", Number(e.target.value)), style: tema_js_1.inputStyle })),
                 react_1.default.createElement("div", { style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, margin: "10px 0 6px" } }, "Eng\u00E5ngsskatt"),
                 (() => {
                     // Visa vad automatiken landar på i år och nästa år, så man ser
@@ -1983,11 +1985,7 @@ function SettingsSheet({ state, setState, onClose, aterstall, initialSection }) 
                             rad(ar + 1))) : (react_1.default.createElement("input", { type: "number", value: settings.engangsskatt, onChange: (e) => upd("engangsskatt", Number(e.target.value)), style: { ...tema_js_1.inputStyle, marginTop: tema_js_1.S.sm } }))));
                 })(),
                 react_1.default.createElement("div", { style: { fontSize: 11.5, color: tema_js_1.C.sub, marginTop: 6, lineHeight: 1.45 } },
-                    "Anpassad mot dina tolv senaste l\u00F6nespecar \u2014 alla st\u00E4mmer inom 40 kr. Statlig skatt l\u00E4ggs p\u00E5 automatiskt \u00F6ver brytpunkten (",
-                    (0, hjalpare_js_1.fmt)((0, skatt_js_1.statligSkattFor)(new Date().getFullYear()).brytpunkt),
-                    " i \u00E5rsl\u00F6n, ",
-                    (0, skatt_js_1.statligSkattFor)(new Date().getFullYear()).ar,
-                    " \u00E5rs belopp). Eng\u00E5ngsskatten g\u00E4ller semestertill\u00E4gg, arbetstidsf\u00F6rkortning och retroaktiv l\u00F6n. Automatiskt l\u00E4ge f\u00F6ljer Skatteverkets eng\u00E5ngstabell: 34 % upp till 660 000 kr i \u00E5rsl\u00F6n 2026, 54 % \u00F6ver.",
+                    "Automatisk engångsskatt följer inkomstårets engångstabell för kolumn 1 och din beräknade årsinkomst.",
                     (0, arsskatt_js_1.regelAnmarkningar)(new Date().getFullYear()).length > 0 && (react_1.default.createElement("span", { style: { display: "block", color: tema_js_1.C.orange, fontWeight: 600, marginTop: 4 } }, (0, arsskatt_js_1.regelAnmarkningar)(new Date().getFullYear()).join(" ")))))))),
             react_1.default.createElement("div", { style: { marginTop: tema_js_1.S.md, padding: tema_js_1.S.md, background: tema_js_1.C.bg, borderRadius: 12 } },
                 react_1.default.createElement("div", { style: { ...tema_js_1.T.label, color: tema_js_1.C.faint, marginBottom: 6 } }, "Kontroll"),
@@ -2480,6 +2478,7 @@ function scan(state,today,options){
      if(parts.length&&parts[0][1]<0)detail+=" Störst minskning före skatt gäller "+parts[0][0].toLowerCase().replace(/^ob$/,"OB")+".";
      for(const [label,n] of parts)rows.push([label+" · före skatt",signed(n)]);
     }else detail+=" För månader med lönespec används sparade belopp.";
+    if(Math.abs(cur.lunch-prev.lunch)>=.01)rows.push(["Lunchavdrag · efter skatt",signed(prev.lunch-cur.lunch)]);
     const extra=cur.extra.net-prev.extra.net;
     if(Math.abs(extra)>=1)rows.push(["Extra netto",signed(extra)]);
     add("income",k,"pay","Lägre nettoinkomst",signed(cur.netto-prev.netto),detail,rows,"analysis",[Math.round(cur.netto),Math.round(prev.netto),cur.facit,prev.facit]);
@@ -2797,10 +2796,10 @@ function YearSummaryCard({ state, setState, year }) {
         const arFacit = (0, lonebas_js_1.facitFor)(state, String(year));
         if (arFacit) {
             brutto = arFacit.brutto;
-            netto = arFacit.brutto - arFacit.skatt;
+            netto = arFacit.brutto - arFacit.skatt - lonebas_js_1.lunchYear(state.settings,year);
         }
         const prev = (0, prognos_js_1.foregaendeAr)(state, year);
-        return { skatt: (0, arsskatt_js_1.skatteavrakning)(state, year), months, brutto, netto, fast, ob, overtid, extraG, extraN, facitAntal, arFacit, prev };
+        return { skatt: (0, arsskatt_js_1.skatteavrakning)(state, year), months, brutto, netto, lunch:lonebas_js_1.lunchYear(state.settings,year), fast, ob, overtid, extraG, extraN, facitAntal, arFacit, prev };
     }, [state, year]);
     const total = mode === "brutto" ? data.brutto : data.netto;
     const traff = (0, react_1.useMemo)(() => (0, kalkyler_js_1.prognosTraff)(state, year), [state, year]);
@@ -2834,6 +2833,8 @@ function YearSummaryCard({ state, setState, year }) {
                 ? "Helår enligt decemberspecen. Uppdelning per månad finns inte."
                 : `${data.facitAntal} ${data.facitAntal === 1 ? "månad" : "månader"} enligt lönespec, resten prognos.`,
             traff && ` Prognosen låg i snitt ${(0, hjalpare_js_1.fmt)(traff.snitt)} från specen${Math.abs(traff.riktning) > traff.snitt * 0.5 ? (traff.riktning > 0 ? ", oftast för lågt" : ", oftast för högt") : ""}.`)),
+        mode==="netto"&&data.lunch>0&&react_1.default.createElement("p",{className:"note55"},"Efter lunchavdrag på totalt "+hjalpare_js_1.fmtOre(data.lunch)+"."),
+        !data.arFacit&&data.facitAntal<12&&react_1.default.createElement("p",{className:"note55"},"Skatt för prognosen · "+skatt_js_1.taxLabel(state.settings,year)),
         mode === "brutto" && !data.arFacit && data.facitAntal === 0 && (react_1.default.createElement("div", { style: { display: "flex", gap: 6, marginTop: 14, flexWrap: "wrap" } }, [
             ["Fast lön", data.fast, tema_js_1.C.text],
             ["OB", data.ob, tema_js_1.C.orange],
@@ -3235,14 +3236,15 @@ function amountExplanation(kind,{state,year,month,monthCalc,familyTotal,privateT
   result.title="Så räknas din nettolön";result.label="Nettolön i appen";result.total=netto;
   if(facit){
    result.rows=[row("Bruttolön enligt lönespec",bruttolon),row("Skatt enligt lönespec",-g.skatt)];
-   result.note="Appen använder de sparade bruttolöne- och skattebeloppen. Eventuella skattefria ersättningar eller avdrag på lönespecen kan göra att faktiskt utbetalt belopp skiljer sig. Öppna löneavstämningen för att jämföra.";
+   result.note="Bruttolön och skatt kommer från sparad lönespecifikation. Lunchavdraget räknas separat efter skatt.";
   }else{
    const [ry,rm]=lonebas_js_1.rorligtSourceMonth(state,year,month);
    const source=hjalpare_js_1.MONTHS[rm]+" "+ry;
    result.rows=[row("Fast lön",g.fastLon),row("OB · "+source,g.ob.kr),row("Övertid · "+source,g.ot.kr),row("Extra bruttoinkomster",g.extra.gross),row("Sjukavdrag",-g.sjuk.avdrag),row("Sjuklön på OB",g.sjuk.obKvar),row("VAB-avdrag",-g.vab.avdrag),row("Semestertillägg",g.semesterKr),row("Arbetstidsförkortning",g.atfKr),row("Övriga engångsbelopp",g.extra.engangs||0)].filter((x,i)=>i<3||x.value!==0);
-   result.rows.push({...row("Bruttolön",bruttolon),subtotal:true},row("Beräknad skatt",netto-bruttolon-g.extra.net));
-   result.note="Prognos från appens befintliga löneberäkning. Rörliga lönedelar visas med intjänandemånad, inte bara utbetalningsmånad.";
+   result.rows.push({...row("Bruttolön",bruttolon),subtotal:true},row("Beräknad skatt",-monthCalc.skatt));
+   result.note=skatt_js_1.taxLabel(state.settings,year)+" · "+year+". "+(g.engangsGross?"Engångsskatt på "+monthCalc.engangsProcent+" % ingår. ":"")+"OB och övertid visas med månaden då du arbetade.";
   }
+  if(monthCalc.lunch)result.rows.push(row("Lunchavdrag",-monthCalc.lunch));
   if(g.extra.net)result.rows.push(row("Extra nettoinkomster",g.extra.net));
  }else if(kind==="expenses"){
   result.title="Dina utgifter";result.label="Min andel totalt";result.total=jagBetalar+privateTotal;
@@ -3268,14 +3270,43 @@ function amountExplanation(kind,{state,year,month,monthCalc,familyTotal,privateT
  }
  return result;
 }
-function AmountExplanationSheet({kind,context,onClose,onEdit,onReconcile}){
+function LunchEditor({context,setState}){
+ const h=react_1.default.createElement,{state,year,month,monthCalc}=context;
+ const key=hjalpare_js_1.monthKeyOf(year,month);
+ const current=monthCalc.lunch;
+ const [draft,write]=react_1.default.useState(null);
+ const [message,setMessage]=react_1.default.useState("");
+ const period=hjalpare_js_1.MONTHS[month].toLowerCase()+" "+year;
+ const amount=Number(String(draft).trim().replace(",","."));
+ const ok=/^\d{1,6}([,.]\d{1,2})?$/.test(String(draft).trim())&&Number.isFinite(amount);
+ const save=n=>{
+  setState(s=>({...s,settings:lonebas_js_1.withLunch(s.settings,key,n)}));
+  setMessage(n?"Lunchavdrag sparat för "+period+".":"Lunchavdrag borttaget.");
+  write(null);
+ };
+ return h("div",{className:"lunch55"},
+  draft===null?h("button",{className:"link55",type:"button",onClick:()=>{setMessage("");write(current?String(current).replace(".",","):"")}},current?"Ändra lunchavdrag":"Lägg till lunchavdrag"):
+  h("div",{className:"entry55"},
+   h("label",{className:"title55",htmlFor:"lunch55"},"Lunchavdrag (kr)"),
+   h("input",{id:"lunch55",inputMode:"decimal",autoComplete:"off",placeholder:"0,00",value:draft,onChange:e=>write(e.target.value)}),
+   h("small",null,"Dras efter skatt, bara på lönen i "+period+". Lägg inte in samma belopp som privat utgift."),
+   ok?h("div",{className:"line55","aria-live":"polite"},h("span",null,"Nytt netto"),h("strong",null,hjalpare_js_1.fmtOre(monthCalc.netto+current-amount))):
+    draft!==""&&h("small",{role:"alert"},"Skriv ett positivt belopp med högst två decimaler eller 0."),
+   h("div",{className:"actions55"},
+    h("button",{type:"button",onClick:()=>write(null)},"Avbryt"),
+    h("button",{type:"button",disabled:!ok||amount===current,onClick:()=>save(amount)},"Spara avdrag")),
+   current>0&&h("button",{className:"link55",type:"button",onClick:()=>save(0)},"Ta bort lunchavdrag")),
+  message&&h("small",{role:"status"},message));
+}
+function AmountExplanationSheet({kind,context,setState,onClose,onEdit,onReconcile}){
  const h=react_1.default.createElement;
  const d=amountExplanation(kind,context);
- const fmt=v=>Number.isFinite(v)?hjalpare_js_1.fmt(v):"—";
+ const fmt=v=>Number.isFinite(v)?(kind==="salary"?hjalpare_js_1.fmtOre(v):hjalpare_js_1.fmt(v)):"—";
  return h(byggstenar_jsx_1.Sheet,{title:d.title,onClose},
   h("div",{className:"me-explain-hero"},h("div",{className:"me-dash-kicker"},d.period),h("small",null,d.label),h("strong",null,fmt(d.total))),
   h("div",{className:"me-explain-rows"},d.rows.map((r,i)=>h("div",{key:i,className:"me-explain-row"+(r.subtotal?" subtotal":"")},h("span",null,r.label),h("strong",null,fmt(r.value))))),
   h("p",{className:"me-budget-note"},d.note),
+  kind==="salary"&&h(LunchEditor,{context,setState}),
   kind==="salary"&&h("button",{type:"button",style:{...tema_js_1.primaryBtnStyle,marginTop:14},onClick:onReconcile},"Öppna löneavstämning"),
   (kind==="remaining"||kind==="savings")&&h("button",{type:"button",style:{...tema_js_1.secondaryBtnStyle,marginTop:14},onClick:onEdit},"Visa budgetdetaljer"),
   h("button",{type:"button",style:{...tema_js_1.secondaryBtnStyle,marginTop:10},onClick:onClose},"Stäng"));
@@ -3777,7 +3808,7 @@ react_1.default.createElement(byggstenar_jsx_1.SectionLabel, { right: react_1.de
         nyhet==="home"&&h(EditHome,{layout,apply,close}),
         nyhet==="lon"&&h(nyheter_jsx_1.LoneAvstamningSheet,{key:currentMonthKey,state,setState,year:viewY,month:viewM,onClose:close}),
         nyhet==="wrapped"&&h(nyheter_jsx_1.WrappedSheet,{state,year:viewY,onClose:close}),
-        explain&&h(AmountExplanationSheet,{kind:explain,context:{state,year:viewY,month:viewM,monthCalc,familyTotal,privateTotal,jagBetalar,spending,forecast},onClose:()=>setExplain(null),onEdit:()=>{setExplain(null);setBudgetOpen(true);requestAnimationFrame(()=>document.querySelector(".me-budget-details")?.scrollIntoView({block:"start"}))},onReconcile:()=>{setExplain(null);setNyhet("lon")}}),
+        explain&&h(AmountExplanationSheet,{kind:explain,setState,context:{state,year:viewY,month:viewM,monthCalc,familyTotal,privateTotal,jagBetalar,spending,forecast},onClose:()=>setExplain(null),onEdit:()=>{setExplain(null);setBudgetOpen(true);requestAnimationFrame(()=>document.querySelector(".me-budget-details")?.scrollIntoView({block:"start"}))},onReconcile:()=>{setExplain(null);setNyhet("lon")}}),
         showAddIncome&&h(AddIncomeSheet,{monthLabel:months51[viewM]+" "+viewY,engangsskatt:monthCalc.engangsProcent,onClose:()=>setShowAddIncome(false),onSave:addIncome}));
 }
 // Extra inkomst: bonus (brutto, beskattas) eller skatteåterbäring (netto, orörd).
@@ -3948,7 +3979,7 @@ function holiday(state,from,until,limit,mode="long"){
   const pay=payKey(state,k);
   entries.push({k,s,pay,last:worked&&S.SHIFTS[s].overnight?plus(k,1):k,
    fixed:k<from||reserved.has(k)||!worked||!!L.facitFor(state,pay),
-   ob:worked?O.tiersToKr(O.obForShift(s,date(k),rules),basePay(state,k)):0});
+   ob:worked?O.shiftPay(O.obForShift(s,date(k),rules),basePay(state,k)):0});
  }
  const results=[];
  for(let i=0;i<entries.length;i++){
@@ -4040,7 +4071,7 @@ function compare(state,month,cycle=sample,week=0,salary=null){
     row.shifts++;
     row.hours+=S.shiftDurationHours(s);
     if(S.SHIFTS[s].overnight)row.nights++;
-    row.ob+=O.tiersToKr(O.obForShift(s,d,rules),wage);
+    row.ob+=O.shiftPay(O.obForShift(s,d,rules),wage);
    }
    row.net=fixed+row.ob-T.taxForMonth(fixed+row.ob,state.settings,monthParts(pay)[0]);
    rows.push(row);
@@ -4236,7 +4267,40 @@ const tema_js_1 = require("../ui/tema.js");
 const byggstenar_jsx_1 = require("../ui/byggstenar.jsx");
 // Egen skiftväljare. Systemets <select> renderas olika på varje telefon och gav
 // listan fel visuell tyngd; här blir valet i stället tydligt och färgkodat.
-function ShiftPickerSheet({ date, current, onPick, onClose, overtime, onAddOvertime, onRemoveOvertime, fastLon, initialTab, regler, settings, allOvertime=[] }) {
+const rateLabels={auto:"Automatisk",simple:"Enkel",qualified:"Kvalificerad"};
+function RatePicker({entry,salary,rate,choose,valid=true}){
+ const h=react_1.default.createElement;
+ const p=valid?ob_js_1.ratePreview(entry,salary,rate):null;
+ const fmt=hjalpare_js_1.fmtOre;
+ return h("div",{className:"pay55"},
+  h("div",{className:"title55"},"Ersättning för passet"),
+  h("div",{className:"switch55",role:"group","aria-label":"Ersättning för passet"},
+   Object.entries(rateLabels).map(([id,title])=>h("button",{key:id,type:"button","aria-pressed":rate===id,onClick:()=>choose(id)},title))),
+  h("small",null,rate==="auto"?"Vardagar 06–20 räknas som enkel övertid, övrig tid och röda dagar som kvalificerad.":"Gäller hela passet. Välj den ersättning som godkänts."),
+  p&&h("div",{className:"total55","aria-live":"polite"},
+   h("div",{className:"line55"},h("span",null,"Före skatt"),h("strong",null,fmt(p.kr))),
+   h("small",null,[[p.h94,"enkel"],[p.h72,"kvalificerad"]].filter(([n])=>n>0).map(([n,k])=>hjalpare_js_1.fmtH(n)+" "+k).join(" · ")),
+   rate!=="auto"&&h("div",{className:"diff55"},p.delta===0?"Samma som automatiskt":(p.delta>0?"+":"")+fmt(p.delta)+" jämfört med automatiskt")) );
+}
+function SavedOvertime({entry,salary,onRemove,onRate}){
+ const h=react_1.default.createElement;
+ const current=["simple","qualified"].includes(entry.rate)?entry.rate:"auto";
+ const [draft,setDraft]=react_1.default.useState(null);
+ const p=ob_js_1.ratePreview(entry,salary,current);
+ return h("div",{className:"entry55"},
+  h("div",{className:"line55"},
+   h("strong",null,entry.start+"–"+entry.end),
+   h("strong",null,hjalpare_js_1.fmtOre(p.kr)),
+   h(byggstenar_jsx_1.TaBortKnapp,{onClick:()=>onRemove(entry.id),label:"Ta bort övertiden"})),
+  h("small",null,hjalpare_js_1.fmtH(p.totalHours)+" · "+rateLabels[current]),
+  draft===null?h("button",{type:"button",className:"link55",onClick:()=>setDraft(current)},"Ändra ersättning"):
+  h(react_1.default.Fragment,null,
+   h(RatePicker,{entry,salary,rate:draft,choose:setDraft}),
+   h("div",{className:"actions55"},
+    h("button",{type:"button",onClick:()=>setDraft(null)},"Avbryt"),
+    h("button",{type:"button",disabled:draft===current,onClick:()=>{onRate(entry,draft);setDraft(null)}},"Spara ersättning"))));
+}
+function ShiftPickerSheet({ date, current, onPick, onClose, overtime, onAddOvertime, onRate, onRemoveOvertime, fastLon, initialTab, regler, settings, allOvertime=[] }) {
     const wd = (date.getUTCDay() + 6) % 7;
     const title = `${date.getUTCDate()} ${hjalpare_js_1.MONTHS[date.getUTCMonth()].toLowerCase()} · ${hjalpare_js_1.WEEKDAYS_SHORT[wd].toLowerCase()}`;
     const planned = (0, schema_js_1.baseShiftForDate)(date, regler);
@@ -4253,11 +4317,9 @@ function ShiftPickerSheet({ date, current, onPick, onClose, overtime, onAddOvert
     const [otOpen, setOtOpen] = (0, react_1.useState)(false);
     const [otStart, setOtStart] = (0, react_1.useState)(shiftEnd);
     const [otEnd, setOtEnd] = (0, react_1.useState)((0, ob_js_1.addHoursToTime)(shiftEnd, 2));
-    const preview = (0, react_1.useMemo)(() => {
-        if(!otStart||!otEnd||otStart===otEnd)return {totalHours:0,h94:0,h72:0,kr:0};
-        const r=ob_js_1.overtimeForEntry(otDay,otStart,otEnd);
-        return {...r,kr:r.h94*(payBase/94)+r.h72*(payBase/72)};
-    }, [otDay,otStart,otEnd,payBase]);
+    const entry={date:otDay,start:otStart,end:otEnd};
+    const valid=!!(otStart&&otEnd&&otStart!==otEnd);
+    const preview=valid?ob_js_1.ratePreview(entry,payBase,rate):{totalHours:0};
     const clash=preview.totalHours>0&&ob_js_1.overlaps(allOvertime,otDay,otStart,otEnd);
     // Två flikar i stället för en lång lista: att byta pass och att lägga till
     // övertid är olika ärenden, och övertiden hamnade annars längst ned efter
@@ -4268,7 +4330,7 @@ function ShiftPickerSheet({ date, current, onPick, onClose, overtime, onAddOvert
         const active = current === k;
         // Vad passet skulle ge i OB just den här dagen — svarar på frågan
         // "lönar det sig att ta det här extrapasset?" utan att man behöver räkna.
-        const varde = (0, schema_js_1.isWorkedShift)(k) ? (0, ob_js_1.tiersToKr)((0, ob_js_1.obForShift)(k, date, regler), fastLon) : 0;
+        const varde = (0, schema_js_1.isWorkedShift)(k) ? (0, ob_js_1.shiftPay)((0, ob_js_1.obForShift)(k, date, regler), fastLon) : 0;
         return (react_1.default.createElement("button", { onClick: () => onPick(k), style: {
                 display: "flex",
                 alignItems: "center",
@@ -4336,30 +4398,8 @@ function ShiftPickerSheet({ date, current, onPick, onClose, overtime, onAddOvert
                         "Passet slutar ",
                         schema_js_1.SHIFTS[current].end,
                         "."))))),
-            overtime.map((e) => {
-                const r = (0, ob_js_1.overtimeForEntry)(e.date, e.start, e.end);
-                const kr = r.h94 * (fastLon / 94) + r.h72 * (fastLon / 72);
-                return (react_1.default.createElement("div", { key: e.id, style: {
-                        display: "flex",
-                        alignItems: "center",
-                        gap: tema_js_1.S.sm,
-                        padding: `${tema_js_1.S.md}px`,
-                        borderRadius: 14,
-                        border: `1px solid ${tema_js_1.C.divider}`,
-                        marginBottom: tema_js_1.S.sm,
-                    } },
-                    react_1.default.createElement("span", { style: { flex: 1, minWidth: 0 } },
-                        react_1.default.createElement("span", { style: { display: "block", ...tema_js_1.T.strong, fontVariantNumeric: "tabular-nums" } },
-                            e.start,
-                            "\u2013",
-                            e.end),
-                        react_1.default.createElement("span", { style: { display: "block", fontSize: 11.5, color: tema_js_1.C.faint, marginTop: 1 } },
-                            (0, hjalpare_js_1.fmtH)(r.totalHours),
-                            r.h94 > 0 && r.h72 > 0 ? ` · ${(0, hjalpare_js_1.fmtH)(r.h94)} /94 · ${(0, hjalpare_js_1.fmtH)(r.h72)} /72` : r.h94 > 0 ? " · /94" : " · /72")),
-                    react_1.default.createElement("span", { style: { ...tema_js_1.T.strong, color: tema_js_1.C.purple, fontVariantNumeric: "tabular-nums" } }, (0, hjalpare_js_1.fmt)(kr)),
-                    react_1.default.createElement(byggstenar_jsx_1.TaBortKnapp, { onClick: () => onRemoveOvertime(e.id), label: "Ta bort \u00F6vertiden" })));
-            }),
-            !otOpen ? (react_1.default.createElement("button", { onClick: () => {setSavedDay(null);setOtOpen(true);}, style: tema_js_1.secondaryBtnStyle }, "+ L\u00E4gg till \u00F6vertid")) : (react_1.default.createElement("div", { style: { border: `1px solid ${tema_js_1.C.divider}`, borderRadius: 14, padding: tema_js_1.S.md } },
+            overtime.map((e,i)=>react_1.default.createElement(SavedOvertime,{key:e.id||i,entry:e,salary:fastLon,onRemove:onRemoveOvertime,onRate})),
+            !otOpen ? (react_1.default.createElement("button", { onClick: () => {setSavedDay(null);setRate("auto");setOtOpen(true);}, style: tema_js_1.secondaryBtnStyle }, "+ L\u00E4gg till \u00F6vertid")) : (react_1.default.createElement("div", { style: { border: `1px solid ${tema_js_1.C.divider}`, borderRadius: 14, padding: tema_js_1.S.md } },
                 react_1.default.createElement("label",{className:"tl-field",style:{marginBottom:12}},"Övertiden börjar",
                     react_1.default.createElement("select",{value:otDay,onChange:e=>setOtDay(e.target.value),style:tema_js_1.inputStyle},
                     react_1.default.createElement("option",{value:dKey},dKey+(overnight?" · passets startdag":"")),
@@ -4371,29 +4411,13 @@ function ShiftPickerSheet({ date, current, onPick, onClose, overtime, onAddOvert
                     react_1.default.createElement("div", { style: { flex: 1 } },
                         react_1.default.createElement("div", { style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, marginBottom: 4 } }, "Till"),
                         react_1.default.createElement("input", { type: "time", value: otEnd, onChange: (e) => setOtEnd(e.target.value), style: tema_js_1.inputStyle }))),
-                react_1.default.createElement("div", { style: {
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "baseline",
-                        marginTop: tema_js_1.S.md,
-                        padding: `${tema_js_1.S.sm}px ${tema_js_1.S.md}px`,
-                        background: tema_js_1.C.bg,
-                        borderRadius: 10,
-                    } },
-                    react_1.default.createElement("span", { style: { ...tema_js_1.T.small, color: tema_js_1.C.sub } },
-                        (0, hjalpare_js_1.fmtH)(preview.totalHours),
-                        preview.h94 > 0 && preview.h72 > 0
-                            ? ` · ${(0, hjalpare_js_1.fmtH)(preview.h94)} /94 · ${(0, hjalpare_js_1.fmtH)(preview.h72)} /72`
-                            : preview.h94 > 0
-                                ? " · /94"
-                                : " · /72"),
-                    react_1.default.createElement("span", { style: { ...tema_js_1.T.strong, color: tema_js_1.C.purple, fontVariantNumeric: "tabular-nums" } }, (0, hjalpare_js_1.fmt)(preview.kr))),
+                react_1.default.createElement(RatePicker,{entry,salary:payBase,rate,choose:setRate,valid}),
                 (clash||!preview.totalHours)&&react_1.default.createElement("p",{role:"alert",style:{fontSize:13,color:tema_js_1.C.red}},clash?"Tiden överlappar redan registrerad övertid.":"Välj olika start- och sluttider."),
                 react_1.default.createElement("div", { style: { display: "flex", gap: tema_js_1.S.sm, marginTop: tema_js_1.S.md } },
                     react_1.default.createElement("button", { onClick: () => setOtOpen(false), style: { ...tema_js_1.secondaryBtnStyle, flex: 1 } }, "Avbryt"),
                     react_1.default.createElement("button", { onClick: () => {
                             if(clash||!preview.totalHours)return;
-                            onAddOvertime({ date: otDay, start: otStart, end: otEnd });
+                            onAddOvertime(rate==="auto"?entry:{...entry,rate});
                             if(otDay!==dKey)setSavedDay(otDay);
                             setOtOpen(false);
                         }, disabled: clash||!preview.totalHours, style: {
@@ -4456,12 +4480,12 @@ function DayDetail({ d, overrides, fastLon, ot, idag, onByt, onOvertid, regler }
     const worked = (0, schema_js_1.isWorkedShift)(sh);
     const franvaro = !!sh && !worked && sh !== "LEDIG";
     const parts = worked ? (0, ob_js_1.obSegments)(sh, d, fastLon, regler) : [];
-    const obKr = worked ? (0, ob_js_1.tiersToKr)((0, ob_js_1.obForShift)(sh, d, regler), fastLon) : 0;
+    const obKr = worked ? (0, ob_js_1.shiftPay)((0, ob_js_1.obForShift)(sh, d, regler), fastLon) : 0;
     const obH = parts.reduce((a, p) => a + p.hours, 0);
     let otH = 0;
     let otKr = 0;
     for (const e of ot) {
-        const r = (0, ob_js_1.overtimeForEntry)(e.date, e.start, e.end);
+        const r = (0, ob_js_1.overtimeForEntry)(e.date, e.start, e.end, e.rate);
         otH += r.totalHours;
         otKr += r.h94 * (fastLon / 94) + r.h72 * (fastLon / 72);
     }
@@ -4574,7 +4598,7 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [viewY, viewM]);
     const valdDag = days.find((d) => (0, hjalpare_js_1.dateKey)(d) === valdKey) || null;
-    const monthParts = (0, ob_js_1.tierParts)(monthCalc.tiers, currentFastLon);
+    const monthParts = (0, ob_js_1.tierParts)(monthCalc.tiers, currentFastLon, monthCalc.byTier);
     // Övertiden grupperas per datum så att varje rad kan visa sin egen.
     const otByDate = (0, react_1.useMemo)(() => {
         const map = {};
@@ -4709,10 +4733,13 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
                     react_1.default.createElement("br", null),
                     react_1.default.createElement("span", { style: { color: tema_js_1.C.faint } }, "Tryck p\u00E5 en dag i schemat f\u00F6r att l\u00E4gga till."))) : (react_1.default.createElement(react_1.default.Fragment, null,
                     otThisMonth.map((e, idx) => {
-                        const r = (0, ob_js_1.overtimeForEntry)(e.date, e.start, e.end);
+                        const r = (0, ob_js_1.overtimeForEntry)(e.date, e.start, e.end, e.rate);
                         const kr = r.h94 * (currentFastLon / 94) + r.h72 * (currentFastLon / 72);
                         const [, , dd] = e.date.split("-");
-                        return (react_1.default.createElement("div", { key: e.id, style: {
+                        return (react_1.default.createElement("button", {type:"button",className:"otRow55", key: e.id, "aria-label":"Visa övertid "+e.date+" "+e.start+"–"+e.end, onClick:()=>{
+                            const date=new Date(e.date+"T00:00:00Z");
+                            setPicker({date,current:schema_js_1.shiftForDate(date,overrides,regler)||"LEDIG",tab:"ot"});
+                        },style: {
                                 display: "flex",
                                 alignItems: "center",
                                 gap: tema_js_1.S.sm,
@@ -4725,7 +4752,7 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
                                     e.start,
                                     "\u2013",
                                     e.end),
-                                react_1.default.createElement("span", { style: { display: "block", fontSize: 11, color: tema_js_1.C.faint } }, (0, hjalpare_js_1.fmtH)(r.totalHours))),
+                                react_1.default.createElement("span", { style: { display: "block", fontSize: 11, color: tema_js_1.C.faint } }, (0, hjalpare_js_1.fmtH)(r.totalHours)," · ",rateLabels[e.rate]||rateLabels.auto)),
                             react_1.default.createElement("span", { style: { ...tema_js_1.T.strong, color: tema_js_1.C.purple, fontVariantNumeric: "tabular-nums" } }, (0, hjalpare_js_1.fmt)(kr))));
                     }),
                     react_1.default.createElement("div", { style: {
@@ -4739,7 +4766,13 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
                         react_1.default.createElement("span", { style: { ...tema_js_1.T.strong, fontVariantNumeric: "tabular-nums" } }, (0, hjalpare_js_1.fmt)(monthCalc.workedOvertidKr ?? monthCalc.overtidKr))))))) }),
         react_1.default.createElement(require("./oversikt.jsx").Work51,{state,setState,year:viewY,month:viewM,fastLon:currentFastLon}),
         react_1.default.createElement(Skiftaret, { state: state, year: viewY }),
-        picker && (react_1.default.createElement(ShiftPickerSheet, { date: picker.date, current: picker.current, initialTab: picker.tab, settings:state.settings, allOvertime:state.overtimeEntries, fastLon: currentFastLon, regler: regler, overtime: (state.overtimeEntries || []).filter((e) => e.date === (0, hjalpare_js_1.dateKey)(picker.date)), onAddOvertime: (entry) => setState((st) => ({ ...st, overtimeEntries: [...(st.overtimeEntries || []), { id: (0, hjalpare_js_1.uid)(), ...entry }] })), onRemoveOvertime: (id) => setState((st) => ({ ...st, overtimeEntries: st.overtimeEntries.filter((e) => e.id !== id) })), onClose: () => setPicker(null), onPick: (val) => {
+        picker && (react_1.default.createElement(ShiftPickerSheet, { date: picker.date, current: picker.current, initialTab: picker.tab, settings:state.settings, allOvertime:state.overtimeEntries, fastLon: currentFastLon, regler: regler, overtime: (state.overtimeEntries || []).filter((e) => e.date === (0, hjalpare_js_1.dateKey)(picker.date)), onAddOvertime: (entry) => setState((st) => ({ ...st, overtimeEntries: [...(st.overtimeEntries || []), { id: (0, hjalpare_js_1.uid)(), ...entry }] })), onRate:(item,rate)=>setState(st=>({...st,overtimeEntries:st.overtimeEntries.map(e=>{
+                    if(e!==item)return e;
+                    const next={...e};
+                    if(rate==="auto")delete next.rate;
+                    else next.rate=rate;
+                    return next;
+                })})), onRemoveOvertime: (id) => setState((st) => ({ ...st, overtimeEntries: st.overtimeEntries.filter((e) => e.id !== id) })), onClose: () => setPicker(null), onPick: (val) => {
                 setDayShift(picker.date, val);
                 setPicker(null);
             } }))));
@@ -4800,6 +4833,8 @@ function tolkaData(parsed) {
         const anchorYear = Number((migratedSettings.startsaldoMonth || "").slice(0, 4)) || new Date().getFullYear();
         migratedSettings = { ...migratedSettings, lonHistory: (0, lonebas_js_1.migrateLonHistory)(migratedSettings, anchorYear) };
     }
+    if(!migratedSettings.taxMode&&(migratedSettings.tabellMarginal!=null||migratedSettings.tabellAvdrag!=null))
+        migratedSettings={...migratedSettings,taxMode:"calc"};
     return {
         ...tillstand_js_1.DEFAULT_STATE,
         ...parsed,
@@ -4840,6 +4875,12 @@ function tolkaSakerhetskopia(text) {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || !parsed.settings || typeof parsed.settings !== "object" || Array.isArray(parsed.settings)) {
         throw new Error("Filen saknar giltiga inställningar och verkar inte vara en säkerhetskopia.");
     }
+    const lunch=parsed.settings.lunchByMonth;
+    if(lunch!==undefined&&(!lunch||typeof lunch!=="object"||Array.isArray(lunch)||Object.entries(lunch).some(([k,v])=>
+        !/^\d{4}-(0[1-9]|1[0-2])$/.test(k)||!Number.isFinite(v)||v<0||v>999999.99)))
+        throw new Error("Kontrollera lunchavdragen i kopian.");
+    if(Array.isArray(parsed.overtimeEntries)&&parsed.overtimeEntries.some(e=>e?.rate!==undefined&&!["auto","simple","qualified"].includes(e.rate)))
+        throw new Error("Kontrollera övertidens ersättningsnivå i kopian.");
     // Reject malformed known histories rather than silently accepting a copy
     // that may fail when rendered. Missing fields are allowed for older copies.
     const kontrolleraHistorik = (value, label) => {
@@ -5060,7 +5101,7 @@ function skatteavrakning(state, year) {
     for (let m = 0; m < 12; m++) {
         const r = (0, prognos_js_1.monthNetResult)(state, year, m);
         brutto += r.brutto;
-        dragen += r.brutto - (r.netto - (r.extra.net || 0));
+        dragen += r.skatt;
     }
     // En årsspec från december ersätter månadernas summa.
     const ar = (0, lonebas_js_1.facitFor)(state, String(year));
@@ -5476,6 +5517,13 @@ const lonebas_js_1 = require("./lonebas.js");
 const sjuk_js_1 = require("./sjuk.js");
 const semester_js_1 = require("./semester.js");
 const skatt_js_1 = require("./skatt.js");
+function payout(g,settings,year,pct){
+    const lunch=lonebas_js_1.lunchFor(settings,g.mKey);
+    const afterTax=g.facit?g.brutto-g.skatt:
+        skatt_js_1.netForMonth(g.tabellGross,g.engangsGross,0,settings,pct,year);
+    return {netto:afterTax+g.extra.net-lunch,skatt:g.facit?g.skatt:g.brutto-afterTax,lunch};
+}
+exports.payout=payout;
 function monthGross(state, year, monthIdx) {
     const { settings } = state;
     const mKey = (0, hjalpare_js_1.monthKeyOf)(year, monthIdx);
@@ -5615,6 +5663,20 @@ function rorligtSourceMonth(state, year, monthIdx) {
     const lag = state.settings.rorligtEfterskott === false ? 0 : 1;
     return (0, hjalpare_js_1.shiftMonth)(year, monthIdx, -lag);
 }
+function lunchFor(settings,key){
+    const amount=settings.lunchByMonth?.[key];
+    return typeof amount==="number"&&Number.isFinite(amount)&&amount>0?hjalpare_js_1.ore(amount):0;
+}
+exports.lunchFor=lunchFor;
+exports.lunchYear=(settings,year)=>Array.from({length:12},(_,m)=>lunchFor(settings,hjalpare_js_1.monthKeyOf(year,m))).reduce((a,b)=>a+b,0);
+exports.withLunch=function(settings,key,amount){
+    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(key)||!Number.isFinite(amount)||amount<0||amount>999999.99)
+        throw new Error("Kontrollera månad och lunchavdrag.");
+    const lunchByMonth={...settings.lunchByMonth};
+    if(amount>0)lunchByMonth[key]=hjalpare_js_1.ore(amount);
+    else delete lunchByMonth[key];
+    return {...settings,lunchByMonth};
+};
 // Nycklarna är "ÅÅÅÅ-MM" för en månad och "ÅÅÅÅ" för ett helt år.
 function facitFor(state, key) {
     const f = ((state && state.lonFacit) || {})[key];
@@ -5674,7 +5736,8 @@ function loneAvstamning(state, y, m, actual = {}) {
         ['fast', 'Fast lön', g.fastLon, 'kr'], ['ob', 'OB-belopp', g.ob.kr, 'kr'],
         ...[600, 480, 400, 300, 150].map(d => ['ob' + d, 'OB /' + d, g.ob.tiers[d] || 0, 'h']),
         ['ot', 'Övertid totalt', g.ot.kr, 'kr'], ['h94', 'Enkel övertid /94', g.ot.h94, 'h'], ['h72', 'Kvalificerad /72', g.ot.h72, 'h'],
-        ['brutto', 'Skattepliktig bruttolön', g.brutto, 'kr'], ['skatt', 'Skatt', g.brutto + g.extra.net - n.netto, 'kr'],
+        ['brutto', 'Skattepliktig bruttolön', g.brutto, 'kr'], ['skatt', 'Skatt', n.skatt, 'kr'],
+        ['lunch', 'Lunchavdrag', n.lunch, 'kr'],
         ['netto', 'Utbetalt', n.netto - g.extra.net, 'kr']
     ];
     // Faktisk utbetalning inkluderar lönebeskedets egna nettojusteringar, inte privata extra inkomster.
@@ -5705,7 +5768,7 @@ function wrappedYear(state, y, now = new Date()) {
         const [ey, em] = e.date.split('-').map(Number);
         if (ey !== y || em > count)
             continue;
-        const r = (0, ob_js_1.overtimeForEntry)(e.date, e.start, e.end);
+        const r = (0, ob_js_1.overtimeForEntry)(e.date, e.start, e.end, e.rate);
         const lon = (0, lonebas_js_1.fastLonForMonth)(state.settings, y, em - 1);
         const kr = r.h94 * lon / 94 + r.h72 * lon / 72;
         if (!best || kr > best.kr)
@@ -5715,7 +5778,7 @@ function wrappedYear(state, y, now = new Date()) {
     const prior = (0, lonebas_js_1.facitFor)(state, String(y - 1));
     const annual = count === 12 ? (0, lonebas_js_1.facitFor)(state, String(y)) : null;
     const brutto = annual ? Number(annual.brutto) : sum('brutto');
-    const netto = annual ? Number(annual.brutto) - Number(annual.skatt) : sum('netto');
+    const netto = annual ? Number(annual.brutto) - Number(annual.skatt) - lonebas_js_1.lunchYear(state.settings,y) : sum('netto');
     return { count, months, brutto, netto, obHours, otHours, best, bestDay, spar: sum('spar'), bestMonth: months.reduce((a, r) => !a || r.spar > a.spar ? r : a, null), verified: months.filter(r => r.facit).length, annual: !!annual, prior: count === 12 && prior ? Number(prior.brutto) : null };
 }
 
@@ -5762,7 +5825,7 @@ function obSegments(shiftKey, date, fastLon, regler) {
     }
     return out.map((sgm) => ({
         ...sgm,
-        kr: sgm.hours * (fastLon / sgm.tier),
+        kr: lineOre(sgm.hours,sgm.tier,fastLon)/100,
         ...TIER_META[sgm.tier],
     }));
 }
@@ -5776,12 +5839,26 @@ const TIER_META = {
     150: { label: "Storhelg", name: "Storhelg", color: "#A32C21" },
 };
 const TIER_ORDER = [600, 480, 400, 300, 150];
+function lineOre(hours,divisor,salary){
+    // Hela minuter och lön i öre undviker flyttalsfel vid ett halvt öre.
+    return Math.round(Math.round(hours*60)*Math.round(salary*100)/(divisor*60));
+}
+function shiftPay(tiers,salary){
+    return TIER_ORDER.reduce((sum,t)=>sum+lineOre(tiers[t]||0,t,salary),0)/100;
+}
+exports.shiftPay=shiftPay;
+function monthLines(shifts,salary){
+    const amounts={};
+    for(const t of TIER_ORDER)amounts[t]=shifts.reduce((sum,ob)=>sum+lineOre(ob[t]||0,t,salary),0)/100;
+    return amounts;
+}
+const totalLines=lines=>hjalpare_js_1.ore(Object.values(lines).reduce((sum,v)=>sum+v,0));
 // Plockar ut de nivåer som faktiskt har timmar, i ordning.
-function tierParts(ob, fastLon) {
+function tierParts(ob, fastLon, amounts) {
     return TIER_ORDER.filter((t) => ob[t] > 0.001).map((t) => ({
         tier: t,
         hours: ob[t],
-        kr: ob[t] * (fastLon / t),
+        kr: amounts?.[t]??lineOre(ob[t],t,fastLon)/100,
         ...TIER_META[t],
     }));
 }
@@ -5854,7 +5931,7 @@ exports.overlaps=function(entries,day,start,end){
         return a<y&&b>x;
     });
 };
-function overtimeForEntry(dateStr, startStr, endStr) {
+function overtimeForEntry(dateStr, startStr, endStr, rate="auto") {
     const [y, mo, da] = dateStr.split("-").map(Number);
     const base = (0, hjalpare_js_1.toUTCDate)(y, mo - 1, da);
     const [sh, sm] = startStr.split(":").map(Number);
@@ -5881,8 +5958,18 @@ function overtimeForEntry(dateStr, startStr, endStr) {
             h72 += dur;
         cursor = segEnd;
     }
+    if(rate==="simple")return {h94:h94+h72,h72:0,totalHours:h94+h72};
+    if(rate==="qualified")return {h94:0,h72:h94+h72,totalHours:h94+h72};
     return { h94, h72, totalHours: h94 + h72 };
 }
+// Förhandsvisning och sparat pass använder samma tider och grundlön.
+exports.ratePreview=function(entry,salary,rate){
+    const {date,start,end}=entry;
+    const auto=overtimeForEntry(date,start,end);
+    const chosen=overtimeForEntry(date,start,end,rate);
+    const gross=r=>salary*(r.h94/94+r.h72/72);
+    return {...chosen,kr:gross(chosen),delta:hjalpare_js_1.ore(gross(chosen)-gross(auto))};
+};
 // OB-TIMMAR beror bara på schemat, inte på lönen. De är dyra att räkna fram
 // (minut för minut) men ändras bara när du redigerar ett pass, så de cachas per
 // schema-objekt. Kronorna räknas sedan fram med en multiplikation, vilket gör
@@ -5901,6 +5988,7 @@ function computeMonthOBHours(year, month, overrides, regler) {
         return cached;
     const acc = { 600: 0, 480: 0, 400: 0, 300: 0, 150: 0 };
     const lostTiers = { 600: 0, 480: 0, 400: 0, 300: 0, 150: 0 };
+    const paid=[],missed=[];
     let shiftsCount = 0;
     let workedHours = 0;
     const absenceDays = { SEMESTER: 0, SJUK: 0, VAB: 0 };
@@ -5914,6 +6002,7 @@ function computeMonthOBHours(year, month, overrides, regler) {
                 const planned = (0, schema_js_1.baseShiftForDate)(d, regler);
                 if ((0, schema_js_1.isWorkedShift)(planned)) {
                     const p = obForShift(planned, d, regler);
+                    missed.push(p);
                     for (const t of TIER_ORDER)
                         lostTiers[t] += p[t] || 0;
                 }
@@ -5923,10 +6012,12 @@ function computeMonthOBHours(year, month, overrides, regler) {
         shiftsCount++;
         workedHours += (0, schema_js_1.shiftDurationHours)(shift);
         const ob = obForShift(shift, d, regler);
+        paid.push(ob);
         for (const t of TIER_ORDER)
             acc[t] += ob[t] || 0;
     }
     const result = {
+        paid,missed,
         tiers: acc,
         lostTiers,
         totalHours: TIER_ORDER.reduce((sum, t) => sum + acc[t], 0),
@@ -5947,14 +6038,15 @@ function tiersToKr(tiers, fastLon) {
 /** @param {number} year @param {number} month @param {Object} overrides @param {number} fastLon @param {Regler} regler */
 function computeMonthOB(year, month, overrides, fastLon, regler) {
     const h = computeMonthOBHours(year, month, overrides, regler);
+    const byTier=monthLines(h.paid,fastLon);
     return {
         tiers: h.tiers,
-        kr: tiersToKr(h.tiers, fastLon),
+        byTier,kr:totalLines(byTier),
         totalHours: h.totalHours,
         shiftsCount: h.shiftsCount,
         workedHours: h.workedHours,
         absenceDays: h.absenceDays,
-        lostOBKr: tiersToKr(h.lostTiers, fastLon),
+        lostOBKr:totalLines(monthLines(h.missed,fastLon)),
     };
 }
 function computeMonthOvertime(year, month, entries, fastLon) {
@@ -5962,7 +6054,7 @@ function computeMonthOvertime(year, month, entries, fastLon) {
     for (const e of entries) {
         const [ey, em] = e.date.split("-").map(Number);
         if (ey === year && em - 1 === month) {
-            const r = overtimeForEntry(e.date, e.start, e.end);
+            const r = overtimeForEntry(e.date, e.start, e.end, e.rate);
             h94 += r.h94;
             h72 += r.h72;
         }
@@ -6036,15 +6128,13 @@ function monthNetResult(state, year, monthIdx) {
     const g = (0, lon_js_1.monthGross)(state, year, monthIdx);
     const pct = (0, lon_js_1.engangsRateForYear)(state, year);
     // En månad med lönespec har redan sin riktiga skatt — inget ska räknas.
-    const netto = g.facit
-        ? g.brutto - g.skatt + g.extra.net
-        : (0, skatt_js_1.netForMonth)(g.tabellGross, g.engangsGross, g.extra.net, settings, pct, year);
+    const {netto,lunch,skatt}=lon_js_1.payout(g,settings,year,pct);
     const family = (0, utgifter_js_1.sumExpenses)(state.familyExpenses, g.mKey);
     const priv = (0, utgifter_js_1.sumExpenses)(state.privateExpenses, g.mKey);
     const jag = Math.max(0, family - (0, utgifter_js_1.lindaForMonth)(state, g.mKey));
     const spending = Number((state.spendingByMonth || {})[g.mKey]) || 0;
     return {
-        netto, brutto: g.brutto, extra: g.extra, spending,
+        netto, lunch, skatt, brutto: g.brutto, extra: g.extra, spending,
         spar: netto - jag - priv - spending,
         jag, priv, family, engangsProcent: pct, facit: !!g.facit,
         fastLon: g.fastLon, obKr: g.ob.kr, overtidKr: g.ot.kr, semesterKr: g.semesterKr, atfKr: g.atfKr,
@@ -6118,7 +6208,7 @@ function computeForecastRows(state, viewY) {
 function foregaendeAr(state, year, nuAr = new Date().getFullYear()) {
     const ar = (0, lonebas_js_1.facitFor)(state, String(year - 1));
     if (ar)
-        return { brutto: ar.brutto, netto: ar.brutto - ar.skatt, kalla: "lönespec" };
+        return { brutto: ar.brutto, netto: ar.brutto - ar.skatt - lonebas_js_1.lunchYear(state.settings,year-1), kalla: "lönespec" };
     let b = 0, n = 0, harFacit = false;
     for (let m = 0; m < 12; m++) {
         const r = monthNetResult(state, year - 1, m);
@@ -6144,14 +6234,14 @@ function foregaendeAr(state, year, nuAr = new Date().getFullYear()) {
 function monthDayValues(state, year, month, fastLon) {
     const otByDate = {};
     for (const e of state.overtimeEntries || []) {
-        const r = (0, ob_js_1.overtimeForEntry)(e.date, e.start, e.end);
+        const r = (0, ob_js_1.overtimeForEntry)(e.date, e.start, e.end, e.rate);
         otByDate[e.date] = (otByDate[e.date] || 0) + r.h94 * (fastLon / 94) + r.h72 * (fastLon / 72);
     }
     const regler = (0, avtal_js_1.reglerFor)(state.settings);
     const out = [];
     for (const d of (0, hjalpare_js_1.daysInMonth)(year, month)) {
         const sh = (0, schema_js_1.shiftForDate)(d, state.overrides, regler);
-        const ob = (0, schema_js_1.isWorkedShift)(sh) ? (0, ob_js_1.tiersToKr)((0, ob_js_1.obForShift)(sh, d, regler), fastLon) : 0;
+        const ob = (0, schema_js_1.isWorkedShift)(sh) ? (0, ob_js_1.shiftPay)((0, ob_js_1.obForShift)(sh, d, regler), fastLon) : 0;
         const ot = otByDate[(0, hjalpare_js_1.dateKey)(d)] || 0;
         out.push({ d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, worked: (0, schema_js_1.isWorkedShift)(sh), ob, ot, kr: ob + ot });
     }
@@ -6664,7 +6754,7 @@ function sickAdjustments(state, year, month, fastLon) {
         // detta, men går att stänga av om arbetsgivaren tillämpar det annorlunda.
         if (restH > 0 && settings.sjukOB !== false) {
             const ob = (0, ob_js_1.obForShift)(planerat, d, regler);
-            const obKr = (0, ob_js_1.tiersToKr)(ob, fastLon);
+            const obKr = (0, ob_js_1.shiftPay)(ob, fastLon);
             obKvar += obKr * (restH / h) * 0.8;
         }
     }
@@ -6690,14 +6780,96 @@ function vabAdjustments(state, year, month, fastLon) {
 }
 
 },
+"src/motor/tabell35.js":function(module,exports,require){
+"use strict";
+// Skatteverket, månadslön, tabell 35 kolumn 1. SKVFS 2025:20 och SKVFS 2026:19.
+// https://www.skatteverket.se/download/18.1522bf3f19aea8075ba56d/1765453780841/skattetabeller-for-lontagare-skv403-utgava47.pdf (s. 36–40)
+// https://www.skatteverket.se/download/18.57256371a2661eba5b119/1797249659161/Allm%C3%A4nna%20tabeller%2035.pdf
+// Index 0 = upp till zero. Sedan övre gränser i steg om 100 kr till 20 000,
+// därefter 200 kr till 80 000. Från 80 001 avser tabellen procent av hela lönen.
+const editions={
+ 2026:{zero:2000,pct:[[80001,35],[82401,36],[87001,37],[92001,38],[97401,39],[103801,40],[111001,41],[119201,42],[128801,43],[140001,44],[153201,45],[169401,46],[189401,47],[214601,48],[247601,49],[292601,50],[357801,51],[460001,52],[644001,53],[1073401,54]],kr:[
+  0,150,152,162,173,183,194,204,215,217,227,238,248,259,269,272,
+  282,293,303,314,324,326,337,347,358,368,379,381,391,402,412,422,
+  432,442,444,454,464,474,484,494,496,506,516,526,536,546,548,558,
+  568,586,608,630,652,674,696,718,739,761,783,805,827,849,871,892,
+  914,936,958,980,1002,1024,1045,1067,1089,1111,1133,1155,1177,1198,1220,1242,
+  1264,1286,1308,1330,1352,1373,1395,1417,1439,1461,1483,1504,1526,1548,1570,1592,
+  1614,1636,1657,1679,1701,1723,1745,1767,1789,1810,1832,1854,1876,1898,1920,1942,
+  1964,1985,2007,2029,2051,2073,2094,2115,2137,2158,2179,2200,2221,2242,2263,2285,
+  2306,2327,2348,2369,2390,2411,2433,2454,2475,2496,2517,2538,2560,2586,2611,2637,
+  2663,2689,2715,2740,2766,2792,2818,2844,2869,2895,2921,2947,2973,2998,3024,3050,
+  3076,3102,3127,3153,3179,3205,3231,3256,3282,3308,3334,3360,3385,3411,3437,3463,
+  3489,3514,3540,3566,3592,3643,3695,3746,3798,3850,3901,3953,4004,4056,4108,4159,
+  4211,4262,4314,4366,4419,4472,4525,4578,4632,4685,4738,4791,4844,4898,4951,5004,
+  5058,5111,5164,5217,5270,5324,5377,5430,5484,5537,5590,5643,5696,5750,5803,5856,
+  5909,5963,6016,6069,6122,6176,6229,6282,6335,6389,6442,6495,6548,6602,6655,6708,
+  6761,6815,6868,6921,6974,7028,7081,7134,7187,7240,7294,7347,7400,7454,7507,7560,
+  7613,7666,7720,7773,7826,7879,7933,7986,8039,8092,8146,8199,8252,8305,8359,8412,
+  8465,8518,8572,8625,8678,8731,8784,8837,8903,8973,9043,9113,9183,9253,9323,9393,
+  9463,9533,9603,9673,9743,9813,9883,9953,10023,10093,10163,10233,10303,10373,10443,10513,
+  10583,10653,10723,10793,10863,10933,11003,11073,11143,11213,11283,11353,11423,11493,11563,11633,
+  11703,11773,11843,11913,11983,12053,12123,12193,12263,12333,12403,12473,12543,12613,12683,12753,
+  12823,12893,12963,13033,13103,13173,13243,13313,13383,13453,13523,13593,13663,13733,13803,13873,
+  13943,14013,14083,14153,14256,14366,14476,14586,14696,14806,14916,15026,15136,15246,15356,15466,
+  15576,15686,15796,15906,16016,16126,16236,16346,16456,16566,16676,16786,16896,17006,17116,17226,
+  17336,17446,17556,17666,17776,17886,17996,18106,18216,18326,18436,18546,18656,18766,18876,18986,
+  19096,19206,19316,19426,19536,19646,19756,19866,19976,20086,20196,20306,20416,20526,20636,20746,
+  20856,20966,21076,21186,21296,21406,21516,21626,21736,21846,21956,22066,22176,22286,22396,22506,
+  22616,22726,22836,22946,23056,23166,23276,23386,23496,23606,23716,23826,23936,24046,24156,24266,
+  24376,24486,24596,24706,24816,24926,25036,25146,25256,25366,25476,25586,25696,25806,25916,26026,
+  26136,26246,26356,26466,26576,26686,26796,26906,27016,27126,27236,27346,27456,27566,27676,27786,
+  27896,
+ ]},
+ 2027:{zero:2100,pct:[[80001,35],[84201,36],[88601,37],[93801,38],[99401,39],[105801,40],[113201,41],[121601,42],[131201,43],[142801,44],[156401,45],[172801,46],[193201,47],[218801,48],[252601,49],[298601,50],[364801,51],[469201,52],[656801,53],[1094801,54]],kr:[
+  0,151,162,172,183,193,204,214,217,227,238,248,259,269,271,282,
+  292,303,313,324,326,336,347,357,368,378,380,391,401,412,422,432,
+  442,444,454,464,474,484,494,496,506,516,526,536,546,548,558,568,
+  580,602,624,646,667,689,711,733,755,777,799,820,842,864,886,908,
+  930,952,974,995,1017,1039,1061,1083,1105,1126,1148,1170,1192,1214,1236,1258,
+  1279,1301,1323,1345,1367,1389,1411,1432,1454,1476,1498,1520,1542,1564,1585,1607,
+  1629,1651,1673,1695,1717,1739,1760,1782,1804,1826,1848,1870,1891,1913,1935,1957,
+  1979,2001,2023,2045,2067,2089,2111,2133,2155,2176,2197,2219,2240,2261,2282,2303,
+  2324,2345,2367,2388,2409,2430,2451,2472,2493,2515,2536,2557,2578,2604,2630,2655,
+  2681,2707,2733,2759,2784,2810,2836,2862,2888,2913,2939,2965,2991,3017,3042,3068,
+  3094,3120,3145,3171,3197,3223,3249,3275,3300,3326,3352,3378,3403,3429,3455,3481,
+  3507,3532,3558,3584,3636,3687,3739,3790,3842,3894,3945,3997,4048,4100,4152,4203,
+  4255,4306,4358,4411,4464,4517,4570,4624,4677,4730,4783,4837,4890,4943,4996,5050,
+  5103,5156,5209,5263,5316,5369,5422,5476,5529,5582,5635,5688,5742,5795,5848,5901,
+  5955,6008,6061,6114,6168,6221,6274,6327,6381,6434,6487,6540,6594,6647,6700,6753,
+  6807,6860,6913,6966,7020,7073,7126,7179,7233,7286,7339,7392,7445,7499,7552,7605,
+  7659,7712,7765,7818,7872,7925,7978,8031,8084,8138,8191,8244,8297,8351,8404,8457,
+  8510,8564,8617,8670,8723,8776,8829,8882,8942,9012,9082,9152,9222,9292,9362,9432,
+  9502,9572,9642,9712,9782,9852,9922,9992,10062,10132,10202,10272,10342,10412,10482,10552,
+  10623,10692,10762,10832,10902,10972,11042,11112,11182,11252,11322,11392,11462,11532,11602,11672,
+  11742,11812,11882,11952,12022,12092,12162,12232,12302,12373,12442,12512,12582,12652,12722,12792,
+  12862,12932,13002,13072,13142,13212,13282,13352,13422,13492,13562,13632,13702,13772,13842,13912,
+  13982,14052,14123,14192,14262,14332,14402,14472,14542,14612,14706,14816,14926,15036,15146,15256,
+  15366,15476,15586,15696,15806,15916,16026,16136,16246,16356,16466,16576,16686,16796,16906,17016,
+  17126,17236,17346,17456,17566,17676,17786,17896,18006,18116,18226,18336,18446,18556,18666,18776,
+  18886,18996,19106,19216,19326,19436,19546,19656,19766,19876,19986,20096,20206,20316,20426,20536,
+  20646,20756,20866,20976,21086,21196,21306,21416,21526,21636,21746,21856,21966,22076,22186,22296,
+  22406,22516,22626,22736,22846,22956,23066,23176,23286,23396,23506,23616,23726,23836,23946,24056,
+  24166,24276,24386,24496,24606,24716,24826,24936,25046,25156,25266,25376,25486,25596,25706,25816,
+  25926,26036,26146,26256,26366,26476,26586,26696,26806,26916,27026,27136,27246,27356,27466,27576,
+ ]},
+};
+exports.hasYear=year=>Object.prototype.hasOwnProperty.call(editions,year);
+exports.lookup=function(gross,year){
+ if(!exports.hasYear(year)||!Number.isFinite(gross))return null;
+ const {zero,pct,kr}=editions[year];
+ const amount=Math.max(0,Math.floor(Math.round(gross*100)/100));
+ if(amount<=zero)return 0;
+ if(amount<=20000)return kr[Math.ceil((amount-zero)/100)];
+ if(amount<=80000)return kr[(20000-zero)/100+Math.ceil((amount-20000)/200)];
+ const rate=pct.findLast(([from])=>amount>=from)[1];
+ return Math.floor(amount*rate/100);
+};
+},
 "src/motor/skatt.js":function(module,exports,require){
 "use strict";
-/* SKATT
-   Skatteverkets tabell bygger på att månadsinkomsten är representativ för hela
-   året. Därför räknas skatten här på månadslönen gånger tolv, precis som
-   tabellen gör, och delas sedan tillbaka på månaden. Det gör att en månad med
-   mycket OB automatiskt beskattas hårdare — och att statlig skatt slår till när
-   nivån passerar brytpunkten. */
+// Månadsskatt enligt officiell tabell, anpassad beräkning eller egen procentsats.
+const table35=require("./tabell35.js");
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.statligSkattFor = statligSkattFor;
 exports.taxForMonth = taxForMonth;
@@ -6709,7 +6881,7 @@ exports.netForMonth = netForMonth;
 // prel: beloppet är uträknat ur prisbasbeloppet men ännu inte fastställt.
 const STATLIG_SKATT = {
     2026: { brytpunkt: 660400, sats: 0.2 },
-    2027: { brytpunkt: 677900, sats: 0.2, prel: true },
+    2027: { brytpunkt: 678000, sats: 0.2 },
 };
 // Senaste kända år används för år som ännu inte lagts in. ar säger vilket
 // års belopp som faktiskt används, så att appen kan säga det.
@@ -6721,15 +6893,28 @@ function statligSkattFor(year) {
             valt = a;
     return { ar: valt, prel: false, ...STATLIG_SKATT[valt] };
 }
-// Skattetabellen går inte att återskapa exakt, men den är i praktiken rät under
-// brytpunkten. Anpassad mot tolv verkliga lönespecar från 2026: alla åtta
-// punkter under brytpunkten hamnar inom 40 kronor, och de två över stämmer när
-// 20 % statlig skatt läggs på. Justerbar när nya specar kommer.
+// Tidigare standardinställning kan ersättas av tabell. Behåll egna kalibreringar.
+function taxMode(s){
+    if(s.taxMode==="flat"||s.taxMode==="estimate"||s.taxMode==="table35")return s.taxMode;
+    if(Number(s.tabellMarginal??TABELL_DEFAULT.marginal)!==TABELL_DEFAULT.marginal ||
+       Number(s.tabellAvdrag??TABELL_DEFAULT.avdrag)!==TABELL_DEFAULT.avdrag)return "estimate";
+    return "table35";
+}
+exports.taxMode=taxMode;
+exports.taxLabel=function(s,year){
+    if(taxMode(s)==="flat")return "Fast procent";
+    if(taxMode(s)==="estimate")return "Egen beräkning";
+    return table35.hasYear(year)?"Tabell 35 · kolumn 1":"Uppskattning · tabell saknas för "+year;
+};
 const TABELL_DEFAULT = { marginal: 34.675, avdrag: 4900 };
 // Skatt på en enskild månads bruttolön, med det årets brytpunkt.
 function taxForMonth(monthlyGross, settings, year) {
     if (settings.taxMode === "flat")
         return monthlyGross * ((Number(settings.skatt) || 0) / 100);
+    if(taxMode(settings)==="table35"){
+        const tax=table35.lookup(monthlyGross,year);
+        if(tax!==null)return tax;
+    }
     const marginal = Number(settings.tabellMarginal ?? TABELL_DEFAULT.marginal) / 100;
     const avdrag = Number(settings.tabellAvdrag ?? TABELL_DEFAULT.avdrag);
     const tabell = Math.max(0, monthlyGross * marginal - avdrag);
@@ -6748,6 +6933,7 @@ function taxForMonth(monthlyGross, settings, year) {
 const ENGANGS_TABELL = {
     2025: [[24872, 0], [83100, 10], [190600, 21], [475200, 28], [643100, 34], [Infinity, 54]],
     2026: [[25041, 0], [82800, 10], [192000, 21], [477600, 26], [660000, 34], [Infinity, 54]],
+    2027: [[25210, 0], [84000, 10], [193200, 21], [481200, 26], [678000, 34], [Infinity, 54]],
 };
 // Senaste kända tabell används för år som ännu inte publicerats.
 function engangsTabellFor(year) {
@@ -6760,7 +6946,7 @@ function engangsTabellFor(year) {
 }
 function engangsProcentForArslon(year, arslon) {
     for (const [max, pct] of engangsTabellFor(year).rader)
-        if (arslon <= max)
+        if (Math.floor(arslon) <= max)
             return pct;
     return 54;
 }
@@ -6796,7 +6982,7 @@ function skiftaret(state, year) {
             const k = (0, schema_js_1.shiftForDate)(d, state.overrides || {}, regler);
             if (!(0, schema_js_1.isWorkedShift)(k))
                 continue;
-            const kr = (0, ob_js_1.tiersToKr)((0, ob_js_1.obForShift)(k, d, regler), lon);
+            const kr = (0, ob_js_1.shiftPay)((0, ob_js_1.obForShift)(k, d, regler), lon);
             const h = (0, schema_js_1.shiftDurationHours)(k);
             const p = per[k] || (per[k] = { key: k, label: schema_js_1.SHIFTS[k].label, antal: 0, timmar: 0, obKr: 0 });
             p.antal++;
@@ -6837,7 +7023,7 @@ exports.DEFAULT_STATE = {
         fastLonQ2: 40000,
         lonHistory: [{ from: hjalpare_js_1.EPOCH_MONTH, amount: 40000 }], // [{ from: 'YYYY-MM', amount }]
         skatt: 26, // används bara i läget "fast procent"
-        taxMode: "calc", // "calc" = progressiv beräkning, "flat" = fast procent
+        taxMode: "table35", // table35, estimate eller flat
         tabellMarginal: 34.675, // anpassad mot 12 lönespecar
         tabellAvdrag: 4900,
         veckoarbetstid: 40, // heltidsmåttet enligt anställningsavtalet
@@ -7296,7 +7482,7 @@ function Hopfalld({ rubrik, under, children }) {
 }
 function BigTitle({ children, sub }) {
     return (react_1.default.createElement("div", { className:"me-page-title", style: { padding: "26px 4px 16px" } },
-        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  5.4"),
+        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  5.5"),
         react_1.default.createElement("h1", { className:"me-page-heading", style: { ...tema_js_1.T.display, color: tema_js_1.C.text } }, children),
         sub && react_1.default.createElement("div", { className:"me-page-sub", style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, marginTop: 4, maxWidth: 300 } }, sub)));
 }
@@ -7874,12 +8060,17 @@ function parseSpec(raw){
    const a=direct!==null?direct:following.length===1?following[0]:null;
    if(a!==null){if(net!==null&&net!==a){warnings.push('Olika utbetalningsbelopp hittades; kontrollera nettolönen.');net=NaN;}else net=a;}
   }
-  const m=l.match(/^(070|301|302|K?340\d?|9001)\s+/i);
+  const m=l.match(/^(070|301|302|K?340\d?|9001|K943)\s+/i);
   if(!m)continue;
   const code=m[1].toUpperCase();
   if(seen.has(l)){warnings.push('En identisk lönerad förekommer flera gånger; kontrollera summan.');continue;}
   seen.add(l);
   const a=amounts(l.replace(dates,''));
+  if(code==="K943"){
+   if(a.length===1&&a[0]<=0&&/lunch/i.test(l))add("lunch",-a[0]);
+   else warnings.push("Kontrollera lunchavdraget på rad K943 och fyll i det manuellt.");
+   continue;
+  }
   if(code==='070'||code==='9001'){if(a.length!==1){warnings.push('Otydlig lönerad '+code+'.');continue;} add(code==='070'?'fast':'skatt',code==='9001'?Math.abs(a[0]):a[0]);continue;}
   if(a.length!==3||a[0]<0||a[0]>744||a[1]<=0||a[2]<0||Math.abs(a[0]*a[1]-a[2])>Math.max(1,a[0]*0.01)){warnings.push('Otydlig lönerad '+code+'; fyll i den manuellt.');continue;}
   if(code==='301'||code==='302'){add(code==='301'?'h94':'h72',a[0]);add('ot',a[2]);}
@@ -8049,7 +8240,7 @@ function LoneAvstamningSheet({ state, setState, year, month, onClose }) {
         }
         const clean = Object.fromEntries(Object.entries(actual).filter(([k, v]) => Number.isFinite(v)));
         setState(s => ({ ...s, lonAvstamningar: { ...s.lonAvstamningar, [key]: clean } }));
-        setMsg('Avstämningen sparad. Prognosen och lönespecens facit är oförändrade.');
+        setMsg('Avstämningen sparad. Lönespecens facit är oförändrat.');
     };
     const checked = r.rows.filter(x => x.actual !== null);
     const diff = checked.filter(x => !x.ok);
@@ -8097,6 +8288,11 @@ function LoneAvstamningSheet({ state, setState, year, month, onClose }) {
                     react_1.default.createElement("div", { style: { fontSize: 11, color: tema_js_1.C.faint } }, "Appens prognos"),
                     react_1.default.createElement("div", { style: { fontSize: 14, fontWeight: 600 } }, numberText(x.expected, x.unit))),
                 react_1.default.createElement("input", { id: 'avst-' + x.id, inputMode: "decimal", placeholder: 'Spec · ' + x.unit, value: draft[x.id] ?? '', onChange: e => { setDraft(s => ({ ...s, [x.id]: e.target.value })); setMsg(''); }, style: { ...tema_js_1.inputStyle, minWidth: 0 } })),
+            x.id==="lunch"&&Number.isFinite(x.actual)&&x.actual>=0&&x.actual<=999999.99&&x.actual!==x.expected&&/^\d{1,6}([,.]\d{1,2})?$/.test(String(draft.lunch).trim())&&h("button",{
+                type:"button",className:"link55",onClick:()=>{
+                 setState(s=>({...s,settings:require("../motor/lonebas.js").withLunch(s.settings,key,x.actual)}));
+                 setMsg("Lunchavdraget för "+key+" har uppdaterats. Spara avstämningen separat.");
+                }},x.actual?"Använd "+hjalpare_js_1.fmtOre(x.actual)+" som lunchavdrag i prognosen":"Ta bort lunchavdraget i prognosen"),
             x.actual !== null && react_1.default.createElement("div", { style: { fontSize: 12, marginTop: 5, color: x.ok ? tema_js_1.C.green : tema_js_1.C.red } }, x.ok ? 'Stämmer inom tolerans' : `Avvikelse: ${x.diff > 0 ? '+' : ''}${numberText(x.diff, x.unit)}`))),
         react_1.default.createElement("p", { style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, lineHeight: 1.5 } }, "Brutto, skatt och utbetalt kan p\u00E5verkas av ers\u00E4ttningar och avdrag som inte ing\u00E5r i prognosen. En avvikelse betyder inte automatiskt att arbetsgivaren gjort fel. Tolerans: 1 kr eller 0,01 h."),
         react_1.default.createElement("button", { style: { ...tema_js_1.primaryBtnStyle, width: '100%' }, onClick: save }, "Spara avst\u00E4mning"),
@@ -8884,6 +9080,33 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 .ap-actions button{flex:1 1 105px}
 .ap-options button{display:block;width:100%}
 .ap-history .ap-card{margin:8px 0 14px}
+/* Design 5.5 */
+.me-app .line55{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;min-width:0;font-size:14px;font-variant-numeric:tabular-nums}
+.entry55,.pay55,.lunch55{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;overflow-wrap:anywhere;min-width:0}
+.entry55{background:var(--me-surface);border:1px solid var(--v-stroke);border-radius:18px;padding:14px;margin:10px 0}
+.entry55 .line55 strong:nth-child(2){color:var(--me-gold)}
+.pay55{margin-top:12px}
+.lunch55{margin-top:8px}
+.pay55 small,.entry55 small,.lunch55 small,.note55{color:var(--me-muted);font-size:13px;line-height:1.45}
+.note55{margin:8px 0}
+.title55{font-size:14px;font-weight:650}
+.switch55,.actions55{display:grid;grid-template-columns:1.1fr .72fr 1.22fr;gap:3px}
+.switch55{background:var(--v-soft);border-radius:14px;padding:3px}
+.me-app .switch55 button,.me-app .actions55 button,.me-app .link55,.me-app .otRow55{font:inherit;min-width:0;min-height:44px;background:transparent;color:inherit;border:0;cursor:pointer;padding:0 2px;font-size:13px;font-weight:650;border-radius:12px}
+.me-app .switch55 button{font-size:clamp(11.5px,3.55vw,14px);color:var(--me-muted)}
+.me-app .switch55 button[aria-pressed=true]{color:var(--me-gold);background:var(--me-surface);box-shadow:0 1px 5px #2c201409}
+.me-app .otRow55{width:100%;text-align:left;border-radius:0}
+.me-app .otRow55:after{content:"›";color:var(--me-gold);font-size:20px}
+.total55{display:grid;gap:4px;padding:12px;background:var(--me-gold-soft);border-radius:14px}
+.total55 strong{font:600 19px Georgia,serif;font-variant-numeric:tabular-nums}
+.diff55{color:var(--me-gold);font-size:13px;line-height:1.4;margin-top:3px;font-weight:650}
+.me-app .link55{color:var(--me-gold);font-size:14px;text-align:left;justify-self:start}
+.entry55 .link55{padding:0 10px;background:var(--v-soft);font-size:13px}
+.actions55{grid-template-columns:1fr 1.4fr;gap:7px;margin-top:4px}
+.me-app .actions55 button{background:var(--v-soft)}
+.me-app .actions55 button:last-child{background:var(--v-ink);color:var(--v-cream)}
+.lunch55 input{box-sizing:border-box;width:100%;color:var(--v-ink);font-weight:600;background:var(--v-cream);border:1px solid var(--v-stroke);border-radius:12px;min-height:46px;padding:8px 12px}
+@media (max-width:350px){.entry55{padding:11px}.entry55 .line55{font-size:13px}.switch55{gap:1px}.me-app .switch55 button{letter-spacing:-.25px}}
 /* Design 5.4 */
 .me-app{--negative54:#ae382b}
 :root[data-me-theme=dark] .me-app{--negative54:#ff9b86}
@@ -9417,7 +9640,7 @@ function SkuldSheet({ item, monthKey, monthLabel, onClose, onSave, onRemove }) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BUILD_ID = void 0;
-exports.BUILD_ID = "5.4.0";
+exports.BUILD_ID = "5.5.0";
 
 }};const cache={};function load(id){if(id==='react')return vv.default;if(id==='react-dom/client')return yv;if(id==='lucide-react')return load('icons.jsx');if(cache[id])return cache[id].exports;if(!modules[id])throw Error('Module not found '+id);const m=cache[id]={exports:{}};modules[id](m,m.exports,s=>{if(!s.startsWith('.'))return load(s);const bits=id.split('/');bits.pop();for(const p of s.split('/')){if(p==='..')bits.pop();else if(p!=='.')bits.push(p);}return load(bits.join('/'));});return m.exports;}
 load('entry.jsx');})();
