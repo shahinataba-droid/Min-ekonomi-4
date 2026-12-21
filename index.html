@@ -4807,7 +4807,7 @@ function Watch57({state,setState,selected,trial}){
  const tracked=all.find(x=>x.month===pay&&x.field===field);
  const item=x=>h(WatchItem57,{key:x.id,state,setState,w:x,trial,selected});
  const form=stack57(
-  pair(pick("Lönemånad",pay,months57(selected,-24,12),v=>{select(v);write(null)}),
+  stack57(pick("Lönemånad",pay,months57(selected,-24,12),v=>{select(v);write(null)}),
    pick("Rad på beskedet",field,Object.entries(W.fields),v=>{choose(v);write(null)})),
   row.unavailable?note("Ingen kontrollerbar sjukfrånvaro för den här lönen."):line("Appens prognos",unit57(row.expected,field)),
   !row.unavailable&&field56("På lönespecifikationen ("+W.unit(field)+")",amount,write,{placeholder:"Ange det som betalats ut"}),
@@ -4971,7 +4971,7 @@ function Register({state,setState,year,month,selected,selectDay,edit}){
    h("label",null,h("input",{type:"checkbox",checked:row.done,"aria-label":nice(row.k)+" "+row.label+" "+row.amount+" timmar registrerat",onChange:()=>mark(row)}),
     h("span",{className:"box58"},icon("check",16)),h("span",null,row.label)),
    btn(h(R.Fragment,null,h("strong",null,row.amount),icon(copied?.id===row.id&&copied.ok?"check":"copy",16)),()=>copy(row),"amount58",{"aria-label":"Kopiera "+row.amount+" för "+row.label+" "+nice(row.k)}),
-   copied?.id===row.id&&h("div",{role:"status",className:"copy58"},copied.txt,!copied.ok&&h("input",{readOnly:true,value:row.amount,onFocus:e=>e.target.select(),"aria-label":"Timmar att kopiera"})));
+   copied?.id===row.id&&h("div",{role:"status",className:copied.ok?"copy58 done58":"copy58"},copied.txt,!copied.ok&&h("input",{readOnly:true,value:row.amount,onFocus:e=>e.target.select(),"aria-label":"Timmar att kopiera"})));
  const info=day=>day.notes.map(n=>h("p",{key:n,className:"warn58"},n));
  const dayBlock=day=>h("section",{className:"day58",key:day.k},
    h("div",{className:"date58"},h("strong",null,all?nice(day.k):S.isWorkedShift(day.shift)?S.SHIFTS[day.shift].label+" · "+S.SHIFTS[day.shift].start+"–"+S.SHIFTS[day.shift].end:"Övertid"),h("span",null,day.k>today()?"Planerat":day.done?"Klart":all?S.SHIFTS[day.shift]?.label||"Extrapass":"Timmar")),
@@ -4979,7 +4979,8 @@ function Register({state,setState,year,month,selected,selectDay,edit}){
    !all&&h("div",{className:"subtotal58"},day.ob>0&&h("span",null,"OB "+M.decimal(day.ob)+" h"),day.ot>0&&h("span",null,"Övertid "+M.decimal(day.ot)+" h")),
    info(day),!all&&day.notes.length>0&&btn("Granska övertid",()=>edit(day.k),"text58"));
  const only=days.filter(d=>!remaining||!d.done);
- const jump=()=>{const r=rows.find(r=>!r.done&&r.k>=at)||rows.find(r=>!r.done);if(r)go(r.k,r.id)};
+ const nextDay=days.find(d=>d.k>at&&d.rows.some(r=>!r.done))||days.find(d=>d.k!==at&&d.rows.some(r=>!r.done));
+ const jump=()=>{if(nextDay)go(nextDay.k)};
  return h("div",{className:"work58 report58"+(mini?" mini58":"")},
   h("div",{className:"tabs58",role:"group","aria-label":"Visa lönerader"},[["day","Dag"],["month","Månad"],["mini","Minivy"]].map(([k,t])=>btn(t,e=>switchMode(k,e),"",{key:k,"aria-pressed":mode===k}))),
   rows.length===0&&days.length===0?group(h("strong",null,"Inga lönerader i "+H.monthLabelFromKey(H.monthKeyOf(year,month))),note("När ett pass ger OB eller du lägger in övertid visas timmarna här.")):
@@ -4995,7 +4996,7 @@ function Register({state,setState,year,month,selected,selectDay,edit}){
     !all&&(chosen?dayBlock(chosen):group(h("strong",null,"Inga rader den här dagen"),note("Välj ett annat datum. Bara OB och sparad övertid visas."))),
     h("div",{className:"progress58"},h("div",null,h("strong",null,H.MONTHS[month]+" "+year),h("span",{"aria-live":"polite"},done+" av "+rows.length+" avprickade")),
      h("progress",{max:Math.max(rows.length,1),value:done,"aria-label":"Avprickade lönerader"}),
-     all?btn(remaining?"Visa alla":"Visa bara kvar",()=>filter(!remaining),"text58",{"aria-pressed":remaining}):done<rows.length&&btn("Nästa ej avprickade",jump,"text58")),
+     all?btn(remaining?"Visa alla":"Visa bara kvar",()=>filter(!remaining),"text58",{"aria-pressed":remaining}):nextDay&&btn("Nästa dag med rader kvar",jump,"text58")),
     all&&group(h("div",{className:"two58"},h("div",null,h("small",null,"OB"),h("strong",null,M.decimal(ob)+" h")),h("div",null,h("small",null,"Övertid"),h("strong",null,M.decimal(ot)+" h"))),
       fold("Summa per lönerad",null,totals.map(r=>h("div",{key:r.id},line(r.label,M.decimal(r.minutes)+" h"))),note("Månadens kontrollsummor. Registrera varje datum för sig."))),
     note("Tryck på antalet timmar för att kopiera. Bocka av när du har sparat i jobbets app. Inget skickas dit."),
@@ -5056,7 +5057,7 @@ function Terms({state,setState,r}){
   if(reset){enter(String(standard));choose(false)}
   tell(reset?"Månaden följer dina vanliga inställningar.":"Villkoren är sparade för "+H.monthLabelFromKey(r.key)+".");
  };
- return fold("Villkor för månaden",r.pct+" % OB"+(setting?" · Eget val":""),
+ return fold("Villkor för månaden",textNum(r.pct)+" % OB"+(setting?" · Eget val":""),
   note("Gäller "+H.monthLabelFromKey(r.key)+" i löneprognosen. Använd bara bekräftade avvikelser. Om OB saknas på beskedet kan du jämföra med noll utan att ändra villkoren."),
   field("Sjuklön på OB efter karens (%)",rate,v=>{enter(v);tell("")}),
   h("label",{className:"check58"},h("input",{type:"checkbox",checked:waive,onChange:e=>{choose(e.target.checked);tell("")}}),"Beslut om slopad karens för alla nya perioder som börjar den här månaden"),
@@ -5098,7 +5099,7 @@ function Sick({state,setState,year,month,selected,edit}){
       line("Avdrag efter karens · "+hrs(r.restH),"−"+money(r.restCut)),
       line("Avdrag på fast lön",money(r.avdrag),"total58"),
       line("Utebliven ordinarie OB","−"+money(r.obNormal)),
-      line("Sjuklön på OB · "+r.pct+" %","+"+money(r.obKvar),"gain58"),
+      line("Sjuklön på OB · "+textNum(r.pct)+" %","+"+money(r.obKvar),"gain58"),
       line("Förlust före skatt",money(r.gross),"total58")),
     !sample&&h(Compare,{state,setState,r}),
     fold("Sjuklön och karens",hrs(r.karensH+r.restH),
@@ -10220,6 +10221,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
  .mini58 .tabs58 button{min-height:34px}
  .mini58 .row58 label{min-height:44px}
 }
+
+.work58 .done58{position:absolute;overflow:hidden;height:1px;width:1px;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
+.work58 .row58:has(.done58) button.amount58{background:var(--me-save-bg);color:var(--me-green)}
+@media(max-width:365px){.mini58 .row58 label{font-size:15px}.mini58 .amount58 strong{font-size:22px}}
 /* Design 5.7 */
 .pl56 .p57-menu{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pl .p57-more{font-size:13px;font-weight:600;min-height:36px;color:var(--me-gold);margin:-8px auto -12px}
@@ -10550,10 +10555,10 @@ function ExpenseList({ allItems, setAllItems, monthKey, monthLabel, skuldTillate
     const active = (0, utgifter_js_1.activeExpenses)(allItems, monthKey);
     const total = (0, utgifter_js_1.sumExpenses)(allItems, monthKey);
     const [showAdd, setShowAdd] = (0, react_1.useState)(false);
-    const [query,search]=react_1.useState("");
+    const [query,search]=react_1.useState(""),[editing,setEditing]=react_1.useState(null);
     react_1.useEffect(()=>search(""),[monthKey]);
     const term=query.trim().toLocaleLowerCase("sv");
-    const visible=term?active.filter(it=>String(it.name).toLocaleLowerCase("sv").includes(term)):active;
+    const visible=term?active.filter(it=>it.id===editing||String(it.name).toLocaleLowerCase("sv").includes(term)):active;
     // Poster som finns men inte förfaller den här månaden, t.ex. kvartalsräkningar.
     const vilande = allItems
         .filter((it) => it.type === "recurring" && (Number(it.interval) || 1) > 1 && !(0, utgifter_js_1.isExpenseActive)(it, monthKey))
@@ -10687,7 +10692,7 @@ function ExpenseList({ allItems, setAllItems, monthKey, monthLabel, skuldTillate
                     } },
                     react_1.default.createElement(kategorier_jsx_1.CatIcon, { cat: (0, kategorier_jsx_1.categoryOf)(it), size: 30, onClick: () => setIconItem(it) }),
                     react_1.default.createElement("div", { style: { flex: 1, minWidth: 0 } },
-                        react_1.default.createElement("input", { value: it.name, onChange: (e) => updateName(it.id, e.target.value), style: {
+                        react_1.default.createElement("input", { value: it.name,onFocus:()=>setEditing(it.id),onBlur:()=>setEditing(null), onChange: (e) => updateName(it.id, e.target.value), style: {
                                 width: "100%",
                                 border: "none",
                                 outline: "none",

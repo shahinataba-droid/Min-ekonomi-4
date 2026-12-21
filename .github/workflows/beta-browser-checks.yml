@@ -681,15 +681,18 @@ jobs:
               await dismiss();
               console.log('PASS tax mode selection and next year projection');
               // Design 5.8. Dedicated data in the isolated browser profile, never installed user data.
-              await lp.evaluate(k=>{
-                const s=JSON.parse(localStorage.getItem(k));
-                s.overrides={};s.sickPlan={};s.sickTerms={};s.reportDone={};s.lonAvstamningar={};s.payWatches=[];
-                s.overtimeEntries=[{id:'sample',date:'2026-12-21',start:'17:30',end:'20:00'}];
-                localStorage.setItem(k,JSON.stringify(s));
-              },anchor);
               await lp.setViewportSize({width:360,height:804});
               await lp.reload();
               await press('Schema');
+              await press('21 N');
+              await press('Övertid');
+              await press('+ Lägg till övertid');
+              await lp.getByLabel('Övertiden börjar').selectOption('2026-12-21');
+              await lp.getByLabel('Övertid från',{exact:true}).fill('17:30');
+              await lp.getByLabel('Övertid till',{exact:true}).fill('20:00');
+              await press('Spara');
+              await lp.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).overtimeEntries.some(r=>r.date==='2026-12-21'&&r.start==='17:30'&&r.end==='20:00'),anchor);
+              await dismiss();
               const sheet58=lp.getByRole('dialog'),dec58='2026-12-21';
               const picker58=lp.getByLabel('Datum för lönerader');
               const width58=async(width,height=824)=>{
