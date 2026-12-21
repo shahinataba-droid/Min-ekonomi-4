@@ -388,8 +388,12 @@ jobs:
               await dismiss();
               await press('Framtidssimulator');
               await press('12 mån');
-              await lp.getByLabel('Lägre utgifter per månad (kr)').fill('500');
-              await lp.getByLabel('Engångsköp (kr)').fill('1000');
+              const savingInput=lp.getByLabel('Lägre utgifter per månad (kr)',{exact:true});
+              const costInput=lp.getByLabel('Engångsköp (kr)',{exact:true});
+              await savingInput.click();await savingInput.fill('500');
+              await costInput.click();await costInput.fill('1000');
+              assert.equal(await savingInput.inputValue(),'500');
+              assert.equal(await costInput.inputValue(),'1000');
               assert.match((await lp.locator('.v51-result').innerText()).replace(/\s/g,''),/\+5000kr/);
               await dismiss();
               assert.equal(await read(),oldBudget);
