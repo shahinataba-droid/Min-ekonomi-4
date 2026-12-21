@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<title>Min Ekonomi 5.7</title>
+<title>Min Ekonomi 5.8</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBFAF8">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1159,7 +1159,7 @@ function FamilyTab({ state, setState, viewY, viewM, setView }) {
         return { ...s, lindaOverrides: next };
     });
     return (react_1.default.createElement("div", null,
-        react_1.default.createElement(byggstenar_jsx_1.BigTitle, { sub: "Utgifter kan vara \u00E5terkommande eller eng\u00E5ngskostnader per m\u00E5nad." }, "Familj"),
+        react_1.default.createElement(byggstenar_jsx_1.BigTitle, null, "Familj"),
         react_1.default.createElement("div", { style: { margin: "6px 4px 14px" } },
             react_1.default.createElement(byggstenar_jsx_1.MonthNav, { year: viewY, month: viewM, onChange: setView })),
         react_1.default.createElement(byggstenar_jsx_1.Spalter, { bred: bred, vanster: react_1.default.createElement(react_1.default.Fragment, null,
@@ -2145,7 +2145,7 @@ function SettingsSheet({ state, setState, onClose, aterstall, initialSection }) 
                         background: (settings.sjukOB !== false) === val ? tema_js_1.C.ink : tema_js_1.C.fill,
                         color: (settings.sjukOB !== false) === val ? tema_js_1.C.onInk : tema_js_1.C.text,
                     } }, label)))),
-                react_1.default.createElement("div", { style: { fontSize: 11.5, color: tema_js_1.C.sub, marginTop: 6 } }, "Enligt avtalets \u00A7 8 Mom 4:1.")))),
+                react_1.default.createElement("div", { style: { fontSize: 11.5, color: tema_js_1.C.sub, marginTop: 6 } }, "Standard efter karens. Villkor för en enskild månad kan anges under Schema → Sjuklön.")))),
         react_1.default.createElement(byggstenar_jsx_1.FieldRow, { label: "S\u00E4kerhetskopia" },
             react_1.default.createElement("button", { onClick: skicka, style: { ...tema_js_1.secondaryBtnStyle, width: "100%", marginBottom: 8 } }, "Skicka till annan enhet"),
             react_1.default.createElement("div", { style: { display: "flex", gap: 8 } },
@@ -3557,8 +3557,9 @@ function Insights51({pilot,navigate,state,setState,year,month,setView,insights,n
       el("strong",null,"Ekonomisk hälsa"),el("small",null,"Sparkvot i budgeten")),
      el("button",{onClick:()=>open("goals"),className:"v51-mountain"},glyph51("flag",67,.65),
       el("strong",null,"Sparmål"),el("small",null,count===0?"Ange mål":count===1?"1 mål":count+" mål")))),
-   el("div",{className:"v51-stack"},el("h2",null,"Utforska"),
-    el("div",{className:"v51-list"},["trend","tax","pie","tune","add"].map(id=>el(R51.Fragment,{key:id},action51(panels[id][0],()=>open(id),id)))),
+   el("div",{className:"v51-stack"},[["Analys och prognos",["pie","trend","tune"]],["År och inkomster",["tax","add"]]].map(([label,ids])=>
+    el(R51.Fragment,{key:label},el("h2",null,label),el("div",{className:"v51-list"},ids.map(id=>el(R51.Fragment,{key:id},action51(panels[id][0],()=>open(id),id)))))),
+
     el("button",{className:"v51-link",onClick:openWrapped},glyph51("star"),"Ekonomi Wrapped "+year,glyph51("arrow")))),
   active&&el(Panel51,{key:active,title:panels[active][0],onClose:close},panels[active][1]));
 }
@@ -3888,7 +3889,7 @@ function PrivateTab({ state, setState, viewY, viewM, setView }) {
     const skuldKvar = skulder.reduce((a, b) => a + b.kvar, 0);
     const skuldSlut = skulder.some((x) => !x.slut) ? null : skulder.reduce((a, b) => (b.slut > a ? b.slut : a), "");
     return (react_1.default.createElement("div", null,
-        react_1.default.createElement(byggstenar_jsx_1.BigTitle, { sub: "Dina egna, personliga utgifter." }, "Privat"),
+        react_1.default.createElement(byggstenar_jsx_1.BigTitle, null, "Privat"),
         react_1.default.createElement("div", { style: { margin: "6px 4px 14px" } },
             react_1.default.createElement(byggstenar_jsx_1.MonthNav, { year: viewY, month: viewM, onChange: setView })),
         react_1.default.createElement(byggstenar_jsx_1.Spalter, { bred: bred, klistra: true, vanster: react_1.default.createElement(react_1.default.Fragment, null,
@@ -4776,19 +4777,19 @@ function WatchItem57({w,state,setState,trial,selected}){
  for(const k of known)if(!choices.some(([key])=>key===k))choices.push([k,month(k)]);
  return box(
   h("div",{className:"p57-status"},h("strong",null,W.fields[field]),h("span",{"data-done":paid},paid?"Kvitterad":show(left)+" kvar")),
-  line(month(w.month),show(w.actual)+" av "+show(w.expected)),
+  line(month(w.month),w.field==="sickCut"?show(w.actual)+" avdrag, väntat "+show(w.expected):show(w.actual)+" av "+show(w.expected)),
   w.receipts.map((r,i)=>h("div",{key:i},line("Bekräftat i "+month(r.month),show(r.value)))),
   !paid&&detail56("Stäm av mot senare lön","Jämför eller bekräfta en rättelse",
    pick("Senare lönemånad",pay,choices,v=>{select(v);enter("");write(null)}),
-   line("Prognos för "+month(pay),show(row.expected)),
-   field56("På senare besked ("+unit+")",amount,v=>{write(v);enter("")},{placeholder:"Hela raden från beskedet"}),
+   w.field==="sickCut"?note("Använd Rättelse på separat rad för en återbetalning av för högt avdrag."):line("Prognos för "+month(pay),show(row.expected)),
+   w.field!=="sickCut"&&field56("På senare besked ("+unit+")",amount,v=>{write(v);enter("")},{placeholder:"Hela raden från beskedet"}),
    saved!=null&&override==null&&note("Hämtat från sparad avstämning."),
    used>0&&line("Redan kvitterat på raden",show(used)),
-   trial&&amount===""&&button("Prova med "+show(sample)+" på beskedet",()=>write(raw57(sample)),"pl-save"),
+   trial&&w.field!=="sickCut"&&amount===""&&button("Prova med "+show(sample)+" på beskedet",()=>write(raw57(sample)),"pl-save"),
    amount!==""&&!Number.isFinite(val)&&error56("Ange timmar eller kronor med högst två decimaler."),
    suggestion>0&&note("Möjlig rättelse på "+show(suggestion)+". Kontrollera att beloppet eller tiden hör till just den här avvikelsen."),
    suggestion>0&&button("Bekräfta rättelse på "+show(suggestion),()=>action("confirm",suggestion),"p56-primary"),
-   Number.isFinite(val)&&suggestion===0&&note("Ingen ny rättelse syns på raden. Bevakningen ligger kvar."),
+   w.field!=="sickCut"&&Number.isFinite(val)&&suggestion===0&&note("Ingen ny rättelse syns på raden. Bevakningen ligger kvar."),
    detail56("Rättelse på separat rad","Bekräfta hela eller delar av det som saknas",
     field56("Mottagen rättelse ("+unit+")",manual,enter,{placeholder:"Högst "+show(left)}),
     manual!==""&&(!(credit>0)||credit>left)&&error56("Ange mer än noll och högst "+show(left)+"."),
@@ -4808,11 +4809,11 @@ function Watch57({state,setState,selected,trial}){
  const form=stack57(
   pair(pick("Lönemånad",pay,months57(selected,-24,12),v=>{select(v);write(null)}),
    pick("Rad på beskedet",field,Object.entries(W.fields),v=>{choose(v);write(null)})),
-  line("Appens prognos",unit57(row.expected,field)),
-  field56("På lönespecifikationen ("+W.unit(field)+")",amount,write,{placeholder:"Ange det som betalats ut"}),
+  row.unavailable?note("Ingen kontrollerbar sjukfrånvaro för den här lönen."):line("Appens prognos",unit57(row.expected,field)),
+  !row.unavailable&&field56("På lönespecifikationen ("+W.unit(field)+")",amount,write,{placeholder:"Ange det som betalats ut"}),
   example&&override==null&&note("Räkneexempel med 14 av 16 timmar. Det gäller inte din riktiga decemberlön."),
   tracked?note("Den här raden är redan "+(W.remaining(tracked)?"under bevakning.":"kvitterad.")):
-   w?button("Bevaka "+unit57(W.missing(w),field),()=>setState(s=>W.add(s,w)),"p56-primary"):
+   row.unavailable?null:w?button("Bevaka "+unit57(W.missing(w),field),()=>setState(s=>W.add(s,w)),"p56-primary"):
     amount!==""?Number.isFinite(n)?note("Inget underskott att bevaka på raden."):error56("Fyll i ett positivt tal eller noll."):null);
  return stack57(h("h3",null,"Pengar att bevaka"),
    note("Följ upp timmar eller kronor som saknas på lönen. Bevakningar påverkar varken budgeten eller köpplanen."),
@@ -4860,7 +4861,7 @@ function Afford57({state,today,trial}){
    note((trial?"Exemplet börjar "+day57(today)+" med utgifter den 27:e. ":"")+"Prognosen använder planerade händelser på tidslinjen. Kontrollera saldot och att allt som redan betalats är markerat. Inget köp genomförs.")));
 }
 function Panel({state,setState,year,month:chosen,trial=null}){
- const [mode,setMode]=R.useState(trial?"puzzle":"vac"),[duration,setDuration]=R.useState(trial?6:12);
+ const [mode,setMode]=R.useState(trial?"puzzle":"menu"),[duration,setDuration]=R.useState(trial?6:12);
  const today=trial?.today||localDay(),tomorrow=plus(today,1),first=tomorrow.slice(0,7),selected=H.monthKeyOf(year,chosen);
  const [start,setStart]=R.useState(selected<first?first:selected);
  const [payStart,selectPay]=R.useState(selected),[length,setLength]=R.useState(1);
@@ -4873,12 +4874,20 @@ function Panel({state,setState,year,month:chosen,trial=null}){
  const [visited,remember]=R.useState(()=>new Set([mode]));
  const go=v=>{remember(old=>old.has(v)?old:new Set([...old,v]));setMode(v)};
  const periodOptions=[1,3,6,12].map(i=>[i,i===1?"1 månad":i+" månader"]);
- const [more,expand]=R.useState(!trial);
- const primary=[["puzzle","Pusslet"],["watch","Bevaka lön"],["afford","Köpplan"]];
- const others=[["parent","Föräldraledig"],["goal","Sparmål"],["without","Utan övertid"],["vac","Semester"],["ot","Extrapass"],["compare","Skiftbyte"]];
+ const groups=[
+  ["Ledighet",[["vac","Semester","Jämför lediga perioder"],["puzzle","Pusslet","Kombinera semester och friveckor"],["parent","Föräldraledig","Lönebortfall och ersättning"]]],
+  ["Arbete och lön",[["ot","Extrapass","Hitta bäst betalda pass"],["compare","Skiftbyte","Jämför två scheman"],["watch","Bevaka lön","Följ upp rättelser"]]],
+  ["Ekonomi",[["goal","Sparmål","Pass som tar dig till målet"],["without","Utan övertid","Se vad som blir kvar"],["afford","Köpplan","När har du råd?"]]]
+ ];
+ const change=(e,key)=>{
+   const panel=e.currentTarget.closest(".me-sheet");
+   go(key);
+   if(panel){panel.scrollTop=0;panel.focus({preventScroll:true})}
+ };
  return h("div",{className:"pl pl56"},
-  h("div",{className:"p56-menu p57-menu",role:"group","aria-label":"Planering"},(more?[...primary,...others]:primary).map(([v,label])=>button(label,()=>go(v),"",{key:v,"aria-pressed":mode===v}))),
-  trial&&primary.some(x=>x[0]===mode)&&button(more?"Visa färre verktyg ⌃":"Fler verktyg ⌄",()=>expand(v=>!v),"p57-more",{"aria-expanded":more}),
+  mode==="menu"?h("div",{className:"nav58"},groups.map(([group,items])=>h("section",{key:group},
+   h("h3",null,group),h("div",null,items.map(([v,label,desc])=>button(h("span",null,label,h("small",null,desc)),e=>change(e,v),"",{key:v,"aria-label":label})))))):
+   h("div",{className:"back58"},button("Alla verktyg",e=>change(e,"menu"),"",{"aria-label":"Alla verktyg"}),h("strong",null,groups.flatMap(g=>g[1]).find(a=>a[0]===mode)[1])),
   visited.has("puzzle")&&h("div",{hidden:mode!=="puzzle"},h(Puzzle57,{state,today,trial})),
   visited.has("watch")&&h("div",{hidden:mode!=="watch"},h(Watch57,{state,setState,selected,trial})),
   visited.has("afford")&&h("div",{hidden:mode!=="afford"},h(Afford57,{state,today,trial})),
@@ -4891,7 +4900,7 @@ function Panel({state,setState,year,month:chosen,trial=null}){
   mode==="without"&&h(NoOvertime,{state,start:payStart,duration:length}),
   visited.has("parent")&&h("div",{hidden:mode!=="parent"},h(Parents,{state,anchor:trial?.today||selected+"-01",initialDay:trial?.day||selected+"-01",exampleRate:trial?.rate})),
   visited.has("goal")&&h("div",{hidden:mode!=="goal"},h(GoalPasses,props)),
-  !["puzzle","watch","afford"].includes(mode)&&note("Simulering med appens skatteprognos. Ditt schema och din budget ändras inte."));
+  !["menu","puzzle","watch","afford"].includes(mode)&&note("Simulering med appens skatteprognos. Ditt schema och din budget ändras inte."));
 }
 exports.Panel=Panel;
 exports.Planner=function Planner(props){
@@ -4901,6 +4910,222 @@ exports.Planner=function Planner(props){
   h("span",null,h("strong",null,"Planera ledighet och pass"),h("small",null,"Ledighet, extrapass, lönebevakning och köpplan")),h("b",{"aria-hidden":true},"›")),
   open&&h(Sheet,{title:"Planera",onClose:()=>setOpen(false)},h(Panel,props)));
 };
+},
+"src/flikar/lonerader.jsx":function(module,exports,require){
+"use strict";
+const R=require("react"),h=R.createElement,{Sheet}=require("../ui/byggstenar.jsx");
+const H=require("../motor/hjalpare.js"),S=require("../motor/schema.js"),M=require("../motor/rapport.js"),W=require("../motor/bevaka.js");
+const A=require("../motor/avtal.js"),J=require("../motor/sjuk.js"),today=require("../motor/tidslinje.js").localDay;
+const btn=(t,fn,cls="",props={})=>h("button",{type:"button",className:cls,onClick:fn,...props},t);
+const note=t=>h("p",{className:"note58"},t);
+const alert58=t=>h("p",{className:"warn58",role:"status"},t);
+const group=(...children)=>h("div",{className:"block58"},...children);
+const line=(label,txt,cls="")=>h("div",{className:"line58 "+cls},h("span",null,label),h("strong",null,txt));
+const fold=(label,content,...children)=>h("details",{className:"fold58"},h("summary",null,h("strong",null,label),content&&h("span",null,content)),h("div",{className:"inside58"},...children));
+const money=H.fmtOre,hrs=v=>M.decimal(Math.round(v*60))+" h";
+const date=k=>new Date(k+"T00:00Z");
+function nice(k,year=false){
+ const d=date(k);
+ return H.WEEKDAYS_SHORT[(d.getUTCDay()+6)%7]+" "+d.getUTCDate()+" "+H.MONTHS[d.getUTCMonth()].toLowerCase()+(year?" "+d.getUTCFullYear():"");
+}
+const icons={
+ report:"M8 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 3h8v4H8zM7 14l3 3 6-6",
+ sick:"M20.5 5.5c-2-2.6-6-2.7-8.5.4C9.5 2.8 5.5 2.9 3.5 5.5.5 9.2 2.5 14 12 21c9.5-7 11.5-11.8 8.5-15.5ZM9 12h6m-3-3v6",
+ plan:"M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18m-14 5h2m4 0h4",
+ copy:"M9 8h10a1 1 0 0 1 1 1v11H9zM5 16H4V4h11v1",check:"M5 12l5 5 9-10"
+};
+const icon=(name,size=21)=>h("svg",{"aria-hidden":true,width:size,height:size,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.75,strokeLinecap:"round",strokeLinejoin:"round"},h("path",{d:icons[name]}));
+const popTop=e=>e?.currentTarget?.closest('[role="dialog"]')?.scrollTo({top:0});
+function Register({state,setState,year,month,selected,selectDay,edit}){
+ const result=R.useMemo(()=>M.report(state,year,month),[state,year,month]);
+ const {days,rows,ob,ot,done,totals,pay}=result;
+ const storage="minekonomi-wrapped-beta:rapport-vy-"+H.monthKeyOf(year,month);
+ const [mode,show]=R.useState(()=>{try{const m=sessionStorage.getItem(storage);if(["mini","day","month"].includes(m))return m}catch{}return "day"});
+ const [at,select]=R.useState(selected||days[0]?.k),[focus,focusOn]=R.useState(null);
+ const [copied,announce]=R.useState(null);
+ const [remaining,filter]=R.useState(false);
+ const timer=R.useRef(null);
+ R.useEffect(()=>()=>clearTimeout(timer.current),[]);
+ const chosen=days.find(d=>d.k===at),mini=mode==="mini",all=mode==="month";
+ const dayList=days.map(d=>d.k);if(at&&!dayList.includes(at))dayList.push(at);dayList.sort();
+ const go=(k,id)=>{select(k);selectDay(k);focusOn(id||null);announce(null)};
+ const switchMode=(id,e)=>{show(id);popTop(e);try{sessionStorage.setItem(storage,id)}catch{}};
+ const focusRow=rows.find(x=>x.id===focus)||chosen?.rows.find(x=>!x.done)||chosen?.rows[0]||rows.find(x=>!x.done)||rows[0];
+ const idx=rows.indexOf(focusRow);
+ const step=i=>{const x=rows[i];if(x)go(x.k,x.id)};
+ const pos=dayList.indexOf(at);
+ const mark=row=>{
+  setState(s=>M.toggle(s,row));
+  if(!mini)return;
+  const n=rows.slice(idx+1).concat(rows.slice(0,idx)).find(x=>!x.done);
+  if(!row.done&&n)go(n.k,n.id);else focusOn(row.id);
+ };
+ const copy=async row=>{
+  try{
+   await navigator.clipboard.writeText(row.amount);
+   announce({id:row.id,ok:true,txt:row.amount+" kopierat"});
+  }catch{announce({id:row.id,txt:"Markera och kopiera värdet"});}
+  clearTimeout(timer.current);timer.current=setTimeout(()=>announce(null),4500);
+ };
+ const rowView=row=>h("div",{key:row.id,className:"row58"+(row.done?" checked":"")+(row.isOt?" ot":"")},
+   h("label",null,h("input",{type:"checkbox",checked:row.done,"aria-label":nice(row.k)+" "+row.label+" "+row.amount+" timmar registrerat",onChange:()=>mark(row)}),
+    h("span",{className:"box58"},icon("check",16)),h("span",null,row.label)),
+   btn(h(R.Fragment,null,h("strong",null,row.amount),icon(copied?.id===row.id&&copied.ok?"check":"copy",16)),()=>copy(row),"amount58",{"aria-label":"Kopiera "+row.amount+" för "+row.label+" "+nice(row.k)}),
+   copied?.id===row.id&&h("div",{role:"status",className:"copy58"},copied.txt,!copied.ok&&h("input",{readOnly:true,value:row.amount,onFocus:e=>e.target.select(),"aria-label":"Timmar att kopiera"})));
+ const info=day=>day.notes.map(n=>h("p",{key:n,className:"warn58"},n));
+ const dayBlock=day=>h("section",{className:"day58",key:day.k},
+   h("div",{className:"date58"},h("strong",null,all?nice(day.k):S.isWorkedShift(day.shift)?S.SHIFTS[day.shift].label+" · "+S.SHIFTS[day.shift].start+"–"+S.SHIFTS[day.shift].end:"Övertid"),h("span",null,day.k>today()?"Planerat":day.done?"Klart":all?S.SHIFTS[day.shift]?.label||"Extrapass":"Timmar")),
+   h("div",{className:"rows58"},day.rows.filter(r=>!all||!remaining||!r.done).map(rowView)),
+   !all&&h("div",{className:"subtotal58"},day.ob>0&&h("span",null,"OB "+M.decimal(day.ob)+" h"),day.ot>0&&h("span",null,"Övertid "+M.decimal(day.ot)+" h")),
+   info(day),!all&&day.notes.length>0&&btn("Granska övertid",()=>edit(day.k),"text58"));
+ const only=days.filter(d=>!remaining||!d.done);
+ const jump=()=>{const r=rows.find(r=>!r.done&&r.k>=at)||rows.find(r=>!r.done);if(r)go(r.k,r.id)};
+ return h("div",{className:"work58 report58"+(mini?" mini58":"")},
+  h("div",{className:"tabs58",role:"group","aria-label":"Visa lönerader"},[["day","Dag"],["month","Månad"],["mini","Minivy"]].map(([k,t])=>btn(t,e=>switchMode(k,e),"",{key:k,"aria-pressed":mode===k}))),
+  rows.length===0&&days.length===0?group(h("strong",null,"Inga lönerader i "+H.monthLabelFromKey(H.monthKeyOf(year,month))),note("När ett pass ger OB eller du lägger in övertid visas timmarna här.")):
+  mini&&focusRow?h(R.Fragment,null,
+    h("div",{className:"date58"},h("strong",null,nice(focusRow.k)),h("span",null,(idx+1)+" / "+rows.length+(focusRow.k>today()?" · Planerat":""))),
+    h("div",{className:"rows58"},rowView(focusRow)),
+    h("div",{className:"steps58"},btn("Förra",()=>step(idx-1),"",{disabled:idx===0}),h("span",{"aria-live":"polite"},done===rows.length?"Alla klara":(rows.length-done)+" kvar"),btn("Nästa",()=>step(idx+1),"",{disabled:idx===rows.length-1})),
+    info(days.find(d=>d.k===focusRow.k)),note("Tryck på siffran för att kopiera. Bocka av för nästa rad. Inget skickas.")):
+  h(R.Fragment,null,
+    !all&&h("div",{className:"pick58"},btn("Förra",()=>go(dayList[pos-1]),"",{disabled:pos<1}),
+      h("select",{"aria-label":"Datum för lönerader",value:at||"",onChange:e=>go(e.target.value)},dayList.map(k=>h("option",{key:k,value:k},nice(k)+(days.find(d=>d.k===k)?.done?" ✓":"")))),
+      btn("Nästa",()=>go(dayList[pos+1]),"",{disabled:pos>=dayList.length-1})),
+    !all&&(chosen?dayBlock(chosen):group(h("strong",null,"Inga rader den här dagen"),note("Välj ett annat datum. Bara OB och sparad övertid visas."))),
+    h("div",{className:"progress58"},h("div",null,h("strong",null,H.MONTHS[month]+" "+year),h("span",{"aria-live":"polite"},done+" av "+rows.length+" avprickade")),
+     h("progress",{max:Math.max(rows.length,1),value:done,"aria-label":"Avprickade lönerader"}),
+     all?btn(remaining?"Visa alla":"Visa bara kvar",()=>filter(!remaining),"text58",{"aria-pressed":remaining}):done<rows.length&&btn("Nästa ej avprickade",jump,"text58")),
+    all&&group(h("div",{className:"two58"},h("div",null,h("small",null,"OB"),h("strong",null,M.decimal(ob)+" h")),h("div",null,h("small",null,"Övertid"),h("strong",null,M.decimal(ot)+" h"))),
+      fold("Summa per lönerad",null,totals.map(r=>h("div",{key:r.id},line(r.label,M.decimal(r.minutes)+" h"))),note("Månadens kontrollsummor. Registrera varje datum för sig."))),
+    note("Tryck på antalet timmar för att kopiera. Bocka av när du har sparat i jobbets app. Inget skickas dit."),
+    all&&only.map(dayBlock),all&&!only.length&&note("Alla rader är avprickade."),
+    fold("Så läser du listan","Lön i "+H.monthLabelFromKey(pay),
+     note("Schemat styr OB. Ett nattpass hör till startdagen. Övertid hör till sitt eget startdatum och följer vald nivå i schemat. Listan visar betald övertid, inte komp."),
+     note("Fyll i decimaltimmar. 2,2 timmar motsvarar 2 timmar och 12 minuter. Vid ojämna minuter avrundas till två decimaler. Bockarna följer datum, lönerad och antal minuter."),
+     note("Minivy visar en rad i taget för delad skärm. Du delar skärmen via telefonens appväxlare. En bock här är en egen anteckning, inte en attest."))));
+}
+const parse=v=>/^\d{1,7}([,.]\d{1,2})?$/.test(v.trim())?Number(v.trim().replace(",",".")):NaN;
+const textNum=x=>x==null?"":String(x).replace(".",",");
+const field=(label,value,update,extra={})=>h("label",{className:"field58"},label,h("input",{value,"aria-label":label,inputMode:"decimal",maxLength:12,autoComplete:"off",onChange:e=>update(e.target.value),...extra}));
+function Compare({state,setState,r}){
+ const parts=[["sickOB","Sjuklön på OB",r.obKvar],["sickPay","Sjuklön på fast lön efter karens",r.sickPay],["sickCut","Totalt avdrag på fast lön efter sjuklön",r.avdrag]];
+ const [draft,write]=R.useState(()=>Object.fromEntries(parts.map(([id])=>[id,textNum(r.actual[id])])));
+ const [noteText,notify]=R.useState("");
+ const invalid=parts.some(([id])=>draft[id]!==""&&!Number.isFinite(parse(draft[id])));
+ function save(w){
+  if(invalid)return;
+  setState(s=>{
+    const v={...s.lonAvstamningar?.[r.pay]};
+    for(const [id] of parts)if(draft[id]==="")delete v[id];else v[id]=parse(draft[id]);
+    const next={...s,lonAvstamningar:{...s.lonAvstamningar,[r.pay]:v}};
+    return w?W.add(next,w):next;
+  });
+  notify(w?"Sparat under Planera · Bevaka lön.":"Jämförelsen är sparad. Din faktiska lön är oförändrad.");
+ }
+ const known=parts.filter(([id])=>r.actual[id]!=null);
+ const diff=known.filter(([id,,v])=>Math.abs(H.ore(r.actual[id]-v))>1);
+ return fold("Stäm av mot lönespecen",diff.length?diff.length+" att granska":known.length?"Sparad":H.monthLabelFromKey(r.pay),
+  note("Jämför med "+H.monthLabelFromKey(r.pay)+". Fyll bara i jämförbara rader. Lämna okända belopp tomma. Skriv 0 om du vet att inget betalats."),
+  note("Ange positiva belopp före skatt. Om lönebeskedet särredovisar sjukavdrag och sjuklön, dra sjuklönen från avdraget och ta med karensen en gång. Håll OB separat."),
+  parts.map(([id,label,value])=>{
+   const n=parse(draft[id]),expected=H.ore(value),gap=H.ore(id==="sickCut"?n-expected:expected-n);
+   const item=W.create(r.pay,{id,expected,actual:n}),saved=W.list(state).find(w=>w.month===r.pay&&w.field===id);
+   return h("div",{key:id,className:"fieldGroup58"},field(label+" (kr)",draft[id],v=>{write({...draft,[id]:v});notify("")},{placeholder:"Ej kontrollerat"}),
+    line("Prognos",money(expected)),Number.isFinite(gap)&&(Math.abs(gap)<=1?note("Stämmer inom 1 kr."):line(gap>0?"Möjligt underskott":"Till din fördel",money(Math.abs(gap)),"diff58")),
+    saved?note("Sparad bevakning. "+money(W.remaining(saved))+" kvar. Ändringar här uppdaterar inte den gamla bevakningen."):
+    item&&btn("Spara och bevaka "+money(W.missing(item)),()=>save(item),"secondary58",{disabled:invalid}));
+  }),
+  note("Ett för högt avdrag och en för låg sjuklön kan avse samma sak. Bevaka bara avvikelsen en gång."),
+  invalid&&alert58("Kontrollera beloppen. Använd högst två decimaler."),
+  btn("Spara jämförelse",()=>save(null),"primary58",{disabled:invalid}),
+  noteText&&h("p",{role:"status"},noteText));
+}
+function Terms({state,setState,r}){
+ const setting=state.sickTerms?.[r.key];
+ const standard=state.settings.sjukOB===false?0:80;
+ const [rate,enter]=R.useState(textNum(setting?.rate??standard)),[waive,choose]=R.useState(!!setting?.waive);
+ const [message,tell]=R.useState("");
+ const n=parse(rate),valid=Number.isFinite(n)&&n>=0&&n<=100;
+ const apply=reset=>{
+  setState(s=>{
+   const sickTerms={...s.sickTerms};
+   if(reset)delete sickTerms[r.key];else sickTerms[r.key]={rate:n,waive};
+   return {...s,sickTerms};
+  });
+  if(reset){enter(String(standard));choose(false)}
+  tell(reset?"Månaden följer dina vanliga inställningar.":"Villkoren är sparade för "+H.monthLabelFromKey(r.key)+".");
+ };
+ return fold("Villkor för månaden",r.pct+" % OB"+(setting?" · Eget val":""),
+  note("Gäller "+H.monthLabelFromKey(r.key)+" i löneprognosen. Använd bara bekräftade avvikelser. Om OB saknas på beskedet kan du jämföra med noll utan att ändra villkoren."),
+  field("Sjuklön på OB efter karens (%)",rate,v=>{enter(v);tell("")}),
+  h("label",{className:"check58"},h("input",{type:"checkbox",checked:waive,onChange:e=>{choose(e.target.checked);tell("")}}),"Beslut om slopad karens för alla nya perioder som börjar den här månaden"),
+  !valid&&alert58("Ange en procentsats mellan 0 och 100."),
+  btn("Spara villkor",()=>apply(false),"primary58",{disabled:!valid}),
+  setting&&btn("Återgå till vanliga villkor",()=>apply(true),"text58"),
+  message&&h("p",{role:"status"},message));
+}
+function Sick({state,setState,year,month,selected,edit}){
+ const real=R.useMemo(()=>J.control(state,year,month),[state,year,month]);
+ const rules=A.reglerFor(state.settings);
+ const choices=H.daysInMonth(year,month).filter(d=>S.isWorkedShift(S.shiftForDate(d,state.overrides,rules))).map(d=>H.dateKey(d));
+ const [trial,choose]=R.useState(choices.includes(selected)?selected:choices[0]);
+ const sample=!real.dagar&&!!trial;
+ const r=sample?J.control(M.setShift(state,trial,"SJUK"),year,month):real;
+ const invalid=r.rows.find(d=>!d.short);
+ const manual=!!state.sickTerms?.[r.key];
+ const conflicts=r.rows.some(x=>state.overtimeEntries.some(e=>e.date===x.k));
+ const detail=r.rows.map(x=>h("div",{key:x.k,className:"shift58"},
+  line(nice(x.k),S.SHIFTS[x.key].label+" · "+hrs(x.h)),
+  line("Karens",hrs(x.wait)),line("Efter karens",hrs(x.rest)),
+  line("Sjukavdrag",money(x.karens+x.restCut)),
+  line("OB efter karenstid",money(x.eligible)),line("Sjuklön på OB",money(x.ob)),
+  note(hrs(x.week)+" per vecka · "+money(x.base)+"/h"),
+  x.protectedByCount?note("Tio tidigare karenstillfällen inom tolv månader."):x.waived?note("Beslut om slopad karens angivet."):x.k!==x.start&&note("Fortsättning från "+nice(x.start)+".")));
+ return h("div",{className:"work58"},
+  !real.dagar&&group(h("strong",null,real.marked?"Sjuk på passfri dag":"Inga sjukpass i "+H.monthLabelFromKey(r.key)),
+    note("Markera Sjuk under Byt pass i schemat för att få en avstämning. Endast hela schemalagda pass räknas."),
+    sample&&h("label",{className:"field58"},"Prova ett pass utan att spara",h("select",{"aria-label":"Prova sjukdag",value:trial,onChange:e=>choose(e.target.value)},choices.map(k=>h("option",{key:k,value:k},nice(k)+" · "+S.SHIFTS[S.shiftForDate(date(k),state.overrides,rules)].label)))),
+    sample&&btn("Öppna passet i schemat",()=>edit(trial,"shift"),"secondary58")),
+  !!r.dagar&&(invalid?alert58(!invalid.union?"Kontrollen gäller IKEM:s tjänstemannaavtal. Månaden innehåller pass med ett annat avtal.":invalid.calendar>14?"Sjukperioden omfattar mer än 14 kalenderdagar. Kontrollera avdrag, sjukpenning och datum separat.":"Kontrollen är verifierad för avtalsperioden april 2025–mars 2027."):
+   h(R.Fragment,null,
+    h("div",{className:"pl-hero"},h("small",null,(sample?"Simulering · ":"")+"Beräknad nettoförlust"),h("b",null,money(r.net)),
+     h("span",null,r.dagar+" sjukpass · Lön i "+H.monthLabelFromKey(r.pay))),
+    r.locked&&note("Lönen är redan avstämd. Prognosen jämför samma månad med och utan sjukpass, utan att ändra sparade lönebelopp."),
+    conflicts&&alert58("Övertid finns på en sjukdag. Kontrollera tiderna i schemat. Övertiden är oförändrad i jämförelsen."),
+    group(h("strong",null,"Frånvaro i "+H.monthLabelFromKey(r.key)),
+      line("Karens · "+hrs(r.karensH),"−"+money(r.karens)),
+      line("Avdrag efter karens · "+hrs(r.restH),"−"+money(r.restCut)),
+      line("Avdrag på fast lön",money(r.avdrag),"total58"),
+      line("Utebliven ordinarie OB","−"+money(r.obNormal)),
+      line("Sjuklön på OB · "+r.pct+" %","+"+money(r.obKvar),"gain58"),
+      line("Förlust före skatt",money(r.gross),"total58")),
+    !sample&&h(Compare,{state,setState,r}),
+    fold("Sjuklön och karens",hrs(r.karensH+r.restH),
+     line("Sjuklön på fast lön",money(r.sickPay)),line("OB efter karenstid",money(r.eligible)),
+     line("Sjuklön på OB",money(r.obKvar)),line("Sjuklön totalt",money(r.sickPay+r.obKvar),"total58"),
+     note("Sjuklönen på fast lön ingår redan i det lägre avdraget efter karens. Den ska inte läggas till en gång till."),detail),
+    !sample&&h(Terms,{state,setState,r}),
+    (manual||r.pct!==80)&&note("Eget villkor används. Med avtalets 80 % och samma karenstid blir sjuklönen på OB "+money(r.eligible*.8)+".")
+   )),
+  invalid&&note("Ordinarie löneprognos är en uppskattning för dessa dagar. Ingen avvikelse räknas fram här."),
+  fold("Underlag och antaganden","IKEM · § 8 mom. 4",
+   note("För hela pass under dag 1–14. Beräkningen använder månadslönen i appen, 20 % av veckoarbetstiden som karens och 80 % sjuklön efter karens, även på schemalagd OB som gått förlorad efter karens."),
+   note("Kontrollera veckoarbetstiden för skiftlaget under Inställningar. Ny sjukdom inom fem kalenderdagar kopplas till föregående period. Markera hela sammanhängande sjukperioden, även passfria dagar, så att daggränsen blir rätt."),
+   note("Appen använder ditt sparade pass före sjukmarkeringen. För äldre markeringar utan sparat pass används grundschemat. Kontrollera lokala villkor och jämför med lönespecen."),
+   h("a",{href:"https://www.naturvetarna.se/download/18.644dedc01969f3c8c22aced/1747317738545/ikem%20tjanstemannaavtalet-2025-2027.pdf#page=32",target:"_blank",rel:"noreferrer"},"Läs tjänstemannaavtalet 2025–2027 (PDF)")));
+}
+function Tools(props){
+ const [active,open]=R.useState(null),{state,year,month,onEdit}=props;
+ const edit=(k,tab="ot")=>{open(null);onEdit(k,tab)};
+ const titles={report:"Lönerader",sick:"Sjuklön",plan:"Planera"};
+ return h(R.Fragment,null,
+  h("div",{className:"tools58",role:"group","aria-label":"Verktyg för schemat"},
+   Object.entries(titles).map(([id,t])=>btn(h(R.Fragment,null,icon(id),h("span",null,t)),()=>open(id),"",{key:id,"aria-label":id==="plan"?"Planera ledighet och pass":t}))),
+  active&&h(Sheet,{title:active==="report"?"Lönerader · "+H.MONTHS[month].slice(0,3).toLowerCase()+" "+year:active==="sick"?"Sjuklönekontroll":"Planera",onClose:()=>open(null)},
+    active==="report"?h(Register,{...props,edit}):active==="sick"?h(Sick,{...props,edit}):h(require("./planera.jsx").Panel,{state,setState:props.setState,year,month})));
+}
+exports.Tools=Tools;
 },
 "src/flikar/schema.jsx":function(module,exports,require){
 "use strict";
@@ -5074,7 +5299,7 @@ function ShiftPickerSheet({ date, current, onPick, onClose, overtime, onAddOvert
             react_1.default.createElement("div", { style: { ...tema_js_1.T.label, color: tema_js_1.C.faint, marginBottom: tema_js_1.S.sm } }, "Arbetspass"),
             schema_js_1.SHIFT_KEYS.map((k) => (react_1.default.createElement(Option, { key: k, k: k, label: schema_js_1.SHIFTS[k].label, sub: `${schema_js_1.SHIFTS[k].start}–${schema_js_1.SHIFTS[k].end}` }))),
             react_1.default.createElement("div", { style: { ...tema_js_1.T.label, color: tema_js_1.C.faint, margin: `${tema_js_1.S.lg}px 0 ${tema_js_1.S.sm}px` } }, "Ledig och fr\u00E5nvaro"),
-            schema_js_1.ABSENCE_KEYS.map((k) => (react_1.default.createElement(Option, { key: k, k: k, label: schema_js_1.ABSENCE[k].label, sub: k === "LEDIG" ? "Inget pass" : "Ingen OB räknas" }))))),
+            schema_js_1.ABSENCE_KEYS.map((k) => (react_1.default.createElement(Option, { key: k, k: k, label: schema_js_1.ABSENCE[k].label, sub: k === "LEDIG" ? "Inget pass" : k==="SJUK"?"Se beräkning under Sjuklön":"Ingen OB räknas" }))))),
         tab === "ot" && (react_1.default.createElement(react_1.default.Fragment, null,
             savedDay&&!otOpen&&react_1.default.createElement("p",{role:"status",style:{fontSize:14,color:tema_js_1.C.green}},"Övertid sparad på "+savedDay+". Öppna den dagen för att se posten."),
             !savedDay && overtime.length === 0 && !otOpen && (react_1.default.createElement("div", { style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, textAlign: "center", padding: `${tema_js_1.S.lg}px 0`, lineHeight: 1.5 } },
@@ -5258,16 +5483,16 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
     const currentFastLon = (0, lonebas_js_1.fastLonForMonth)(state.settings, viewY, viewM);
     const setDayShift = (d, val) => {
         const key = (0, hjalpare_js_1.dateKey)(d);
-        setState((s) => ({ ...s, overrides: { ...s.overrides, [key]: val === "BASE" ? undefined : val } }));
+        setState(s=>require("../motor/rapport.js").setShift(s,key,val));
     };
     const resetMonth = () => {
-        // Knappen sitter nära månadspilarna och raderar allt för månaden.
         if (typeof window !== "undefined" && !window.confirm(`Återställ ${hjalpare_js_1.MONTHS[viewM].toLowerCase()} till grundschemat?\n\nDina ändrade pass för månaden tas bort. Övertid påverkas inte.`))
             return;
         setState((s) => {
             const next = { ...s.overrides };
-            days.forEach((d) => delete next[(0, hjalpare_js_1.dateKey)(d)]);
-            return { ...s, overrides: next };
+            const sickPlan={...s.sickPlan};
+            days.forEach(d=>{const key=hjalpare_js_1.dateKey(d);delete next[key];delete sickPlan[key]});
+            return { ...s, overrides: next, sickPlan };
         });
     };
     const bred = (0, byggstenar_jsx_1.useBred)();
@@ -5301,16 +5526,17 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
         return y === viewY && m - 1 === viewM;
     });
     return (react_1.default.createElement("div", null,
-        react_1.default.createElement(byggstenar_jsx_1.BigTitle, { sub: "Tryck p\u00E5 en dag f\u00F6r att se passet eller \u00E4ndra det." }, "Schema"),
-        react_1.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap:"wrap", rowGap:6, margin: "6px 4px 14px" } },
-            react_1.default.createElement(byggstenar_jsx_1.MonthNav, { year: viewY, month: viewM, onChange: setView }),
-            react_1.default.createElement("button", { onClick: resetMonth, style: { border: "none", background: tema_js_1.C.fill, borderRadius: 10, padding: "8px 10px", fontSize: 12.5, fontWeight: 600, color: tema_js_1.C.text, display: "flex", alignItems: "center", gap: 5, cursor: "pointer" } },
-                react_1.default.createElement(lucide_react_1.RotateCcw, { size: 13 }),
-                " \u00C5terst\u00E4ll")),
-        react_1.default.createElement(require("./planera.jsx").Planner,{state,setState,year:viewY,month:viewM}),
+        react_1.default.createElement(byggstenar_jsx_1.BigTitle, null, "Schema"),
+        react_1.default.createElement("div",{className:"v51-nav"},react_1.default.createElement(byggstenar_jsx_1.MonthNav,{year:viewY,month:viewM,onChange:setView})),
+        react_1.default.createElement(require("./lonerader.jsx").Tools,{state,setState,year:viewY,month:viewM,selected:valdKey,selectDay:setValdKey,onEdit:(k,tab)=>{
+            setValdKey(k);
+            const date=new Date(k+"T00:00Z");
+            setPicker({date,current:schema_js_1.shiftForDate(date,overrides,regler)||"LEDIG",tab});
+        }}),
         react_1.default.createElement(byggstenar_jsx_1.Spalter, { bred: bred, klistra: true, vanster: react_1.default.createElement(react_1.default.Fragment, null,
                 react_1.default.createElement(ScheduleCalendar, { days: days, overrides: overrides, valdKey: valdKey, idagKey: idagKey, otByDate: otByDate, onValj: setValdKey, regler: regler })), hoger: react_1.default.createElement(react_1.default.Fragment, null,
                 valdDag && (react_1.default.createElement(DayDetail, { d: valdDag, overrides: overrides, fastLon: currentFastLon, ot: otByDate[(0, hjalpare_js_1.dateKey)(valdDag)] || [], idag: (0, hjalpare_js_1.dateKey)(valdDag) === idagKey, onByt: () => setPicker({ date: valdDag, current: (0, schema_js_1.shiftForDate)(valdDag, overrides, regler) || "LEDIG", tab: "shift" }), onOvertid: () => setPicker({ date: valdDag, current: (0, schema_js_1.shiftForDate)(valdDag, overrides, regler) || "LEDIG", tab: "ot" }), regler: regler })),
+                react_1.default.createElement(byggstenar_jsx_1.Hopfalld,{rubrik:"Arbetstid och OB",under:monthCalc.shiftsCount+" pass · "+hjalpare_js_1.fmtH(monthCalc.totalHours)+" OB · "+hjalpare_js_1.fmt(monthCalc.workedObKr??monthCalc.obKr)},
                 react_1.default.createElement("div", { style: { display: "flex", gap: 10, marginTop: tema_js_1.S.md } },
                     react_1.default.createElement(byggstenar_jsx_1.StatChip, { label: "ARBETSPASS", value: monthCalc.shiftsCount }),
                     react_1.default.createElement(byggstenar_jsx_1.StatChip, { label: "OB-TIMMAR", value: (0, hjalpare_js_1.fmtH)(monthCalc.totalHours), color: tema_js_1.C.orange }),
@@ -5359,33 +5585,7 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
                         react_1.default.createElement("span", { style: { ...tema_js_1.T.strong, color: tema_js_1.C.red, fontVariantNumeric: "tabular-nums" } },
                             "\u2212",
                             (0, hjalpare_js_1.fmt)(monthCalc.workedVab.avdrag))))),
-                monthCalc.workedSjuk && monthCalc.workedSjuk.dagar > 0 && (react_1.default.createElement(byggstenar_jsx_1.Card, { style: { marginTop: tema_js_1.S.md, padding: tema_js_1.S.lg } },
-                    react_1.default.createElement("div", { style: { ...tema_js_1.T.label, color: tema_js_1.C.faint, marginBottom: tema_js_1.S.sm } }, "Sjukfr\u00E5nvaro"),
-                    react_1.default.createElement("div", { style: { fontSize: 11.5, color: tema_js_1.C.sub, marginBottom: tema_js_1.S.md, lineHeight: 1.4 } },
-                        "Karens \u00E4r ",
-                        (0, hjalpare_js_1.fmtH)(monthCalc.workedSjuk.karensKvot),
-                        " per sjukperiod, allts\u00E5 20 % av veckoarbetstiden. Blir du sjuk igen inom fem dagar r\u00E4knas det som samma period. D\u00E4refter betalas 80 % av l\u00F6nen och 80 % av utebliven OB."),
-                    [
-                        ["Sjukavdrag", -monthCalc.workedSjuk.avdrag, tema_js_1.C.red],
-                        ["Sjuklön OB (80 %)", monthCalc.workedSjuk.obKvar, tema_js_1.C.green],
-                    ].map(([label, val, col]) => (react_1.default.createElement("div", { key: label, style: { display: "flex", justifyContent: "space-between", padding: "4px 0" } },
-                        react_1.default.createElement("span", { style: { ...tema_js_1.T.small, color: tema_js_1.C.sub } }, label),
-                        react_1.default.createElement("span", { style: { ...tema_js_1.T.strong, color: col, fontVariantNumeric: "tabular-nums" } },
-                            val < 0 ? "−" : "+",
-                            (0, hjalpare_js_1.fmt)(Math.abs(val)))))),
-                    react_1.default.createElement("div", { style: {
-                            display: "flex",
-                            justifyContent: "space-between",
-                            marginTop: tema_js_1.S.sm,
-                            paddingTop: tema_js_1.S.sm,
-                            borderTop: `1px solid ${tema_js_1.C.hair}`,
-                        } },
-                        react_1.default.createElement("span", { style: { ...tema_js_1.T.small, color: tema_js_1.C.sub } },
-                            monthCalc.workedSjuk.dagar,
-                            " sjukdagar med pass"),
-                        react_1.default.createElement("span", { style: { ...tema_js_1.T.strong, fontVariantNumeric: "tabular-nums" } },
-                            "\u2212",
-                            (0, hjalpare_js_1.fmt)(monthCalc.workedSjuk.avdrag - monthCalc.workedSjuk.obKvar))))),
+                monthCalc.workedSjuk?.dagar>0&&react_1.default.createElement("p",{className:"note58"},monthCalc.workedSjuk.dagar+" sjukpass. Se karens och beräknat avdrag under Sjuklön."),
                 monthCalc.absenceDays &&
                     (monthCalc.absenceDays.SEMESTER > 0 || monthCalc.absenceDays.SJUK > 0 || monthCalc.absenceDays.VAB > 0) && (react_1.default.createElement(byggstenar_jsx_1.Card, { style: { marginTop: 10, padding: 14 } },
                     react_1.default.createElement("div", { style: { display: "flex", gap: 14, flexWrap: "wrap", fontSize: 13 } },
@@ -5410,8 +5610,8 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
                         ".",
                         (monthCalc.workedSjuk && monthCalc.workedSjuk.dagar > 0) ||
                             (monthCalc.workedVab && monthCalc.workedVab.dagar > 0)
-                            ? " Löneavdragen är redan avräknade ovan."
-                            : " Semester påverkar inte månadslönen.")))),
+                            ? " Löneprognosen tar hänsyn till frånvaron."
+                            : " Semester påverkar inte månadslönen."))))),
                 react_1.default.createElement(byggstenar_jsx_1.SectionLabel, null,
                     "\u00D6vertid \u00B7 ",
                     hjalpare_js_1.MONTHS[viewM]),
@@ -5453,6 +5653,7 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
                         react_1.default.createElement("span", { style: { ...tema_js_1.T.strong, fontVariantNumeric: "tabular-nums" } }, (0, hjalpare_js_1.fmt)(monthCalc.workedOvertidKr ?? monthCalc.overtidKr))))))) }),
         react_1.default.createElement(require("./oversikt.jsx").Work51,{state,setState,year:viewY,month:viewM,fastLon:currentFastLon}),
         react_1.default.createElement(Skiftaret, { state: state, year: viewY }),
+        react_1.default.createElement("button",{type:"button",className:"reset58",onClick:resetMonth},react_1.default.createElement(lucide_react_1.RotateCcw,{size:15}),"Återställ månadens pass"),
         picker && (react_1.default.createElement(ShiftPickerSheet, { date: picker.date, current: picker.current, initialTab: picker.tab, settings:state.settings, allOvertime:state.overtimeEntries, fastLon: currentFastLon, regler: regler, overtime: (state.overtimeEntries || []).filter((e) => e.date === (0, hjalpare_js_1.dateKey)(picker.date)), onAddOvertime: (entry) => setState((st) => ({ ...st, overtimeEntries: [...(st.overtimeEntries || []), { id: (0, hjalpare_js_1.uid)(), ...entry }] })), onRate:(item,rate)=>setState(st=>({...st,overtimeEntries:st.overtimeEntries.map(e=>{
                     if(e!==item)return e;
                     const next={...e};
@@ -5529,6 +5730,9 @@ function tolkaData(parsed) {
         lonFacit: somObjekt(parsed.lonFacit),
         lonAvstamningar: somObjekt(parsed.lonAvstamningar),
         payWatches: require("./motor/bevaka.js").list(parsed),
+        reportDone: somObjekt(parsed.reportDone),
+        sickPlan: somObjekt(parsed.sickPlan),
+        sickTerms: somObjekt(parsed.sickTerms),
         overrides: somObjekt(parsed.overrides),
         balanceCheckpoints: somObjekt(parsed.balanceCheckpoints),
         extraIncomes: somLista(parsed.extraIncomes),
@@ -5565,6 +5769,13 @@ function tolkaSakerhetskopia(text) {
     }
     if(parsed.payWatches!==undefined&&(!Array.isArray(parsed.payWatches)||parsed.payWatches.some(w=>!require("./motor/bevaka.js").valid(w))||new Set(parsed.payWatches.map(w=>w.id)).size!==parsed.payWatches.length))
         throw new Error("Kontrollera lönebevakningarna i kopian.");
+    function checkMap58(map,check){
+        if(map!==undefined&&(!map||typeof map!=="object"||Array.isArray(map)||Object.entries(map).some(([k,v])=>!check(k,v))))
+            throw new Error("Kontrollera sjukvillkor, pass och rapporterade timmar i säkerhetskopian.");
+    }
+    checkMap58(parsed.reportDone,(k,v)=>/^\d{4}-\d\d-\d\d_(400|600|480|150|300|h72|h94)$/.test(k)&&Number.isSafeInteger(v)&&v>0);
+    checkMap58(parsed.sickPlan,(k,v)=>/^\d{4}-\d\d-\d\d$/.test(k)&&(v==="LEDIG"||typeof v==="string"&&Object.hasOwn(require("./motor/schema.js").SHIFTS,v)));
+    checkMap58(parsed.sickTerms,(k,v)=>/^\d{4}-(0[1-9]|1[0-2])$/.test(k)&&v&&Number.isFinite(v.rate)&&v.rate>=0&&v.rate<=100&&typeof v.waive==="boolean");
     const lunch=parsed.settings.lunchByMonth;
     if(lunch!==undefined&&(!lunch||typeof lunch!=="object"||Array.isArray(lunch)||Object.entries(lunch).some(([k,v])=>
         !/^\d{4}-(0[1-9]|1[0-2])$/.test(k)||!Number.isFinite(v)||v<0||v>999999.99)))
@@ -5639,7 +5850,7 @@ const HISTORIK_MAX=20, HISTORIK_CHARS=350000;
 let sparKo=Promise.resolve();
 const historikGrupper=[
  ["Lön och lönespecifikationer",["lonFacit","lonAvstamningar","payWatches"]],
- ["Schema och övertid",["overrides","overtimeEntries"]],
+ ["Schema och övertid",["overrides","overtimeEntries","reportDone","sickPlan","sickTerms"]],
  ["Familjeekonomi",["familyExpenses","lindaOverrides","lindaHistory"]],
  ["Privata utgifter",["privateExpenses"]],
  ["Sparande och budget",["balanceCheckpoints","spendingByMonth","savingGoals"]],["Ekonomisk tidslinje",["timeline"]],
@@ -6128,9 +6339,10 @@ function extrapass(state, datum, passKey) {
 // En dag som sjuk eller VAB i stället för det schemalagda passet.
 function franvaro(state, datum, typ) {
     const [y, m, dag] = datum.split("-").map(Number);
-    const planerat = (0, schema_js_1.baseShiftForDate)(new Date(Date.UTC(y, m - 1, dag)), (0, avtal_js_1.reglerFor)(state.settings));
-    const arbetspass = (0, schema_js_1.isWorkedShift)(planerat);
-    const efter = { ...state, overrides: { ...state.overrides, [datum]: typ } };
+    const when=new Date(Date.UTC(y,m-1,dag)),regler=avtal_js_1.reglerFor(state.settings);
+    const planerat=typ==="SJUK"?schema_js_1.shiftForDate(when,state.overrides,regler):schema_js_1.baseShiftForDate(when,regler);
+    const arbetspass=schema_js_1.isWorkedShift(planerat);
+    const efter=typ==="SJUK"?require("./rapport.js").setShift(state,datum,typ):{...state,overrides:{...state.overrides,[datum]:typ}};
     const manad = datum.slice(0, 7);
     const d = arbetspass ? skillnad(state, efter, manad, 2) : { brutto: 0, netto: 0, manad: null };
     return {
@@ -6244,7 +6456,7 @@ function monthGross(state, year, monthIdx) {
     // Semestertillägget läggs på den månad det faktiskt betalas ut.
     const semesterKr = monthIdx === (Number(settings.semesterUtbetalningManad) || 5) - 1 ? (0, semester_js_1.semesterTillaggForYear)(state, year) : 0;
     const atfKr = monthIdx === (Number(settings.atfManad) || 5) - 1 ? (0, semester_js_1.atfForYear)(state, year) : 0;
-    // Sjukfrånvaro: avdrag på månadslönen och 80 % av utebliven OB tillbaka.
+    // Sjukfrånvaro och eventuell sjuklön för schemalagd OB efter karens.
     const sjuk = (0, sjuk_js_1.sickAdjustments)(state, ry, rm, rorligLon);
     const vab = (0, sjuk_js_1.vabAdjustments)(state, ry, rm, rorligLon);
     const tabellGross = fastLon + ob.kr + ot.kr + extra.gross - sjuk.avdrag + sjuk.obKvar - vab.avdrag;
@@ -6408,12 +6620,12 @@ function parseLonFacit(text) {
 const H=require("./hjalpare.js"),N=require("./nyheter.js");
 const fields={h72:"Kvalificerad övertid",h94:"Enkel övertid",ot:"Övertid totalt",ob:"OB-belopp",
  ob600:"OB /600",ob480:"OB /480",ob400:"OB /400",ob300:"OB /300",ob150:"OB /150",
- fast:"Fast lön",brutto:"Bruttolön",netto:"Utbetalt"};
+ fast:"Fast lön",brutto:"Bruttolön",netto:"Utbetalt",sickOB:"Sjuklön på OB",sickPay:"Sjuklön på fast lön",sickCut:"För högt sjukavdrag"};
 const unit=k=>k.startsWith("h")||k.startsWith("ob")&&k!=="ob"?"h":"kr";
 const month=k=>typeof k==="string"&&/^20\d\d-(0[1-9]|1[0-2])$/.test(k);
 const value=v=>Number.isFinite(v)&&v>=0&&v<=1e9;
 const supported=f=>typeof f==="string"&&Object.hasOwn(fields,f);
-const missing=w=>H.ore(w.expected-w.actual);
+const missing=w=>H.ore(w.field==="sickCut"?w.actual-w.expected:w.expected-w.actual);
 const remaining=w=>H.ore(missing(w)-w.receipts.reduce((v,r)=>v+r.value,0));
 const valid=w=>!!w&&month(w.month)&&supported(w.field)&&w.id===w.month+"_"+w.field&&
  value(w.actual)&&value(w.expected)&&missing(w)>0&&Array.isArray(w.receipts)&&
@@ -6432,7 +6644,9 @@ function add(state,w){
 function rowAt(s,k,field,actual=s.lonAvstamningar?.[k]||{}){
  if(!month(k)||!supported(field))return null;
  const [y,m]=k.split("-").map(Number);
- return N.loneAvstamning(s,y,m-1,actual).rows.find(r=>r.id===field);
+ const row=N.loneAvstamning(s,y,m-1,actual).rows.find(r=>r.id===field);
+ if(!row&&field.startsWith("sick"))return {id:field,expected:0,actual:actual[field]??null,ok:true,unavailable:true};
+ return row;
 }
 // A higher figure in a later statement is a possible correction. A person
 // must confirm each partial payment. Never write adjustments into payroll.
@@ -6440,7 +6654,7 @@ function alreadyConfirmed(s,field,key){
  return H.ore(list(s).filter(x=>x.field===field).flatMap(x=>x.receipts).filter(r=>r.month===key).reduce((n,r)=>n+r.value,0));
 }
 function match(s,w,key,row){
- if(!valid(w)||!month(key)||key<=w.month||row?.id!==w.field||!value(row.actual)||!value(row.expected))return 0;
+ if(!valid(w)||w.field==="sickCut"||!month(key)||key<=w.month||row?.id!==w.field||!value(row.actual)||!value(row.expected))return 0;
  const excess=H.ore(row.actual-row.expected-alreadyConfirmed(s,w.field,key));
  return Math.max(0,Math.min(remaining(w),excess));
 }
@@ -6480,6 +6694,11 @@ function loneAvstamning(state, y, m, actual = {}) {
         ['fast', 'Fast lön', g.fastLon, 'kr'], ['ob', 'OB-belopp', g.ob.kr, 'kr'],
         ...[600, 480, 400, 300, 150].map(d => ['ob' + d, 'OB /' + d, g.ob.tiers[d] || 0, 'h']),
         ['ot', 'Övertid totalt', g.ot.kr, 'kr'], ['h94', 'Enkel övertid /94', g.ot.h94, 'h'], ['h72', 'Kvalificerad /72', g.ot.h72, 'h'],
+        ...(g.sjuk.dagar&&g.sjuk.short?[
+          ['sickOB','Sjuklön på OB',g.sjuk.obKvar,'kr'],
+          ['sickPay','Sjuklön på fast lön efter karens',g.sjuk.sickPay,'kr'],
+          ['sickCut','Avdrag på fast lön efter sjuklön, exkl. OB (positivt)',g.sjuk.avdrag,'kr']
+        ]:[]),
         ['brutto', 'Skattepliktig bruttolön', g.brutto, 'kr'], ['skatt', 'Skatt', n.skatt, 'kr'],
         ['lunch', 'Lunchavdrag', n.lunch, 'kr'],
         ['netto', 'Utbetalt', n.netto - g.extra.net, 'kr']
@@ -6643,12 +6862,12 @@ function obStartMs(shiftKey, startDate) {
     return Math.max(startMs, gate);
 }
 /** @param {string} shiftKey @param {Date} date @param {Regler} regler */
-function obForShift(shiftKey, date, regler) {
+function obForShift(shiftKey, date, regler, skipHours=0) {
     const acc = { 600: 0, 480: 0, 400: 0, 300: 0, 150: 0 };
     if (!shiftKey || !schema_js_1.SHIFTS[shiftKey])
         return { ...acc, totalOBHours: 0 };
     const { start, end } = (0, schema_js_1.shiftInterval)(shiftKey, date);
-    let cursor = obStartMs(shiftKey, start);
+    let cursor = Math.max(obStartMs(shiftKey, start),start.getTime()+Math.round(skipHours*3600000));
     const endMs = end.getTime();
     while (cursor < endMs) {
         const segEnd = Math.min(nextHourBoundary(cursor), endMs);
@@ -7383,6 +7602,76 @@ function semesterSummary(state, today) {
 }
 
 },
+"src/motor/rapport.js":function(module,exports,require){
+"use strict";
+const S=require("./schema.js"),O=require("./ob.js"),A=require("./avtal.js"),H=require("./hjalpare.js");
+const codes=[
+ ["400","Förskjuten tid /400"],["600","Förskjuten tid /600"],["300","Förskjuten tid /300"],
+ ["150","Förskjuten tid /150"],["480","Förskjuten tid/480"],
+ ["h94","Ö-tid bet vard <20.00"],["h72","Ö-tid bet övr tid"]
+];
+const decimal=minutes=>String(Math.round(minutes*100/60)/100).replace(".",",");
+const clock=m=>Math.floor(m/60)+":"+String(m%60).padStart(2,"0");
+const payMonth=(state,y,m)=>H.shiftMonthKey(H.monthKeyOf(y,m),state.settings.rorligtEfterskott===false?0:1);
+function report(state,y,m){
+ const rules=A.reglerFor(state.settings),days=[],rows=[];
+ const totalsOf=items=>codes.map(([id,label])=>({id,label,minutes:items.filter(i=>i.code===id).reduce((sum,i)=>sum+i.minutes,0)})).filter(r=>r.minutes);
+ let ob=0,ot=0;
+ for(const d of H.daysInMonth(y,m)){
+  const k=H.dateKey(d),shift=S.shiftForDate(d,state.overrides,rules),value={},notes=new Set();
+  const day={k,rows:[],shift,ob:0,ot:0};
+  const worked=S.isWorkedShift(shift);
+  if(worked){
+   const parts=O.obForShift(shift,d,rules);
+   for(const [code] of codes)if(parts[code]>0)value[code]=Math.round(parts[code]*60);
+  }
+  const entries=(state.overtimeEntries||[]).filter(e=>e.date===k);
+  for(const entry of entries){
+   if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(entry.start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(entry.end)||entry.start===entry.end){
+    notes.add("Kontrollera övertidens klockslag. En ogiltig tid har utelämnats.");continue;
+   }
+   const result=O.overtimeForEntry(k,entry.start,entry.end,entry.rate);
+   for(const id of ["h94","h72"])value[id]=(value[id]||0)+Math.round(result[id]*60);
+   if(entry.rate==="simple"||entry.rate==="qualified")notes.add("Övertiden har en manuellt vald nivå. Kontrollera den mot godkänd tid.");
+   if(shift==="SJUK"||shift==="VAB"||shift==="SEMESTER")notes.add("Det finns både frånvaro och övertid. Kontrollera datumet.");
+   const prev=S.shiftForDate(H.addDays(d,-1),state.overrides,rules);
+   const free=!worked&&!S.SHIFTS[prev]?.overnight;
+   const eve=["12-24","12-31"].includes(k.slice(5))||H.sameDate(d,S.holidaysForYear(y).midsommarAfton);
+   if((free||eve)&&result.h94>0&&A.avtalFor(d,rules).namn==="Unionen, tjänsteman")
+    notes.add("Kontrollera nivån före registrering. På en arbetsfri vardag eller särskild helgafton kan annan tid gälla enligt IKEM § 5. Se Ändra ersättning i schemat.");
+   if(result.totalHours<3&&free)notes.add("Kort inställelse på ledig dag. Kontrollera lokalt avtal och eventuell minimiersättning.");
+  }
+  for(const [code,label] of codes){
+   const minutes=value[code];
+   if(!minutes)continue;
+   const id=k+"_"+code,isOt=code.startsWith("h"),done=state.reportDone?.[id]===minutes;
+   const row={id,k,code,label,minutes,isOt,done,amount:decimal(minutes),clock:clock(minutes)};
+   if(isOt){ot+=minutes;day.ot+=minutes}else{ob+=minutes;day.ob+=minutes}
+   rows.push(row);day.rows.push(row);
+  }
+  if(day.rows.length||notes.size){
+   day.notes=[...notes];day.done=day.rows.length>0&&day.rows.every(r=>r.done);days.push(day);
+  }
+ }
+ return {days,rows,ob,ot,done:rows.filter(r=>r.done).length,totals:totalsOf(rows),pay:payMonth(state,y,m)};
+}
+function toggle(s,row){
+ const reportDone={...s.reportDone};
+ if(reportDone[row.id]===row.minutes)delete reportDone[row.id];else reportDone[row.id]=row.minutes;
+ return {...s,reportDone};
+}
+function setShift(s,k,value){
+ const overrides={...s.overrides},sickPlan={...s.sickPlan};
+ if(value==="SJUK"){
+  if(S.isWorkedShift(overrides[k]))sickPlan[k]=overrides[k];
+  else if(overrides[k]==="LEDIG")sickPlan[k]="LEDIG";
+  else if(overrides[k]!=="SJUK")delete sickPlan[k];
+ }else delete sickPlan[k];
+ if(value==="BASE")delete overrides[k];else overrides[k]=value;
+ return {...s,overrides,sickPlan};
+}
+Object.assign(exports,{codes,decimal,clock,payMonth,report,toggle,setShift});
+},
 "src/motor/sjuk.js":function(module,exports,require){
 "use strict";
 /* SJUKLÖN — IKEM § 8 Mom 4
@@ -7400,110 +7689,90 @@ const schema_js_1 = require("./schema.js");
 const avtal_js_1 = require("./avtal.js");
 const ob_js_1 = require("./ob.js");
 /** @typedef {import("./avtal.js").Regler} Regler */
-// Hur många timmar in i sin sjukperiod en viss dag ligger. Perioden bryts av
-// första dagen som inte är sjuk.
-// Sjukperioder enligt § 8 Mom 4:2 och 4:3.
-//
-// Mom 4:2: en ny sjukperiod som börjar inom fem kalenderdagar efter att den
-// förra avslutats är en fortsättning på den. Karensen löper då vidare i stället
-// för att börja om — man betalar som mest en karens för hela kedjan.
-//
-// Mom 4:3: har man haft tio tillfällen med karensavdrag de senaste tolv
-// månaderna görs inget karensavdrag vid en ny sjukperiod. Alla avdrag inom
-// samma period räknas som ett tillfälle.
-//
-// Resultatet beror bara på vilka dagar som är sjukmarkerade och på var
-// cykeln ligger, så det cachas på overrides-objektet och förskjutningen.
-const _sickCache = new WeakMap();
-/** @param {Object} overrides @param {Regler} regler */
-function sickPeriodInfo(overrides, regler) {
-    const src = overrides || {};
-    let perOffset = _sickCache.get(src);
-    if (!perOffset) {
-        perOffset = new Map();
-        _sickCache.set(src, perOffset);
-    }
-    if (perOffset.has(regler.offset))
-        return perOffset.get(regler.offset);
-    const DAG = 86400000;
-    const dagar = Object.keys(src).filter((k) => src[k] === "SJUK").sort();
-    const perioder = [];
-    let aktuell = null;
-    let forra = null;
-    for (const k of dagar) {
-        const ms = Date.parse(k + "T00:00:00Z");
-        // Högst fem kalenderdagar efter förra sjukdagen räknas som samma period.
-        if (aktuell && ms - forra <= 5 * DAG)
-            aktuell.dagar.push(k);
-        else {
-            aktuell = { start: k, startMs: ms, dagar: [k] };
-            perioder.push(aktuell);
-        }
-        forra = ms;
-    }
-    const perDag = {};
-    const karensTillfallen = []; // startdatum för perioder som faktiskt gav karensavdrag
-    for (const per of perioder) {
-        // Mom 4:3: räkna tidigare karenstillfällen inom tolv månader före periodens start.
-        const s0 = new Date(per.startMs);
-        const grans = Date.UTC(s0.getUTCFullYear() - 1, s0.getUTCMonth(), s0.getUTCDate());
-        const tidigare = karensTillfallen.filter((t) => t >= grans && t < per.startMs).length;
-        per.undantagen = tidigare >= 10;
-        let timmarFore = 0;
-        let gavKarens = false;
-        for (const k of per.dagar) {
-            perDag[k] = { timmarFore, undantagen: per.undantagen };
-            const h = (0, schema_js_1.shiftDurationHours)((0, schema_js_1.baseShiftForDate)(new Date(Date.parse(k + "T00:00:00Z")), regler));
-            if (h > 0)
-                gavKarens = true;
-            timmarFore += h;
-        }
-        if (gavKarens && !per.undantagen)
-            karensTillfallen.push(per.startMs);
-    }
-    const res = { perioder, perDag };
-    perOffset.set(regler.offset, res);
-    return res;
+// Treat recorded full shifts as absences. A saved swap takes precedence over
+// the rotation, including a shift on a normally free calendar day.
+function plannedShift(k,regler,plan){
+ const key=plan?.[k];
+ return key==="LEDIG"?null:Object.hasOwn(schema_js_1.SHIFTS,key)?key:schema_js_1.baseShiftForDate(new Date(k+"T00:00Z"),regler);
 }
-// Sjukavdrag och kvarvarande OB för månadens sjukdagar.
-function sickAdjustments(state, year, month, fastLon) {
-    const settings = state.settings;
-    const regler = (0, avtal_js_1.reglerFor)(settings);
-    // Värdena som visas gäller avtalet i slutet av månaden; varje dag räknas
-    // nedan med avtalet som gällde just då.
-    const sista = (0, hjalpare_js_1.toUTCDate)(year, month + 1, 0);
-    const timlon = (fastLon * 12) / (52 * (0, avtal_js_1.veckoarbetstidFor)(settings, sista));
-    const karensKvot = (0, avtal_js_1.veckoarbetstidFor)(settings, sista) * 0.2;
-    const info = sickPeriodInfo(state.overrides, regler);
-    let avdrag = 0;
-    let obKvar = 0;
-    let dagar = 0;
-    for (const d of (0, hjalpare_js_1.daysInMonth)(year, month)) {
-        if ((0, schema_js_1.shiftForDate)(d, state.overrides, regler) !== "SJUK")
-            continue;
-        const planerat = (0, schema_js_1.baseShiftForDate)(d, regler);
-        if (!(0, schema_js_1.isWorkedShift)(planerat))
-            continue; // sjuk på en ledig dag kostar inget
-        dagar++;
-        const h = (0, schema_js_1.shiftDurationHours)(planerat);
-        const rec = info.perDag[(0, hjalpare_js_1.dateKey)(d)] || { timmarFore: 0, undantagen: false };
-        const vDag = (0, avtal_js_1.veckoarbetstidFor)(settings, d);
-        const timlonDag = (fastLon * 12) / (52 * vDag);
-        const kvot = rec.undantagen ? 0 : vDag * 0.2;
-        // Hur stor del av dagens timmar som faller inom karensen.
-        const karensH = Math.max(0, Math.min(h, kvot - rec.timmarFore));
-        const restH = h - karensH;
-        avdrag += karensH * timlonDag + restH * timlonDag * 0.2;
-        // OB: inget under karens, 80 % därefter. Avtalets § 8 Mom 4:1 ger rätt till
-        // detta, men går att stänga av om arbetsgivaren tillämpar det annorlunda.
-        if (restH > 0 && settings.sjukOB !== false) {
-            const ob = (0, ob_js_1.obForShift)(planerat, d, regler);
-            const obKr = (0, ob_js_1.shiftPay)(ob, fastLon);
-            obKvar += obKr * (restH / h) * 0.8;
-        }
-    }
-    return { avdrag, obKvar, dagar, timlon, karensKvot };
+function sickPeriodInfo(overrides,regler,plan={},terms={}){
+ const S=schema_js_1;
+ const perioder=[],perDag={},deductions=[];
+ const days=Object.keys(overrides||{}).filter(k=>overrides[k]==="SJUK"&&/^\d{4}-\d\d-\d\d$/.test(k)&&Number.isFinite(Date.parse(k))).sort();
+ const day=86400000;
+ let prev=null,period=null;
+ for(const k of days){
+  const ms=Date.parse(k+"T00:00Z"),d=new Date(ms),key=plannedShift(k,regler,plan);
+  const h=S.shiftDurationHours(key);
+  if(!period||ms-prev>5*day){
+   if(!h)continue;
+   const limit=Date.UTC(d.getUTCFullYear()-1,d.getUTCMonth(),d.getUTCDate());
+   const protectedByCount=deductions.filter(t=>t>=limit&&t<ms).length>=10;
+   const waived=terms?.[k.slice(0,7)]?.waive===true;
+   period={start:k,startMs:ms,dagar:[],hours:0,calendar:1,undantagen:protectedByCount||waived,protectedByCount,waived};
+   perioder.push(period);
+   if(!period.undantagen)deductions.push(ms);
+  }else{
+   // Gaps with unreported work days are a possible return to work.
+   let gap=false;
+   for(let j=prev+day;j<ms;j+=day)if(S.isWorkedShift(S.shiftForDate(new Date(j),overrides,regler)))gap=true;
+   period.calendar+=gap?1:(ms-prev)/day;
+  }
+  period.dagar.push(k);
+  perDag[k]={start:period.start,calendar:period.calendar,timmarFore:period.hours,undantagen:period.undantagen,waived:period.waived,protectedByCount:period.protectedByCount};
+  period.hours+=h;prev=ms;
+ }
+ return {perioder,perDag};
 }
+function sickAdjustments(state,year,month,fastLon){
+ const H=hjalpare_js_1,A=avtal_js_1,O=ob_js_1,S=schema_js_1;
+ const {settings,overrides,sickPlan,sickTerms}=state,regler=A.reglerFor(settings);
+ const mk=H.monthKeyOf(year,month),local=sickTerms?.[mk],hours=A.veckoarbetstidFor(settings,H.toUTCDate(year,month+1,0));
+ const pct=Number.isFinite(local?.rate)&&local.rate>=0&&local.rate<=100?local.rate:settings.sjukOB===false?0:80;
+ const r={avdrag:0,obKvar:0,dagar:0,timlon:fastLon*12/(52*hours),karensKvot:hours*.2,
+  rows:[],pct,obNormal:0,eligible:0,sickPay:0,karens:0,karensH:0,restCut:0,restH:0,short:true,marked:0};
+ if(!Object.keys(overrides).some(k=>k.startsWith(mk)&&overrides[k]==="SJUK"))return r;
+ const info=sickPeriodInfo(overrides,regler,sickPlan,sickTerms);
+ for(const d of H.daysInMonth(year,month)){
+  const k=H.dateKey(d);
+  if(overrides[k]!=="SJUK")continue;
+  r.marked++;
+  const key=plannedShift(k,regler,sickPlan),rec=info.perDag[k];
+  if(!key||!rec)continue;
+  const h=S.shiftDurationHours(key),week=A.veckoarbetstidFor(settings,d),base=fastLon*12/(52*week);
+  const wait=rec.undantagen?0:Math.min(h,Math.max(0,week*.2-rec.timmarFore));
+  const rest=Math.max(0,h-wait),karens=wait*base,restCut=rest*base*.2;
+  const normal=O.shiftPay(O.obForShift(key,d,regler),fastLon);
+  const union=A.avtalFor(d,regler).namn==="Unionen, tjänsteman";
+  // Shift starts can be :48. Only OB minutes after the waiting period qualify.
+  // Leave older, non-IKEM-tjänsteman projections on their legacy estimate.
+  const short=union&&rec.calendar<=14&&k>="2025-04-01"&&k<="2027-03-31";
+  const eligible=short?O.shiftPay(O.obForShift(key,d,regler,wait),fastLon):normal*rest/h;
+  const ob=eligible*pct/100;
+  const pay=rest*base*.8;
+  r.rows.push({k,key,week,base,h,wait,rest,karens,restCut,normal,eligible,ob,pay,short,union,...rec});
+  r.avdrag+=karens+restCut;r.obKvar+=ob;r.dagar++;
+  r.karensH+=wait;r.restH+=rest;r.karens+=karens;r.restCut+=restCut;r.sickPay+=pay;
+  r.obNormal+=normal;r.eligible+=eligible;if(!short)r.short=false;
+ }
+ return r;
+}
+// Compare two payroll forecasts with identical tax settings. A payslip already
+// recorded in the ledger must never mask the forecast or be applied twice.
+function control(state,year,month){
+ const H=hjalpare_js_1,L=require("./lonebas.js"),P=require("./prognos.js");
+ const key=H.monthKeyOf(year,month),pay=require("./rapport.js").payMonth(state,year,month);
+ const [py,pm]=pay.split("-").map(Number),facit={...state.lonFacit};
+ delete facit[pay];
+ const r=sickAdjustments(state,year,month,L.fastLonForMonth(state.settings,year,month));
+ const forecast={...state,lonFacit:facit},overrides={...state.overrides};
+ for(const x of r.rows)overrides[x.k]=x.key;
+ const withSick=P.monthNetResult(forecast,py,pm-1);
+ const worked=P.monthNetResult({...forecast,overrides},py,pm-1);
+ return {...r,key,pay,locked:!!L.facitFor(state,pay),gross:H.ore(r.avdrag+r.obNormal-r.obKvar),
+  net:r.short?H.ore(worked.netto-withSick.netto):null,actual:state.lonAvstamningar?.[pay]||{}};
+}
+exports.control=control;
 // VAB enligt § 8 Mom 7: fullt löneavdrag per frånvarotimme, ingen karens och
 // ingen ersättning för utebliven OB. Samma timavdrag som vid sjukdom.
 function vabAdjustments(state, year, month, fastLon) {
@@ -7761,7 +8030,7 @@ const avtal_js_1 = require("./avtal.js");
 // in från en säkerhetskopia, och finns bara i telefonens lagring.
 exports.DEFAULT_STATE = {
     lonFacit: {},
-    payWatches: [],
+    payWatches: [], reportDone: {}, sickPlan: {}, sickTerms: {},
     lonAvstamningar: {}, // detaljerad avstämning
     settings: {
         fastLonQ1: 40000, // behålls bara för migrering av gammal data
@@ -8227,7 +8496,7 @@ function Hopfalld({ rubrik, under, children }) {
 }
 function BigTitle({ children, sub }) {
     return (react_1.default.createElement("div", { className:"me-page-title", style: { padding: "26px 4px 16px" } },
-        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  5.7"),
+        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  5.8"),
         react_1.default.createElement("h1", { className:"me-page-heading", style: { ...tema_js_1.T.display, color: tema_js_1.C.text } }, children),
         sub && react_1.default.createElement("div", { className:"me-page-sub", style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, marginTop: 4, maxWidth: 300 } }, sub)));
 }
@@ -9844,6 +10113,113 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 .ap-actions button{flex:1 1 105px}
 .ap-options button{display:block;width:100%}
 .ap-history .ap-card{margin:8px 0 14px}
+/* Design 5.8 */
+.work58,.work58 *,.tools58,.tools58 *,.nav58,.search58{box-sizing:border-box;font-variant-numeric:tabular-nums;min-width:0}
+.tools58,.tabs58,.pick58,.steps58,.two58,.row58,.search58{display:grid;align-items:center;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tools58 button,.work58 button,.search58 button,.me-app .reset58{background:none;border:0;color:inherit;font:inherit;font-size:14px;font-weight:650;min-height:44px;padding:0 6px;border-radius:12px;cursor:pointer}
+.tools58 button:active,.work58 button:active,.nav58 button:active{transform:scale(.97)}
+.tools58{margin:0 0 14px;padding:5px;border-radius:19px;border:1px solid var(--v-stroke);box-shadow:var(--v-lift);background:var(--me-surface)}
+.tools58 button{display:grid;justify-items:center;align-content:center;gap:5px;min-height:62px;color:var(--v-ink);padding:5px 0}
+.tools58 svg,.work58 a{color:var(--me-gold)}
+.tools58 button:first-child{background:var(--v-soft);color:var(--me-gold)}
+.tools58 button:hover,.nav58 button:hover{background:var(--me-gold-soft)}
+.me-app .reset58{display:flex;align-items:center;gap:7px;margin:18px auto 0;color:var(--me-muted);font-size:13px;font-weight:500}
+.work58,.block58,.day58,.inside58,.progress58,.field58,.shift58,.fieldGroup58,.nav58{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start}
+.work58{gap:14px;font-size:14px;line-height:1.42;overflow-wrap:anywhere}
+.work58 p{margin:0}
+.work58 a{font-weight:600;text-underline-offset:3px}
+.work58 button:disabled{opacity:.42;cursor:default}
+.work58 button.primary58{background:var(--v-ink);color:var(--v-cream);padding:8px 11px}
+.work58 .secondary58,.work58 .steps58 button,.work58 .pick58 button,.work58 .amount58{background:var(--me-gold-soft);color:var(--me-gold)}
+.work58 button.text58,.search58 button{color:var(--me-gold)}
+.note58,.date58 span,.subtotal58,.progress58 span,.two58 small,.fold58 summary span,.nav58 small,.search58 span{color:var(--me-muted);font-size:13px;line-height:1.5}
+.warn58{font-size:13px;border-radius:12px;color:var(--me-warning);padding:11px 12px;background:var(--v-warn)}
+.block58,.fold58,.progress58,.rows58,.nav58 section>div{background:var(--me-surface);border:1px solid var(--me-line);border-radius:18px;box-shadow:var(--v-lift)}
+.block58,.progress58,.inside58{padding:15px}
+.block58>strong{font-size:16px}
+.fold58 summary,.line58,.date58,.subtotal58,.progress58>div,.row58 label,.work58 button.amount58,.check58,.back58{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fold58 summary{list-style:none;padding:14px;cursor:pointer}
+.fold58 summary::-webkit-details-marker{display:none}
+.fold58 summary strong{flex:1}
+.fold58 summary span{text-align:right;max-width:44%}
+.fold58 summary:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 2px 3px 0;color:var(--me-gold);flex-shrink:0}
+.fold58[open] summary:after{transform:rotate(225deg);margin-bottom:-4px}
+.inside58,.shift58,.fieldGroup58,.line58.total58,.block58>.fold58{border-top:1px solid var(--me-line);padding-top:12px}
+.block58>.fold58{border:0;box-shadow:none;padding:0}
+.block58>.fold58 summary{padding:8px 0 0;border-top:1px solid var(--me-line)}
+.block58>.fold58 .inside58{padding:12px 0 0;border:0}
+.line58 span{color:var(--me-muted)}
+.line58 strong{text-align:right;flex-shrink:0;max-width:56%}
+.line58.total58 span{font-weight:650;color:var(--v-ink)}
+.line58.gain58 strong,.copy58{color:var(--me-green)}
+.line58.diff58 strong{color:var(--me-gold)}
+.tabs58{padding:4px;gap:3px;border-radius:16px;background:var(--v-soft)}
+.tabs58 button{color:var(--me-muted);min-height:40px}
+.tabs58 button[aria-pressed=true]{color:var(--me-gold);background:var(--me-surface);box-shadow:0 1px 5px #45230619}
+.pick58{grid-template-columns:auto minmax(0,1fr) auto}
+.pick58 button,.steps58 button{padding:0 10px}
+.work58 select,.field58 input,.copy58 input,.search58 input{box-sizing:border-box;width:100%;min-width:0;min-height:45px;padding:8px 10px;cursor:pointer;border:1px solid var(--v-stroke);border-radius:12px;font:inherit;font-size:16px;background:var(--me-surface);color:var(--v-ink)}
+.field58 input,.copy58 input,.search58 input{cursor:text}
+.pick58 select{text-align:center;text-align-last:center;font-weight:650;padding:0 3px}
+.row58{grid-template-columns:1fr auto;gap:6px;padding:5px 9px 5px 12px;position:relative}
+.row58+.row58,.nav58 button+button{border-top:1px solid var(--me-line)}
+.row58 label{justify-content:flex-start;min-height:48px;cursor:pointer;font-size:15px;font-weight:550;position:relative}
+.row58 label input{position:absolute;left:0;opacity:0;width:24px;height:24px;margin:0;cursor:pointer}
+.row58 input:focus-visible+.box58{outline:2px solid var(--me-gold);outline-offset:3px}
+.row58 .box58{flex:0 0 23px;height:23px;border:1.6px solid var(--me-muted);border-radius:8px;display:grid;place-items:center;color:transparent}
+.row58.checked .box58{color:var(--me-surface);background:var(--me-green);border-color:var(--me-green)}
+.row58.checked label{color:var(--me-green)}
+.work58 button.amount58{justify-content:center;gap:6px;min-width:72px;padding:6px 10px;font-size:19px;letter-spacing:-.3px}
+.work58 .ot button.amount58{background:var(--me-violet-soft);color:var(--me-violet)}
+.work58 .checked button.amount58{background:var(--me-save-bg);color:var(--me-green)}
+.copy58{grid-column:1/-1;text-align:right;font-size:13px;padding:0 4px 4px}
+.date58 strong{font-size:16px}
+.date58,.subtotal58{padding:0 3px}
+.subtotal58{justify-content:flex-end;gap:16px;font-weight:600}
+.progress58{gap:9px}
+.progress58>div{flex-wrap:wrap;gap:4px}
+.progress58 progress{display:block;width:100%;height:6px;border-radius:5px;background:var(--me-line);border:none;accent-color:var(--me-green)}
+.progress58 progress::-webkit-progress-bar{background:var(--me-line);border-radius:5px}
+.progress58 progress::-webkit-progress-value{background:var(--me-green);border-radius:5px}
+.progress58 button.text58{margin-bottom:-8px;min-height:40px}
+.two58{grid-template-columns:1fr 1fr}
+.two58 div+div{border-left:1px solid var(--me-line);padding-left:14px}
+.two58 strong{display:block;font:600 24px/1.26 Georgia,serif}
+.steps58{text-align:center;font-weight:600}
+.field58{font-size:14px;font-weight:600;gap:6px}
+.check58{cursor:pointer;justify-content:flex-start}
+.check58 input{flex:0 0 22px;height:22px;margin:0;accent-color:var(--me-green)}
+.mini58{gap:9px}
+.mini58 .row58 label{font-size:17px}
+.mini58 .amount58 strong{font-size:24px}
+.me-sheet:has(.mini58){max-height:97dvh!important;padding-bottom:calc(12px + env(safe-area-inset-bottom))!important}
+.me-sheet:has(.mini58)>div:first-child{display:none}
+.me-sheet:has(.mini58)>div:nth-child(2){padding:0 0 6px!important;margin-bottom:0!important;position:static!important}
+.nav58{gap:18px}
+.nav58 h3{margin:0 0 8px;font-size:20px}
+.nav58 section>div{padding:0 12px}
+.nav58 button{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:9px 3px;border-radius:0;font-size:15px}
+.nav58 small{display:block;font-weight:450;margin-top:1px}
+.nav58 button:after,.back58 button:before{content:"›";font:22px/1 Georgia;color:var(--me-gold);padding:0 4px}
+.back58 button:before{content:"‹";padding:0 6px 0 0}
+.back58 button{display:flex;align-items:center;color:var(--me-gold);font-size:14px}
+.back58{border-bottom:1px solid var(--me-line);padding-bottom:6px}
+.search58{grid-template-columns:1fr auto;margin:12px 0 0}
+.search58 span{grid-column:1/-1}
+@media(max-width:365px){
+ .work58 .pick58 select{appearance:none;font-size:14px!important;padding:0 2px}
+ .pick58 button{font-size:13px;padding:0 6px}
+ .row58 label{gap:7px;font-size:14px}
+ .row58{padding:5px 7px;gap:4px}
+ .work58 button.amount58{min-width:62px;padding:6px}
+ .block58,.progress58,.inside58,.fold58 summary{padding:12px}
+ .tools58 button{font-size:13px}
+}
+@media(max-height:380px){
+ .mini58{gap:5px}
+ .mini58 .tabs58 button{min-height:34px}
+ .mini58 .row58 label{min-height:44px}
+}
 /* Design 5.7 */
 .pl56 .p57-menu{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pl .p57-more{font-size:13px;font-weight:600;min-height:36px;color:var(--me-gold);margin:-8px auto -12px}
@@ -10174,6 +10550,10 @@ function ExpenseList({ allItems, setAllItems, monthKey, monthLabel, skuldTillate
     const active = (0, utgifter_js_1.activeExpenses)(allItems, monthKey);
     const total = (0, utgifter_js_1.sumExpenses)(allItems, monthKey);
     const [showAdd, setShowAdd] = (0, react_1.useState)(false);
+    const [query,search]=react_1.useState("");
+    react_1.useEffect(()=>search(""),[monthKey]);
+    const term=query.trim().toLocaleLowerCase("sv");
+    const visible=term?active.filter(it=>String(it.name).toLocaleLowerCase("sv").includes(term)):active;
     // Poster som finns men inte förfaller den här månaden, t.ex. kvartalsräkningar.
     const vilande = allItems
         .filter((it) => it.type === "recurring" && (Number(it.interval) || 1) > 1 && !(0, utgifter_js_1.isExpenseActive)(it, monthKey))
@@ -10227,7 +10607,7 @@ function ExpenseList({ allItems, setAllItems, monthKey, monthLabel, skuldTillate
                 amountHistory: [{ from: monthKey, amount }],
             };
         setAllItems([...allItems, item]);
-        setShowAdd(false);
+        search("");setShowAdd(false);
     };
     // Ta bort: engångskostnad -> försvinner helt. Återkommande som just lagts
     // till denna månad (aldrig gällt tidigare) -> försvinner helt. Återkommande
@@ -10287,8 +10667,12 @@ function ExpenseList({ allItems, setAllItems, monthKey, monthLabel, skuldTillate
             } },
             react_1.default.createElement(lucide_react_1.Plus, { size: 16 }),
             " L\u00E4gg till utgift"),
+        (active.length>=6||query)&&react_1.default.createElement("div",{className:"search58"},
+            react_1.default.createElement("input",{type:"search",value:query,"aria-label":"Sök bland månadens utgifter",placeholder:"Sök utgift",onChange:e=>search(e.target.value)}),
+            query&&react_1.default.createElement("button",{type:"button",onClick:()=>search("")},"Visa alla"),
+            term&&react_1.default.createElement("span",{role:"status"},visible.length+" av "+active.length+" utgifter. Summan gäller hela månaden.")),
         react_1.default.createElement(byggstenar_jsx_1.Card, { style: { marginTop: 14, padding: 6 } },
-            active.map((it, idx) => {
+            visible.map((it, idx) => {
                 const isOverridden = it.type === "recurring" && it.overrides && it.overrides[monthKey] !== undefined;
                 // För en skuld visas avbetalningen i fältet och avgiften under det.
                 const plan = (0, utgifter_js_1.skuldPlan)(it);
@@ -10299,7 +10683,7 @@ function ExpenseList({ allItems, setAllItems, monthKey, monthLabel, skuldTillate
                         alignItems: "center",
                         gap: 8,
                         padding: "10px 8px",
-                        borderBottom: idx < active.length - 1 ? `1px solid ${tema_js_1.C.divider}` : "none",
+                        borderBottom: idx < visible.length - 1 ? `1px solid ${tema_js_1.C.divider}` : "none",
                     } },
                     react_1.default.createElement(kategorier_jsx_1.CatIcon, { cat: (0, kategorier_jsx_1.categoryOf)(it), size: 30, onClick: () => setIconItem(it) }),
                     react_1.default.createElement("div", { style: { flex: 1, minWidth: 0 } },
@@ -10496,7 +10880,7 @@ function SkuldSheet({ item, monthKey, monthLabel, onClose, onSave, onRemove }) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BUILD_ID = void 0;
-exports.BUILD_ID = "5.7.0";
+exports.BUILD_ID = "5.8.0";
 
 }};const cache={};function load(id){if(id==='react')return vv.default;if(id==='react-dom/client')return yv;if(id==='lucide-react')return load('icons.jsx');if(cache[id])return cache[id].exports;if(!modules[id])throw Error('Module not found '+id);const m=cache[id]={exports:{}};modules[id](m,m.exports,s=>{if(!s.startsWith('.'))return load(s);const bits=id.split('/');bits.pop();for(const p of s.split('/')){if(p==='..')bits.pop();else if(p!=='.')bits.push(p);}return load(bits.join('/'));});return m.exports;}
 load('entry.jsx');})();

@@ -608,3 +608,100 @@ test('Nine-day free rotation preset fits without salary deductions or paid vacat
  assert.equal(r.money.len,9);assert.equal(r.money.sem,0);
  near(r.money.cut,0);near(r.money.ob,0);near(r.money.fkNet,6930);near(r.money.delta,6930);
 });
+const register58=motor('rapport'), sickness58=motor('sjuk');
+const k58='2026-12-21',night58={...model,overtimeEntries:[{id:'extra',date:k58,start:'17:30',end:'20:00'}]};
+const day58=(s,k=k58)=>register58.report(s,2026,11).days.find(d=>d.k===k);
+const ill58=(k=k58,shift='Natt',s=model)=>register58.setShift(register58.setShift(s,k,shift),k,'SJUK');
+const control58=s=>sickness58.control(s,2026,11);
+test('Workday register keeps weekend OB, two night tiers and paid overtime separate',()=>{
+ const s=night58,before=JSON.stringify(s),r=register58.report(s,2026,11);
+ assert.equal(r.pay,'2027-01');
+ for(const k of ['2026-12-19','2026-12-20']){
+  const d=day58(s,k);
+  assert.deepEqual(d.rows.map(x=>[x.label,x.amount,x.clock]),[['Förskjuten tid /300','12,2','12:12']]);
+ }
+ const d=day58(s);
+ assert.deepEqual(d.rows.map(x=>[x.label,x.amount]),[['Förskjuten tid /400','7'],['Förskjuten tid /600','2,2'],['Ö-tid bet vard <20.00','2,5']]);
+ assert.equal(d.ob,552);assert.equal(d.ot,150);assert.equal(r.ot,150);
+ const rows=review.loneAvstamning(s,2027,0).rows;
+ for(const t of r.totals)near(t.minutes/60,rows.find(x=>x.id===(t.id.startsWith('h')?t.id:'ob'+t.id)).expected);
+ assert.equal(r.ob+r.ot,r.totals.reduce((n,t)=>n+t.minutes,0));
+ assert.equal(JSON.stringify(s),before);
+});
+test('Checkmarks follow work date, type and minutes across backups and a changed entry',()=>{
+ const row=day58(night58).rows[2],checked=register58.toggle(night58,row);
+ assert.equal(day58(checked).rows[2].done,true);
+ const restored=storage.tolkaSakerhetskopia(JSON.stringify(checked));
+ assert.deepEqual(restored.reportDone,checked.reportDone);assert.equal(day58(restored).rows[2].done,true);
+ const change=data=>({...checked,overtimeEntries:[{...checked.overtimeEntries[0],...data}]});
+ assert.equal(day58(change({end:'19:45'})).rows[2].done,false);
+ const q=day58(change({rate:'qualified'}));
+ assert.equal(q.rows[2].label,'Ö-tid bet övr tid');assert.ok(!q.rows[2].done&&q.notes.length);
+ assert.equal(day58(change({date:'2026-12-22'}),'2026-12-22').rows.at(-1).done,false);
+ assert.equal(day58(register58.toggle(checked,row)).rows[2].done,false);
+ assert.deepEqual(night58.reportDone,{});
+});
+test('Report groups same tier to minutes before rounding and flags invalid input and absence',()=>{
+ const entries=[{start:'01:00',end:'01:01'},{start:'03:00',end:'03:01'},{start:'19:00',end:'21:00'}].map((e,i)=>({id:String(i),date:k58,...e}));
+ const x=day58({...model,overtimeEntries:entries});
+ assert.deepEqual(x.rows.slice(2).map(r=>[r.code,r.minutes,r.amount]),[['h94',60,'1'],['h72',62,'1,03']]);
+ assert.equal(day58(ill58()),undefined);
+ const a=day58(ill58(k58,'Natt',night58));assert.ok(a.notes.length);assert.equal(a.ob,0);assert.equal(a.ot,150);
+ const bad=day58({...model,overtimeEntries:[{date:k58,start:'10:00',end:'10:00'}]});
+ assert.ok(bad.notes.length);assert.equal(bad.ot,0);
+ assert.equal(day58({...model,overrides:{[k58]:'SEMESTER'}}),undefined);
+});
+test('Sick night charges only actual OB after waiting and keeps recorded pay untouched',()=>{
+ const s=ill58(),r=control58(s);
+ assert.equal(r.pay,'2027-01');assert.ok(r.short&&!r.locked);
+ near(r.karensH,8);near(r.restH,1.2);near(r.eligible,120);near(r.obKvar,96);near(r.obNormal,846.67);
+ near(r.sickPay,1.2*40000*12/(52*40)*.8);
+ near(r.avdrag,(8+1.2*.2)*40000*12/(52*40));
+ near(r.gross,H57.ore(payroll.monthNetResult(model,2027,0).brutto-payroll.monthNetResult(s,2027,0).brutto));
+ near(r.net,H57.ore(payroll.monthNetResult(model,2027,0).netto-payroll.monthNetResult(s,2027,0).netto));
+ const locked={...s,lonFacit:{[r.pay]:{brutto:42000,skatt:10000}}},before=JSON.stringify(locked);
+ assert.ok(control58(locked).locked);near(control58(locked).net,r.net);
+ assert.equal(JSON.stringify(locked),before);
+ assert.equal(control58({...s,settings:{...s.settings,rorligtEfterskott:false}}).pay,'2026-12');
+});
+test('Sick pay keeps shift swaps, uses actual second shift OB after residual waiting, respects local terms',()=>{
+ const s=ill58('2026-12-22','EM',ill58(k58,'FM')),r=control58(s);
+ assert.deepEqual(r.rows.map(x=>x.key),['FM','EM']);
+ near(r.rows[0].wait,7.2);near(r.rows[1].wait,.8);near(r.rows[1].eligible,266.67);
+ const changed={...s,sickTerms:{'2026-12':{waive:true,rate:60}}},z=control58(changed);
+ near(z.karensH,0);near(z.obKvar,z.obNormal*.6);
+ const saved=storage.tolkaSakerhetskopia(JSON.stringify(changed));
+ assert.deepEqual(saved.sickPlan,s.sickPlan);assert.deepEqual(saved.sickTerms,changed.sickTerms);
+ assert.equal(register58.setShift(s,k58,'BASE').sickPlan[k58],undefined);
+ const free=ill58(k58,'LEDIG');assert.equal(control58(free).dagar,0);
+ assert.equal(control58(ill58('2026-12-16','Natt')).dagar,1);
+});
+test('Five-day recurrence crosses the year, six days starts new waiting and ten prior deductions exempt',()=>{
+ const dec=ill58('2026-12-31','FM');
+ for(const [k,h] of [['2027-01-05',.8],['2027-01-06',8]]){
+  const r=sickness58.control(ill58(k,'Natt',dec),2027,0);
+  near(r.karensH,h);
+ }
+ let many=model;
+ for(let i=0;i<10;i++)many=ill58(new Date(Date.parse(k58)-(i+1)*8*86400000).toISOString().slice(0,10),'EM',many);
+ const last=control58(ill58(k58,'Natt',many)).rows.at(-1);
+ assert.ok(last.protectedByCount);near(last.wait,0);
+ let long=model;
+ for(let i=1;i<=15;i++)long=ill58('2026-12-'+String(i).padStart(2,'0'),'FM',long);
+ assert.equal(control58(long).net,null);assert.equal(control58(long).rows.at(-1).short,false);
+ assert.equal(sickness58.control(ill58('2026-02-02','EM'),2026,1).short,false);
+});
+test('Sick comparison uses the pay month, tracks a short payment or an excessive deduction in opposite directions',()=>{
+ const s=ill58(),pay='2027-01',rows=review.loneAvstamning(s,2027,0,{sickOB:0,sickCut:2000}).rows;
+ assert.ok(rows.find(r=>r.id==='sickPay').actual===null);
+ const w=id=>W57.create(pay,rows.find(r=>r.id===id)),obItem=w('sickOB'),cut=w('sickCut');
+ near(W57.missing(obItem),96);near(W57.remaining(cut),98.46);
+ assert.equal(W57.match(s,cut,'2027-02',{id:'sickCut',actual:2300,expected:1900}),0);
+ assert.equal(W57.create(pay,{id:'sickCut',expected:1900,actual:1500}),null);
+ assert.ok(W57.rowAt(model,pay,'sickOB').unavailable);
+ const manual=W57.change(W57.add(s,cut),cut.id,'confirm','2027-02',98.46);
+ near(W57.remaining(manual.payWatches[0]),0);
+ assert.deepEqual(storage.tolkaSakerhetskopia(JSON.stringify(manual)).payWatches,manual.payWatches);
+ for(const bad of [{reportDone:{unknown:1}},{sickTerms:{'2026-12':{rate:150,waive:false}}},{sickPlan:{[k58]:'unknown'}}])
+  assert.throws(()=>storage.tolkaSakerhetskopia(JSON.stringify({...model,...bad})));
+});
