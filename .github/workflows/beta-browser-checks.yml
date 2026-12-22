@@ -48,7 +48,9 @@ jobs:
               await page.goto('http://127.0.0.1:8765/Min-ekonomi-4/');
               const nav=page.getByRole('navigation',{name:'Huvudmeny'});
               await nav.waitFor();
-              assert.equal(await page.title(),'Min Ekonomi 5.8');
+              assert.equal(await page.title(),'Min Ekonomi 6.0');
+              assert.equal(await page.getByText('Exempeldata',{exact:true}).count(),0);
+              assert.equal(await page.locator('.me-eyebrow').first().textContent().then(s=>s.includes('6.0')),true);
               const install=await page.evaluate(async()=>{
                 const url=document.querySelector('link[rel=manifest]').href;
                 const m=await (await fetch(url)).json();
@@ -75,7 +77,7 @@ jobs:
               const storageKey='minekonomi-wrapped-beta:min-ekonomi-state';
               const spend=async (amount)=>{
                 const input=page.getByRole('textbox',{name:'Nöjespengar',exact:true});
-                if(!await input.isVisible())await page.getByRole('button',{name:/Stäm av saldo · ändra nöjespengar/}).click();
+                if(!await input.isVisible())await page.getByRole('button',{name:/Stäm av saldo och nöjen/}).click();
                 await input.click();
                 await page.waitForTimeout(100);
                 await input.press('ControlOrMeta+a');
@@ -237,7 +239,7 @@ jobs:
               assert.equal(await cp.evaluate(()=>Object.values(localStorage).some(x=>x.includes('synthetic-cloud-password')||x.includes('fake-test-token'))),false);
               console.log('PASS trusted device resumes after reload without duplicate upload');
               const cloudInput=cp.getByRole('textbox',{name:'Nöjespengar',exact:true});
-              if(!await cloudInput.isVisible())await cp.getByRole('button',{name:/Stäm av saldo · ändra nöjespengar/}).click();
+              if(!await cloudInput.isVisible())await cp.getByRole('button',{name:/Stäm av saldo och nöjen/}).click();
               await cloudInput.click();
               await cp.waitForTimeout(100);
               await cloudInput.press('ControlOrMeta+a');
@@ -334,7 +336,8 @@ jobs:
               await lp.goBack();
               await lp.getByRole('button',{name:'Ekonomisk tidslinje',exact:true}).waitFor({timeout:5000});
               await press('Schema');
-              await press('4 N');
+              await lp.locator('.monthgrid').getByRole('button',{name:/ 4 december,/}).click({timeout:5000});
+              await lp.locator('.chosen').getByRole('button',{name:'Ändra',exact:true}).click({timeout:5000});
               await press('Övertid');
               await press('+ Lägg till övertid');
               assert.equal(await lp.getByLabel('Övertiden börjar').inputValue(),'2026-12-05');
@@ -348,7 +351,7 @@ jobs:
               await lp.reload();
               await lp.getByRole('button',{name:'Anpassa översikten'}).waitFor();
               const cardOrder=()=>lp.locator('.v51-home>[data-card]').evaluateAll(nodes=>nodes.map(el=>el.dataset.card));
-              assert.deepEqual(await cardOrder(),['pay','line','budget','cost']);
+              assert.deepEqual(await cardOrder(),['pay','budget','cost','line']);
               // On startup normalizeExpense adds price history to the fee created by the timeline.
               await lp.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).privateExpenses.find(x=>x.name==='Testavgift')?.amountHistory?.[0]?.amount===50,anchor);
               const oldBudget=await read();
@@ -358,12 +361,12 @@ jobs:
               await press('Spara översikt');
               await lp.reload();
               await lp.getByRole('button',{name:'Anpassa översikten'}).waitFor();
-              assert.deepEqual(await cardOrder(),['line','cost','budget']);
+              assert.deepEqual(await cardOrder(),['cost','budget','line']);
               assert.equal(await read(),oldBudget);
               await press('Anpassa översikten');
               await press('Återställ standardordning och kort');
               await press('Spara översikt');
-              assert.deepEqual(await cardOrder(),['pay','line','budget','cost']);
+              assert.deepEqual(await cardOrder(),['pay','budget','cost','line']);
               console.log('PASS customizable home and reload');
               for(const label of ['Översikt','Insikter']){
                 await press(label);
@@ -412,7 +415,7 @@ jobs:
               // Design 5.2 – planning should never write to payroll or to the actual schedule.
               const beforePlanner=await read();
               await press('Schema');
-              await press('Planera ledighet och pass');
+              await press('Planera');
               const sheet=lp.getByRole('dialog',{name:'Planera',exact:true});
               const planButton=async name=>{
                 const target=sheet.getByRole('button',{name,exact:true});
@@ -466,7 +469,7 @@ jobs:
               assert.ok((await sheet.locator('.pl-hero:visible').innerText()).includes('kr'));
               await dismiss();
               assert.equal(await read(),beforePlanner);
-              await press('Planera ledighet och pass');
+              await press('Planera');
               await planButton('Skiftbyte');
               await sheet.getByText('Redigera 5-skift',{exact:true}).click({timeout:5000});
               assert.equal(await sheet.getByLabel('Vecka 1 Mån',{exact:true}).inputValue(),'-');
@@ -599,7 +602,7 @@ jobs:
               // Design 5.5. No real pay, shift or uploaded statement in this browser profile.
               await lp.setViewportSize({width:320,height:740});
               await press('Översikt');
-              await press('Visa löneberäkning och avstämning');
+              await lp.getByRole('button',{name:/Visa löneberäkning och avstämning/}).click({timeout:6000});
               const net55=async()=>Number((await lp.locator('.me-explain-hero strong').innerText()).replace(/[^\d,]/g,'').replace(',','.'));
               assert.equal(await net55(),32000);
               await press('Lägg till lunchavdrag');
@@ -611,7 +614,7 @@ jobs:
               assert.equal(await net55(),31817.5);
               await lp.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).settings.lunchByMonth?.['2026-12']===182.5,anchor);
               await lp.reload();
-              await press('Visa löneberäkning och avstämning');
+              await lp.getByRole('button',{name:/Visa löneberäkning och avstämning/}).click({timeout:6000});
               assert.equal(await net55(),31817.5);
               await press('Öppna löneavstämning');
               await lp.locator('#avst-lunch').fill('240');
@@ -619,7 +622,7 @@ jobs:
               await lp.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).settings.lunchByMonth?.['2026-12']===240,anchor);
               assert.deepEqual(JSON.parse(await read()).lonFacit,beforePilot.lonFacit);
               await dismiss();
-              await press('Visa löneberäkning och avstämning');
+              await lp.getByRole('button',{name:/Visa löneberäkning och avstämning/}).click({timeout:6000});
               assert.equal(await net55(),31760);
               await press('Ändra lunchavdrag');
               await press('Ta bort lunchavdrag');
@@ -627,6 +630,7 @@ jobs:
               await dismiss();
               console.log('PASS payroll deduction, invalid input, persistence, opt-in and saved payslip isolation');
               await press('Schema');
+              await lp.locator('.breakdown3 summary').click();
               await press('Visa övertid 2026-12-05 07:00–09:00');
               await press('Ändra ersättning');
               await press('Enkel');
@@ -639,7 +643,8 @@ jobs:
               await press('Spara ersättning');
               await lp.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).overtimeEntries[0].rate==='simple',anchor);
               await dismiss();
-              await press('4 N');
+              await lp.locator('.monthgrid').getByRole('button',{name:/ 4 december,/}).click({timeout:5000});
+              await lp.locator('.chosen').getByRole('button',{name:'Ändra',exact:true}).click({timeout:5000});
               await press('Övertid');
               await press('+ Lägg till övertid');
               await lp.getByLabel('Övertiden börjar').selectOption('2026-12-04');
@@ -655,6 +660,7 @@ jobs:
               await lp.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).overtimeEntries.some(e=>e.rate==='qualified'),anchor);
               await lp.reload();
               await press('Schema');
+              await lp.locator('.breakdown3 summary').click();
               await press('Visa övertid 2026-12-04 19:15–06:45');
               await press('Ändra ersättning');
               assert.equal(await lp.getByRole('button',{name:'Kvalificerad',exact:true}).getAttribute('aria-pressed'),'true');
@@ -679,16 +685,17 @@ jobs:
               await press('Välj månad, December 2026');
               await press('Nästa år');
               await press('Januari 2027');
-              await press('Visa löneberäkning och avstämning');
+              await lp.getByRole('button',{name:/Visa löneberäkning och avstämning/}).click({timeout:6000});
               await lp.getByText(/Tabell 35 · kolumn 1 · 2027/).waitFor({timeout:5000});
               assert.equal(await lp.getByRole('button',{name:'Lägg till lunchavdrag'}).count(),1);
               await dismiss();
               console.log('PASS tax mode selection and next year projection');
-              // Design 5.8. Dedicated data in the isolated browser profile, never installed user data.
+              // Design 6.0. Dedicated data in the isolated browser profile, never installed user data.
               await lp.setViewportSize({width:360,height:804});
               await lp.reload();
               await press('Schema');
-              await press('21 N');
+              await lp.locator('.monthgrid').getByRole('button',{name:/ 21 december,/}).click({timeout:5000});
+              await lp.locator('.chosen').getByRole('button',{name:'Ändra',exact:true}).click({timeout:5000});
               await press('Övertid');
               await press('+ Lägg till övertid');
               await lp.getByLabel('Övertiden börjar').selectOption('2026-12-21');
@@ -698,11 +705,11 @@ jobs:
               await lp.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).overtimeEntries.some(r=>r.date==='2026-12-21'&&r.start==='17:30'&&r.end==='20:00'),anchor);
               await dismiss();
               const sheet58=lp.getByRole('dialog'),dec58='2026-12-21';
-              const picker58=lp.getByLabel('Datum för lönerader');
+              const pickDay6=async day=>lp.locator('.monthgrid').getByRole('button',{name:new RegExp(' '+day+' december,')}).click({timeout:5000});
               const width58=async(width,height=824)=>{
                 await lp.setViewportSize({width,height});
                 await lp.waitForTimeout(100);
-                assert.ok(await sheet58.evaluate(d=>d.scrollWidth<=d.clientWidth+1),'5.8 sheet width '+width);
+                assert.ok(await sheet58.evaluate(d=>d.scrollWidth<=d.clientWidth+1),'6.0 sheet width '+width);
               };
               const unchanged58=await read();
               await press('Sjuklön');
@@ -712,37 +719,73 @@ jobs:
               await width58(320);
               await dismiss();
               assert.equal(await read(),unchanged58);
-              await press('Lönerader');
-              await picker58.selectOption('2026-12-19');
-              assert.equal(await sheet58.locator('.amount58 strong').innerText(),'12,2');
-              await picker58.selectOption(dec58);
-              assert.deepEqual(await sheet58.locator('.row58 label').allInnerTexts(),['Förskjuten tid /400','Förskjuten tid /600','Ö-tid bet vard <20.00']);
-              assert.deepEqual(await sheet58.locator('.amount58 strong').allInnerTexts(),['7','2,2','2,5']);
+              const openRows6=async()=>lp.locator('.chosen .primary.split').click({timeout:6000});
+              await pickDay6(19);await openRows6();
+              assert.equal(await sheet58.locator('.copy b').innerText(),'12,2');
+              await sheet58.getByRole('button',{name:'Schema',exact:true}).click();
+              await sheet58.waitFor({state:'hidden',timeout:6000});
+              await pickDay6(21);await openRows6();
+              assert.deepEqual(await sheet58.locator('.checklabel').allTextContents(),['Förskjuten tid /400','Förskjuten tid /600','Ö-tid bet vard <20.00']);
+              assert.deepEqual(await sheet58.locator('.copy b').allTextContents(),['7','2,2','2,5']);
               for(const w of [320,390,430])await width58(w);
               await ledger.grantPermissions(['clipboard-write','clipboard-read']);
-              await sheet58.locator('.amount58').nth(1).click();
+              await sheet58.locator('.copy').nth(1).click();
               assert.equal(await lp.evaluate(()=>navigator.clipboard.readText()),'2,2');
-              await press('Minivy');
+              await press('Öppna minivy');
               await width58(320,335);
-              assert.equal(await sheet58.locator('.row58 label').innerText(),'Förskjuten tid /400');
-              await sheet58.locator('.row58 label').click();
+              assert.equal(await sheet58.locator('.minicard h2').textContent(),'Förskjuten tid /600');
+              await press('Förra');
+              assert.equal(await sheet58.locator('.minicard h2').textContent(),'Förskjuten tid /400');
+              await press('Sparad');
               await lp.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).reportDone['2026-12-21_400']===420,anchor);
-              assert.equal(await sheet58.locator('.row58 label').innerText(),'Förskjuten tid /600');
-              await width58(360);
+              assert.equal(await sheet58.locator('.minicard h2').textContent(),'Förskjuten tid /600');
+              assert.equal(await sheet58.locator('.time4 small').innerText(),'2 tim 12 min');
+              await width58(360);await press('Lönerader');
               await press('Månad');
-              await press('Visa bara kvar');
-              assert.equal(await sheet58.locator('.checked').count(),0);
-              await press('Visa alla');
-              assert.equal(await sheet58.locator('.row58.checked').count(),1);
+              await press('Bara kvar');
+              assert.equal(await sheet58.locator('.payrow.done').count(),0);
+              await press('Bara kvar');
+              assert.equal(await sheet58.locator('.payrow.done').count(),1);
               await press('Dag');
-              await dismiss();
-              await lp.reload();await press('Schema');await press('Lönerader');
-              await picker58.selectOption(dec58);
-              assert.ok(await sheet58.getByRole('checkbox').first().isChecked());
-              await sheet58.locator('.row58 label').first().click();
+              await sheet58.getByRole('button',{name:'Schema',exact:true}).click();
+              await sheet58.waitFor({state:'hidden',timeout:6000});
+              await lp.reload();await press('Schema');await pickDay6(21);await openRows6();
+              assert.equal(await sheet58.getByRole('checkbox').first().getAttribute('aria-checked'),'true');
+              await sheet58.getByRole('checkbox').first().click();
               await lp.waitForFunction(k=>Object.keys(JSON.parse(localStorage.getItem(k)).reportDone).length===0,anchor);
-              await dismiss();
+              await sheet58.getByRole('button',{name:'Schema',exact:true}).click();
+              await sheet58.waitFor({state:'hidden',timeout:6000});
               assert.equal(await read(),unchanged58);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
               await press('Sjuklön');
               await lp.getByLabel('Prova sjukdag').selectOption(dec58);
               await press('Öppna passet i schemat');
