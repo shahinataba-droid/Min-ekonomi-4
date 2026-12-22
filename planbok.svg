@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="166" viewBox="202 0 170 166" stroke-linejoin="round" stroke-linecap="round">
+  <circle cx="300" cy="77" r="64" fill="#F3DFBF"/>
+  <circle cx="285" cy="84" r="38" fill="#F7E6C6"/>
+  <path d="M202 169Q256 137 316 147Q344 151 373 131V175H205Z" fill="#E7CAA6"/>
+  <path d="M331 145Q372 89 351 32M344 115Q366 90 375 91M353 74Q330 53 328 46" stroke="#8C562E" stroke-width="1.4" fill="none"/>
+  <g fill="#C59D65">
+    <path d="M352 53Q348 22 331 21Q335 50 352 53" fill="#B98A52"/>
+    <path d="M355 78Q351 34 369 33Q373 75 355 78"/>
+    <path d="M354 92Q350 61 326 60Q330 89 354 92"/>
+    <path d="M352 103Q348 66 377 65Q381 100 352 103" fill="#B98A52"/>
+    <path d="M343 123Q339 105 369 104Q373 120 343 123"/>
+    <path d="M337 114Q333 93 319 92Q323 111 337 114"/>
+    <path d="M330 140Q326 118 374 117Q378 137 330 140" fill="#B98A52"/>
+    <path d="M346 124Q342 99 353 98Q357 121 346 124"/>
+  </g>
+  <g transform="translate(232 42) rotate(-7 38 61)">
+    <rect x="2" y="27" width="84" height="60" rx="8" fill="#804C2B" stroke="#683C21" stroke-width="1.5"/>
+    <rect x="6" y="31" width="76" height="45" rx="5" fill="#FFE9C1" stroke="#885433" stroke-width="1.5"/>
+    <g transform="translate(10 17) rotate(-17)">
+      <rect width="45" height="52" rx="5" fill="#BD9160" stroke="#845938" stroke-width="1.3"/>
+      <rect y="11" width="45" height="6" fill="#F4D59E"/>
+    </g>
+    <g transform="translate(35 0) rotate(13)">
+      <rect width="47" height="66" rx="5" fill="#28574C" stroke="#184437" stroke-width="1.4"/>
+      <path d="M8 10H28" stroke="#78A28E" stroke-width="2"/>
+      <circle cx="33" cy="22" r="4" fill="#D6C18C"/>
+      <circle cx="38" cy="22" r="4" fill="#E9DAB0"/>
+    </g>
+    <path d="M0 35Q6 39 15 39H84Q90 39 90 48V87Q90 96 81 96H10Q0 96 0 86Z" stroke="#613C23" stroke-width="1.5" fill="#AC6D3F"/>
+    <path d="M6 45Q14 46 20 46H84V89H12Q7 89 7 85Z" stroke="#EEC99F" stroke-dasharray="3,3" fill="none"/>
+    <path d="M93 57H67Q57 57 57 67T67 77H93Z" stroke="#764720" stroke-width="1.6" fill="#D79D5D"/>
+    <circle cx="68" cy="67" r="4.7" fill="#EEC583" stroke="#604226" stroke-width="1.3"/>
+  </g>
+  <g transform="translate(312 128)" stroke="#8C562E" stroke-width="1.15">
+    <rect y="5" width="26" height="10" rx="5" fill="#CF9442"/>
+    <rect x="1" y="1" width="24" height="7" rx="3.8" fill="#F4D487"/>
+    <rect x="1" y="-2" width="25" height="6" rx="3" fill="#DEAD58"/>
+    <rect x="1" y="-6" width="25" height="6" rx="3" fill="#FFE3A0"/>
+  </g>
+  <path d="M224 48l1 6 5 1-5 1-1 6-1-6-5-1 5-1ZM319 13l1.5 6 4.5 1-4.5 1-1.5 6-1-6-5-1 5-1Z" fill="#926137"/>
+</svg>

@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<title>Min Ekonomi 5.8</title>
+<title>Min Ekonomi 6.0</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBFAF8">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -30,6 +30,7 @@
 </head>
 <body>
 <div id="root"><div id="boot">Laddar Min Ekonomi …</div></div>
+<link rel="stylesheet" href="./six.css"><link rel="stylesheet" href="./hybrid.css"><script src="./icons.js"></script>
 <script>(()=>{var hv=Object.create;var Rc=Object.defineProperty;var bv=Object.getOwnPropertyDescriptor;var Sv=Object.getOwnPropertyNames;var xv=Object.getPrototypeOf,Tv=Object.prototype.hasOwnProperty;var Ie=(t,n)=>()=>{try{return n||t((n={exports:{}}).exports,n),n.exports}catch(e){throw n=0,e}};var kv=(t,n,e,l)=>{if(n&&typeof n=="object"||typeof n=="function")for(let a of Sv(n))!Tv.call(t,a)&&a!==e&&Rc(t,a,{get:()=>n[a],enumerable:!(l=bv(n,a))||l.enumerable});return t};var dn=(t,n,e)=>(e=t!=null?hv(xv(t)):{},kv(n||!t||!t.__esModule?Rc(e,"default",{value:t,enumerable:!0}):e,t));var fd=Ie(I=>{"use strict";var qu=Symbol.for("react.transitional.element"),Ev=Symbol.for("react.portal"),Mv=Symbol.for("react.fragment"),Av=Symbol.for("react.strict_mode"),zv=Symbol.for("react.profiler"),Cv=Symbol.for("react.consumer"),Dv=Symbol.for("react.context"),Nv=Symbol.for("react.forward_ref"),Ov=Symbol.for("react.suspense"),Bv=Symbol.for("react.memo"),ad=Symbol.for("react.lazy"),Hv=Symbol.for("react.activity"),td=Symbol.iterator;function Uv(t){return t===null||typeof t!="object"?null:(t=td&&t[td]||t["@@iterator"],typeof t=="function"?t:null)}var id={isMounted:function(){return!1},enqueueForceUpdate:function(){},enqueueReplaceState:function(){},enqueueSetState:function(){}},od=Object.assign,rd={};function ua(t,n,e){this.props=t,this.context=n,this.refs=rd,this.updater=e||id}ua.prototype.isReactComponent={};ua.prototype.setState=function(t,n){if(typeof t!="object"&&typeof t!="function"&&t!=null)throw Error("takes an object of state variables to update or a function which returns an object of state variables.");this.updater.enqueueSetState(this,t,n,"setState")};ua.prototype.forceUpdate=function(t){this.updater.enqueueForceUpdate(this,t,"forceUpdate")};function ud(){}ud.prototype=ua.prototype;function Xu(t,n,e){this.props=t,this.context=n,this.refs=rd,this.updater=e||id}var Qu=Xu.prototype=new ud;Qu.constructor=Xu;od(Qu,ua.prototype);Qu.isPureReactComponent=!0;var nd=Array.isArray;function Gu(){}var Et={H:null,A:null,T:null,S:null},sd=Object.prototype.hasOwnProperty;function Zu(t,n,e){var l=e.ref;return{$$typeof:qu,type:t,key:n,ref:l!==void 0?l:null,props:e}}function _v(t,n){return Zu(t.type,n,t.props)}function $u(t){return typeof t=="object"&&t!==null&&t.$$typeof===qu}function wv(t){var n={"=":"=0",":":"=2"};return"$"+t.replace(/[=:]/g,function(e){return n[e]})}var ed=/\/+/g;function Ku(t,n){return typeof t=="object"&&t!==null&&t.key!=null?wv(""+t.key):n.toString(36)}function jv(t){switch(t.status){case"fulfilled":return t.value;case"rejected":throw t.reason;default:switch(typeof t.status=="string"?t.then(Gu,Gu):(t.status="pending",t.then(function(n){t.status==="pending"&&(t.status="fulfilled",t.value=n)},function(n){t.status==="pending"&&(t.status="rejected",t.reason=n)})),t.status){case"fulfilled":return t.value;case"rejected":throw t.reason}}throw t}function ra(t,n,e,l,a){var i=typeof t;(i==="undefined"||i==="boolean")&&(t=null);var o=!1;if(t===null)o=!0;else switch(i){case"bigint":case"string":case"number":o=!0;break;case"object":switch(t.$$typeof){case qu:case Ev:o=!0;break;case ad:return o=t._init,ra(o(t._payload),n,e,l,a)}}if(o)return a=a(t),o=l===""?"."+Ku(t,0):l,nd(a)?(e="",o!=null&&(e=o.replace(ed,"$&/")+"/"),ra(a,n,e,"",function(f){return f})):a!=null&&($u(a)&&(a=_v(a,e+(a.key==null||t&&t.key===a.key?"":(""+a.key).replace(ed,"$&/")+"/")+o)),n.push(a)),1;o=0;var r=l===""?".":l+":";if(nd(t))for(var s=0;s<t.length;s++)l=t[s],i=r+Ku(l,s),o+=ra(l,n,e,i,a);else if(s=Uv(t),typeof s=="function")for(t=s.call(t),s=0;!(l=t.next()).done;)l=l.value,i=r+Ku(l,s++),o+=ra(l,n,e,i,a);else if(i==="object"){if(typeof t.then=="function")return ra(jv(t),n,e,l,a);throw n=String(t),Error("Objects are not valid as a React child (found: "+(n==="[object Object]"?"object with keys {"+Object.keys(t).join(", ")+"}":n)+"). If you meant to render a collection of children, use an array instead.")}return o}function Yo(t,n,e){if(t==null)return t;var l=[],a=0;return ra(t,l,"","",function(i){return n.call(e,i,a++)}),l}function Lv(t){if(t._status===-1){var n=t._result;n=n(),n.then(function(e){(t._status===0||t._status===-1)&&(t._status=1,t._result=e)},function(e){(t._status===0||t._status===-1)&&(t._status=2,t._result=e)}),t._status===-1&&(t._status=0,t._result=n)}if(t._status===1)return t._result.default;throw t._result}var ld=typeof reportError=="function"?reportError:function(t){if(typeof window=="object"&&typeof window.ErrorEvent=="function"){var n=new window.ErrorEvent("error",{bubbles:!0,cancelable:!0,message:typeof t=="object"&&t!==null&&typeof t.message=="string"?String(t.message):String(t),error:t});if(!window.dispatchEvent(n))return}else if(typeof process=="object"&&typeof process.emit=="function"){process.emit("uncaughtException",t);return}console.error(t)},Fv={map:Yo,forEach:function(t,n,e){Yo(t,function(){n.apply(this,arguments)},e)},count:function(t){var n=0;return Yo(t,function(){n++}),n},toArray:function(t){return Yo(t,function(n){return n})||[]},only:function(t){if(!$u(t))throw Error("React.Children.only expected to receive a single React element child.");return t}};I.Activity=Hv;I.Children=Fv;I.Component=ua;I.Fragment=Mv;I.Profiler=zv;I.PureComponent=Xu;I.StrictMode=Av;I.Suspense=Ov;I.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE=Et;I.__COMPILER_RUNTIME={__proto__:null,c:function(t){return Et.H.useMemoCache(t)}};I.cache=function(t){return function(){return t.apply(null,arguments)}};I.cacheSignal=function(){return null};I.cloneElement=function(t,n,e){if(t==null)throw Error("The argument must be a React element, but you passed "+t+".");var l=od({},t.props),a=t.key;if(n!=null)for(i in n.key!==void 0&&(a=""+n.key),n)!sd.call(n,i)||i==="key"||i==="__self"||i==="__source"||i==="ref"&&n.ref===void 0||(l[i]=n[i]);var i=arguments.length-2;if(i===1)l.children=e;else if(1<i){for(var o=Array(i),r=0;r<i;r++)o[r]=arguments[r+2];l.children=o}return Zu(t.type,a,l)};I.createContext=function(t){return t={$$typeof:Dv,_currentValue:t,_currentValue2:t,_threadCount:0,Provider:null,Consumer:null},t.Provider=t,t.Consumer={$$typeof:Cv,_context:t},t};I.createElement=function(t,n,e){var l,a={},i=null;if(n!=null)for(l in n.key!==void 0&&(i=""+n.key),n)sd.call(n,l)&&l!=="key"&&l!=="__self"&&l!=="__source"&&(a[l]=n[l]);var o=arguments.length-2;if(o===1)a.children=e;else if(1<o){for(var r=Array(o),s=0;s<o;s++)r[s]=arguments[s+2];a.children=r}if(t&&t.defaultProps)for(l in o=t.defaultProps,o)a[l]===void 0&&(a[l]=o[l]);return Zu(t,i,a)};I.createRef=function(){return{current:null}};I.forwardRef=function(t){return{$$typeof:Nv,render:t}};I.isValidElement=$u;I.lazy=function(t){return{$$typeof:ad,_payload:{_status:-1,_result:t},_init:Lv}};I.memo=function(t,n){return{$$typeof:Bv,type:t,compare:n===void 0?null:n}};I.startTransition=function(t){var n=Et.T,e={};Et.T=e;try{var l=t(),a=Et.S;a!==null&&a(e,l),typeof l=="object"&&l!==null&&typeof l.then=="function"&&l.then(Gu,ld)}catch(i){ld(i)}finally{n!==null&&e.types!==null&&(n.types=e.types),Et.T=n}};I.unstable_useCacheRefresh=function(){return Et.H.useCacheRefresh()};I.use=function(t){return Et.H.use(t)};I.useActionState=function(t,n,e){return Et.H.useActionState(t,n,e)};I.useCallback=function(t,n){return Et.H.useCallback(t,n)};I.useContext=function(t){return Et.H.useContext(t)};I.useDebugValue=function(){};I.useDeferredValue=function(t,n){return Et.H.useDeferredValue(t,n)};I.useEffect=function(t,n){return Et.H.useEffect(t,n)};I.useEffectEvent=function(t){return Et.H.useEffectEvent(t)};I.useId=function(){return Et.H.useId()};I.useImperativeHandle=function(t,n,e){return Et.H.useImperativeHandle(t,n,e)};I.useInsertionEffect=function(t,n){return Et.H.useInsertionEffect(t,n)};I.useLayoutEffect=function(t,n){return Et.H.useLayoutEffect(t,n)};I.useMemo=function(t,n){return Et.H.useMemo(t,n)};I.useOptimistic=function(t,n){return Et.H.useOptimistic(t,n)};I.useReducer=function(t,n,e){return Et.H.useReducer(t,n,e)};I.useRef=function(t){return Et.H.useRef(t)};I.useState=function(t){return Et.H.useState(t)};I.useSyncExternalStore=function(t,n,e){return Et.H.useSyncExternalStore(t,n,e)};I.useTransition=function(){return Et.H.useTransition()};I.version="19.2.8"});var Rt=Ie((x2,cd)=>{"use strict";cd.exports=fd()});var xd=Ie(Ct=>{"use strict";function Pu(t,n){var e=t.length;t.push(n);t:for(;0<e;){var l=e-1>>>1,a=t[l];if(0<Ko(a,n))t[l]=n,t[e]=a,e=l;else break t}}function ge(t){return t.length===0?null:t[0]}function qo(t){if(t.length===0)return null;var n=t[0],e=t.pop();if(e!==n){t[0]=e;t:for(var l=0,a=t.length,i=a>>>1;l<i;){var o=2*(l+1)-1,r=t[o],s=o+1,f=t[s];if(0>Ko(r,e))s<a&&0>Ko(f,r)?(t[l]=f,t[s]=e,l=s):(t[l]=r,t[o]=e,l=o);else if(s<a&&0>Ko(f,e))t[l]=f,t[s]=e,l=s;else break t}}return n}function Ko(t,n){var e=t.sortIndex-n.sortIndex;return e!==0?e:t.id-n.id}Ct.unstable_now=void 0;typeof performance=="object"&&typeof performance.now=="function"?(dd=performance,Ct.unstable_now=function(){return dd.now()}):(Ju=Date,gd=Ju.now(),Ct.unstable_now=function(){return Ju.now()-gd});var dd,Ju,gd,ze=[],Pe=[],Vv=1,Yn=null,un=3,Ru=!1,bi=!1,Si=!1,ts=!1,vd=typeof setTimeout=="function"?setTimeout:null,yd=typeof clearTimeout=="function"?clearTimeout:null,md=typeof setImmediate<"u"?setImmediate:null;function Go(t){for(var n=ge(Pe);n!==null;){if(n.callback===null)qo(Pe);else if(n.startTime<=t)qo(Pe),n.sortIndex=n.expirationTime,Pu(ze,n);else break;n=ge(Pe)}}function ns(t){if(Si=!1,Go(t),!bi)if(ge(ze)!==null)bi=!0,fa||(fa=!0,sa());else{var n=ge(Pe);n!==null&&es(ns,n.startTime-t)}}var fa=!1,xi=-1,hd=5,bd=-1;function Sd(){return ts?!0:!(Ct.unstable_now()-bd<hd)}function Wu(){if(ts=!1,fa){var t=Ct.unstable_now();bd=t;var n=!0;try{t:{bi=!1,Si&&(Si=!1,yd(xi),xi=-1),Ru=!0;var e=un;try{n:{for(Go(t),Yn=ge(ze);Yn!==null&&!(Yn.expirationTime>t&&Sd());){var l=Yn.callback;if(typeof l=="function"){Yn.callback=null,un=Yn.priorityLevel;var a=l(Yn.expirationTime<=t);if(t=Ct.unstable_now(),typeof a=="function"){Yn.callback=a,Go(t),n=!0;break n}Yn===ge(ze)&&qo(ze),Go(t)}else qo(ze);Yn=ge(ze)}if(Yn!==null)n=!0;else{var i=ge(Pe);i!==null&&es(ns,i.startTime-t),n=!1}}break t}finally{Yn=null,un=e,Ru=!1}n=void 0}}finally{n?sa():fa=!1}}}var sa;typeof md=="function"?sa=function(){md(Wu)}:typeof MessageChannel<"u"?(Iu=new MessageChannel,pd=Iu.port2,Iu.port1.onmessage=Wu,sa=function(){pd.postMessage(null)}):sa=function(){vd(Wu,0)};var Iu,pd;function es(t,n){xi=vd(function(){t(Ct.unstable_now())},n)}Ct.unstable_IdlePriority=5;Ct.unstable_ImmediatePriority=1;Ct.unstable_LowPriority=4;Ct.unstable_NormalPriority=3;Ct.unstable_Profiling=null;Ct.unstable_UserBlockingPriority=2;Ct.unstable_cancelCallback=function(t){t.callback=null};Ct.unstable_forceFrameRate=function(t){0>t||125<t?console.error("forceFrameRate takes a positive int between 0 and 125, forcing frame rates higher than 125 fps is not supported"):hd=0<t?Math.floor(1e3/t):5};Ct.unstable_getCurrentPriorityLevel=function(){return un};Ct.unstable_next=function(t){switch(un){case 1:case 2:case 3:var n=3;break;default:n=un}var e=un;un=n;try{return t()}finally{un=e}};Ct.unstable_requestPaint=function(){ts=!0};Ct.unstable_runWithPriority=function(t,n){switch(t){case 1:case 2:case 3:case 4:case 5:break;default:t=3}var e=un;un=t;try{return n()}finally{un=e}};Ct.unstable_scheduleCallback=function(t,n,e){var l=Ct.unstable_now();switch(typeof e=="object"&&e!==null?(e=e.delay,e=typeof e=="number"&&0<e?l+e:l):e=l,t){case 1:var a=-1;break;case 2:a=250;break;case 5:a=1073741823;break;case 4:a=1e4;break;default:a=5e3}return a=e+a,t={id:Vv++,callback:n,priorityLevel:t,startTime:e,expirationTime:a,sortIndex:-1},e>l?(t.sortIndex=e,Pu(Pe,t),ge(ze)===null&&t===ge(Pe)&&(Si?(yd(xi),xi=-1):Si=!0,es(ns,e-l))):(t.sortIndex=a,Pu(ze,t),bi||Ru||(bi=!0,fa||(fa=!0,sa()))),t};Ct.unstable_shouldYield=Sd;Ct.unstable_wrapCallback=function(t){var n=un;return function(){var e=un;un=n;try{return t.apply(this,arguments)}finally{un=e}}}});var kd=Ie((k2,Td)=>{"use strict";Td.exports=xd()});var Md=Ie(mn=>{"use strict";var Yv=Rt();function Ed(t){var n="https://react.dev/errors/"+t;if(1<arguments.length){n+="?args[]="+encodeURIComponent(arguments[1]);for(var e=2;e<arguments.length;e++)n+="&args[]="+encodeURIComponent(arguments[e])}return"Minified React error #"+t+"; visit "+n+" for the full message or use the non-minified dev environment for full errors and additional helpful warnings."}function Re(){}var gn={d:{f:Re,r:function(){throw Error(Ed(522))},D:Re,C:Re,L:Re,m:Re,X:Re,S:Re,M:Re},p:0,findDOMNode:null},Kv=Symbol.for("react.portal");function Gv(t,n,e){var l=3<arguments.length&&arguments[3]!==void 0?arguments[3]:null;return{$$typeof:Kv,key:l==null?null:""+l,children:t,containerInfo:n,implementation:e}}var Ti=Yv.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;function Xo(t,n){if(t==="font")return"";if(typeof n=="string")return n==="use-credentials"?n:""}mn.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE=gn;mn.createPortal=function(t,n){var e=2<arguments.length&&arguments[2]!==void 0?arguments[2]:null;if(!n||n.nodeType!==1&&n.nodeType!==9&&n.nodeType!==11)throw Error(Ed(299));return Gv(t,n,null,e)};mn.flushSync=function(t){var n=Ti.T,e=gn.p;try{if(Ti.T=null,gn.p=2,t)return t()}finally{Ti.T=n,gn.p=e,gn.d.f()}};mn.preconnect=function(t,n){typeof t=="string"&&(n?(n=n.crossOrigin,n=typeof n=="string"?n==="use-credentials"?n:"":void 0):n=null,gn.d.C(t,n))};mn.prefetchDNS=function(t){typeof t=="string"&&gn.d.D(t)};mn.preinit=function(t,n){if(typeof t=="string"&&n&&typeof n.as=="string"){var e=n.as,l=Xo(e,n.crossOrigin),a=typeof n.integrity=="string"?n.integrity:void 0,i=typeof n.fetchPriority=="string"?n.fetchPriority:void 0;e==="style"?gn.d.S(t,typeof n.precedence=="string"?n.precedence:void 0,{crossOrigin:l,integrity:a,fetchPriority:i}):e==="script"&&gn.d.X(t,{crossOrigin:l,integrity:a,fetchPriority:i,nonce:typeof n.nonce=="string"?n.nonce:void 0})}};mn.preinitModule=function(t,n){if(typeof t=="string")if(typeof n=="object"&&n!==null){if(n.as==null||n.as==="script"){var e=Xo(n.as,n.crossOrigin);gn.d.M(t,{crossOrigin:e,integrity:typeof n.integrity=="string"?n.integrity:void 0,nonce:typeof n.nonce=="string"?n.nonce:void 0})}}else n==null&&gn.d.M(t)};mn.preload=function(t,n){if(typeof t=="string"&&typeof n=="object"&&n!==null&&typeof n.as=="string"){var e=n.as,l=Xo(e,n.crossOrigin);gn.d.L(t,e,{crossOrigin:l,integrity:typeof n.integrity=="string"?n.integrity:void 0,nonce:typeof n.nonce=="string"?n.nonce:void 0,type:typeof n.type=="string"?n.type:void 0,fetchPriority:typeof n.fetchPriority=="string"?n.fetchPriority:void 0,referrerPolicy:typeof n.referrerPolicy=="string"?n.referrerPolicy:void 0,imageSrcSet:typeof n.imageSrcSet=="string"?n.imageSrcSet:void 0,imageSizes:typeof n.imageSizes=="string"?n.imageSizes:void 0,media:typeof n.media=="string"?n.media:void 0})}};mn.preloadModule=function(t,n){if(typeof t=="string")if(n){var e=Xo(n.as,n.crossOrigin);gn.d.m(t,{as:typeof n.as=="string"&&n.as!=="script"?n.as:void 0,crossOrigin:e,integrity:typeof n.integrity=="string"?n.integrity:void 0})}else gn.d.m(t)};mn.requestFormReset=function(t){gn.d.r(t)};mn.unstable_batchedUpdates=function(t,n){return t(n)};mn.useFormState=function(t,n,e){return Ti.H.useFormState(t,n,e)};mn.useFormStatus=function(){return Ti.H.useHostTransitionStatus()};mn.version="19.2.8"});var Cd=Ie((M2,zd)=>{"use strict";function Ad(){if(!(typeof __REACT_DEVTOOLS_GLOBAL_HOOK__>"u"||typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE!="function"))try{__REACT_DEVTOOLS_GLOBAL_HOOK__.checkDCE(Ad)}catch(t){console.error(t)}}Ad(),zd.exports=Md()});var Vp=Ie(vu=>{"use strict";var Zt=kd(),tm=Rt(),qv=Cd();function H(t){var n="https://react.dev/errors/"+t;if(1<arguments.length){n+="?args[]="+encodeURIComponent(arguments[1]);for(var e=2;e<arguments.length;e++)n+="&args[]="+encodeURIComponent(arguments[e])}return"Minified React error #"+t+"; visit "+n+" for the full message or use the non-minified dev environment for full errors and additional helpful warnings."}function nm(t){return!(!t||t.nodeType!==1&&t.nodeType!==9&&t.nodeType!==11)}function uo(t){var n=t,e=t;if(t.alternate)for(;n.return;)n=n.return;else{t=n;do n=t,(n.flags&4098)!==0&&(e=n.return),t=n.return;while(t)}return n.tag===3?e:null}function em(t){if(t.tag===13){var n=t.memoizedState;if(n===null&&(t=t.alternate,t!==null&&(n=t.memoizedState)),n!==null)return n.dehydrated}return null}function lm(t){if(t.tag===31){var n=t.memoizedState;if(n===null&&(t=t.alternate,t!==null&&(n=t.memoizedState)),n!==null)return n.dehydrated}return null}function Dd(t){if(uo(t)!==t)throw Error(H(188))}function Xv(t){var n=t.alternate;if(!n){if(n=uo(t),n===null)throw Error(H(188));return n!==t?null:t}for(var e=t,l=n;;){var a=e.return;if(a===null)break;var i=a.alternate;if(i===null){if(l=a.return,l!==null){e=l;continue}break}if(a.child===i.child){for(i=a.child;i;){if(i===e)return Dd(a),t;if(i===l)return Dd(a),n;i=i.sibling}throw Error(H(188))}if(e.return!==l.return)e=a,l=i;else{for(var o=!1,r=a.child;r;){if(r===e){o=!0,e=a,l=i;break}if(r===l){o=!0,l=a,e=i;break}r=r.sibling}if(!o){for(r=i.child;r;){if(r===e){o=!0,e=i,l=a;break}if(r===l){o=!0,l=i,e=a;break}r=r.sibling}if(!o)throw Error(H(189))}}if(e.alternate!==l)throw Error(H(190))}if(e.tag!==3)throw Error(H(188));return e.stateNode.current===e?t:n}function am(t){var n=t.tag;if(n===5||n===26||n===27||n===6)return t;for(t=t.child;t!==null;){if(n=am(t),n!==null)return n;t=t.sibling}return null}var zt=Object.assign,Qv=Symbol.for("react.element"),Qo=Symbol.for("react.transitional.element"),Ni=Symbol.for("react.portal"),va=Symbol.for("react.fragment"),im=Symbol.for("react.strict_mode"),ws=Symbol.for("react.profiler"),om=Symbol.for("react.consumer"),_e=Symbol.for("react.context"),Bf=Symbol.for("react.forward_ref"),js=Symbol.for("react.suspense"),Ls=Symbol.for("react.suspense_list"),Hf=Symbol.for("react.memo"),tl=Symbol.for("react.lazy"),Fs=Symbol.for("react.activity"),Zv=Symbol.for("react.memo_cache_sentinel"),Nd=Symbol.iterator;function ki(t){return t===null||typeof t!="object"?null:(t=Nd&&t[Nd]||t["@@iterator"],typeof t=="function"?t:null)}var $v=Symbol.for("react.client.reference");function Vs(t){if(t==null)return null;if(typeof t=="function")return t.$$typeof===$v?null:t.displayName||t.name||null;if(typeof t=="string")return t;switch(t){case va:return"Fragment";case ws:return"Profiler";case im:return"StrictMode";case js:return"Suspense";case Ls:return"SuspenseList";case Fs:return"Activity"}if(typeof t=="object")switch(t.$$typeof){case Ni:return"Portal";case _e:return t.displayName||"Context";case om:return(t._context.displayName||"Context")+".Consumer";case Bf:var n=t.render;return t=t.displayName,t||(t=n.displayName||n.name||"",t=t!==""?"ForwardRef("+t+")":"ForwardRef"),t;case Hf:return n=t.displayName||null,n!==null?n:Vs(t.type)||"Memo";case tl:n=t._payload,t=t._init;try{return Vs(t(n))}catch{}}return null}var Oi=Array.isArray,$=tm.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE,gt=qv.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE,Hl={pending:!1,data:null,method:null,action:null},Ys=[],ya=-1;function he(t){return{current:t}}function Wt(t){0>ya||(t.current=Ys[ya],Ys[ya]=null,ya--)}function kt(t,n){ya++,Ys[ya]=t.current,t.current=n}var ye=he(null),$i=he(null),cl=he(null),Mr=he(null);function Ar(t,n){switch(kt(cl,n),kt($i,t),kt(ye,null),n.nodeType){case 9:case 11:t=(t=n.documentElement)&&(t=t.namespaceURI)?jg(t):0;break;default:if(t=n.tagName,n=n.namespaceURI)n=jg(n),t=Ap(n,t);else switch(t){case"svg":t=1;break;case"math":t=2;break;default:t=0}}Wt(ye),kt(ye,t)}function _a(){Wt(ye),Wt($i),Wt(cl)}function Ks(t){t.memoizedState!==null&&kt(Mr,t);var n=ye.current,e=Ap(n,t.type);n!==e&&(kt($i,t),kt(ye,e))}function zr(t){$i.current===t&&(Wt(ye),Wt($i)),Mr.current===t&&(Wt(Mr),io._currentValue=Hl)}var ls,Od;function Dl(t){if(ls===void 0)try{throw Error()}catch(e){var n=e.stack.trim().match(/\n( *(at )?)/);ls=n&&n[1]||"",Od=-1<e.stack.indexOf(`
     at`)?" (<anonymous>)":-1<e.stack.indexOf("@")?"@unknown:0:0":""}return`
 `+ls+t+Od}var as=!1;function is(t,n){if(!t||as)return"";as=!0;var e=Error.prepareStackTrace;Error.prepareStackTrace=void 0;try{var l={DetermineComponentFrameRoot:function(){try{if(n){var m=function(){throw Error()};if(Object.defineProperty(m.prototype,"props",{set:function(){throw Error()}}),typeof Reflect=="object"&&Reflect.construct){try{Reflect.construct(m,[])}catch(y){var g=y}Reflect.construct(t,[],m)}else{try{m.call()}catch(y){g=y}t.call(m.prototype)}}else{try{throw Error()}catch(y){g=y}(m=t())&&typeof m.catch=="function"&&m.catch(function(){})}}catch(y){if(y&&g&&typeof y.stack=="string")return[y.stack,g.stack]}return[null,null]}};l.DetermineComponentFrameRoot.displayName="DetermineComponentFrameRoot";var a=Object.getOwnPropertyDescriptor(l.DetermineComponentFrameRoot,"name");a&&a.configurable&&Object.defineProperty(l.DetermineComponentFrameRoot,"name",{value:"DetermineComponentFrameRoot"});var i=l.DetermineComponentFrameRoot(),o=i[0],r=i[1];if(o&&r){var s=o.split(`
@@ -159,6 +160,573 @@ exports.Check = makeIcon("Check");
 exports.RotateCcw = makeIcon("RotateCcw");
 
 },
+"hybrid":function(module,exports,require){
+const ek6=require;
+'use strict';
+const motor=n=>ek6('src/motor/'+n+'.js'), H=motor('hjalpare'),M=motor('rapport'),P=motor('prognos'),S=motor('schema'),A=motor('avtal'),U=motor('utgifter'),L=motor('lonebas'),Plans=motor('planera');
+const pad=n=>String(n).padStart(2,'0'),utc=k=>new Date(k+'T00:00:00Z'),cap=s=>s[0].toUpperCase()+s.slice(1);
+const monthLabel=ym=>cap(H.monthLabelFromKey(ym)), period=k=>k.slice(0,7);
+const dayName=(k,short=false)=>cap(utc(k).toLocaleDateString('sv-SE',{timeZone:'UTC',weekday:short?'short':'long',day:'numeric',month:short?'short':'long'}).replace(/\./g,''));
+const shortName=k=>Number(k.slice(-2))+' '+H.MONTHS[Number(k.slice(5,7))-1].substring(0,3).toLowerCase();
+const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm'});
+const hours=n=>M.decimal(n)+' h', fmt=n=>Math.round(n).toLocaleString('sv-SE')+' kr';
+const shiftNames={FM:'Förmiddag',EM:'Eftermiddag',Natt:'Natt',Daghelg:'Daghelg',Natthelg:'Natthelg',XpassFM:'X-pass FM',XpassEM:'X-pass EM',LEDIG:'Ledig',SEMESTER:'Semester',SJUK:'Sjuk',VAB:'VAB'};
+const shiftText=v=>[shiftNames[v]||'Ledig',S.SHIFTS[v]&&S.SHIFTS[v].start+'–'+S.SHIFTS[v].end].filter(Boolean).join(' · ');
+const tabData=[['Översikt','House'],['Schema','CalendarDays'],['Familj','UsersRound'],['Privat','LockKeyhole'],['Insikter','ChartNoAxesColumn']];
+
+function makeCalendar(s,ym){
+ const year=+ym.slice(0,4),m=+ym.slice(5,7)-1, rules=A.reglerFor(s.settings),rep=M.report(s,year,m);
+ const days=H.daysInMonth(year,m).map(d=>{
+  const k=H.dateKey(d),info=rep.days.find(x=>x.k===k)||{k,rows:[],ob:0,ot:0,notes:[]};
+  return {...info,changed:s.overrides?.[k]!==undefined,shift:S.shiftForDate(d,s.overrides,rules)||'LEDIG',count:info.rows.filter(r=>r.done).length};
+ });
+ return {year,m,days,rep,rules};
+}
+function syncChecks(s){
+ const reports=new Map(),reportDone={};
+ for(const [id,n] of Object.entries(s.reportDone||{})){
+  const ym=period(id);
+  if(!reports.has(ym))reports.set(ym,M.report(s,+ym.slice(0,4),+ym.slice(-2)-1).rows);
+  if(reports.get(ym).some(r=>r.id===id&&r.minutes===n))reportDone[id]=n;
+ }
+ return {...s,reportDone};
+}
+const choose=(rows,id)=>rows.find(r=>r.id===id)||rows.find(r=>!r.done)||rows[0];
+function nextUnfinished(rows,row){
+ const n=rows.findIndex(r=>r.id===row.id);
+ return [...rows.slice(n+1),...rows.slice(0,n)].find(r=>!r.done);
+}
+function budget(s,ym){
+ const y=+ym.slice(0,4),m=+ym.slice(-2)-1;
+ const values=P.monthNetResult(s,y,m),saving=s.plan6?.[ym]??0;
+ return {...values,saving,left:values.spar-saving,cost:values.priv+values.jag+values.spending};
+}
+'use strict';
+// A single allowlist for the family tab and for the PNG. The renderer never receives the app state.
+const family6 = (function(){
+ const U=ek6('src/motor/utgifter.js'), H=ek6('src/motor/hjalpare.js');
+ const money=n=>n.toLocaleString('sv-SE',{maximumFractionDigits:2})+' kr';
+ function summary(s,key){
+  const wanted=U.lindaForMonth(s,key);
+  const a=U.familyShareData(s.familyExpenses,key,wanted);
+  const total=H.ore(a.total),linda=Math.min(total,Math.max(0,H.ore(wanted)));
+  return {month:H.MONTHS[Number(key.slice(5))-1]+' '+key.slice(0,4),
+   rows:a.rows.map(r=>({name:String(r.name),amount:r.amount})),
+   total,linda,jag:H.ore(total-linda)};
+ }
+ function adjust(s,key,amount,scope='month'){
+  if(scope==='reset'){
+   const lindaOverrides={...s.lindaOverrides};delete lindaOverrides[key];
+   return {...s,lindaOverrides};
+  }
+  if(!Number.isSafeInteger(amount)||amount<0||amount>summary(s,key).total)throw new RangeError('Ogiltigt belopp för Linda.');
+  if(scope==='future'){
+   const update=U.setPermanentAmount(U.lindaAsItem(s),key,amount);
+   return {...s,lindaHistory:update.amountHistory,lindaOverrides:update.overrides};
+  }
+  if(scope!=='month')throw new Error('Ogiltig period.');
+  return {...s,lindaOverrides:{...s.lindaOverrides,[key]:amount}};
+ }
+ // Wrap whole words first, including unbroken names. Preserve every item in the export.
+ function wrap(ctx,label,width){
+  const lines=[];let current='';
+  for(const word of label.trim().split(/\s+/)){
+   const combined=current?current+' '+word:word;
+   if(ctx.measureText(combined).width<=width){current=combined;continue}
+   if(current){lines.push(current);current=''}
+   for(const letter of word){
+    if(current&&ctx.measureText(current+letter).width>width){lines.push(current);current=''}
+    current+=letter;
+   }
+  }
+  lines.push(current);return lines;
+ }
+ function draw(cv,data,art){
+  const g=cv.getContext('2d',{alpha:false});
+  if(!g)throw new Error('Bildstödet saknas.');
+  const w=1080,pad=60,inner=w-pad*2;
+  const font=(size,f='Inter',weight=700)=>weight+' '+size+'px "'+f+'", sans-serif';
+  let cursor=610;
+  const lines=data.rows.map(r=>{
+   const value=money(r.amount);
+   g.font=font(43,'DM');
+   const max=inner-Math.min(435,g.measureText(value).width)-40;
+   g.font=font(41,'Inter',400);
+   const names=wrap(g,r.name,max),height=50*names.length+45,top=cursor;
+   cursor+=height;return {value,names,height,top};
+  });
+  const height=cursor+178,scale=Math.min(1,8160/height);
+  cv.width=Math.ceil(w*scale);cv.height=Math.ceil(height*scale);
+  const paper='#fcfbf7',ink='#112f26',sub='#3c5a50',pine='#094b3d';
+  g.fillStyle=paper;g.fillRect(0,0,cv.width,cv.height);g.scale(scale,scale);
+  function text(label,x,y,style,col=ink,align='left',max=w){
+   g.font=style;g.fillStyle=col;g.textAlign=align;
+   g.textBaseline='middle';g.fillText(label,x,y,max);
+  }
+  function block(x,y,width,h,r,fill){
+   g.beginPath();g.moveTo(x+r,y);g.arcTo(x+width,y,x+width,y+h,r);
+   g.arcTo(x+width,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+width,y,r);
+   g.closePath();g.fillStyle=fill;g.fill();
+  }
+  function line(x,y,width,color='#dbe3da',weight=2){
+   g.fillStyle=color;g.fillRect(x,y,width,weight);
+  }
+  const sky=g.createLinearGradient(0,0,w,300);
+  sky.addColorStop(0,'#eaf2e8');sky.addColorStop(1,'#d7e7d9');
+  g.fillStyle=sky;g.fillRect(0,0,w,291);
+  if(art)g.drawImage(art,w-380,3,380,288);
+  text('Familjens utgifter',pad,75,font(40),sub);
+  text(data.month,pad,150,font(65,'Lora'),ink,'left',675);
+  block(pad,202,265,55,26,'#fffdf3');
+  text('Fördelning',pad+132.5,231,font(30),sub,'center');
+  const box=330;
+  block(pad,box,inner,240,40,pine);
+  text('Linda betalar',pad+42,box+65,font(45),'#ffffff');
+  text(money(data.linda),w-pad-42,box+66,font(64,'DM'),'#e5f4c2','right',535);
+  line(pad+42,box+127,inner-84,'#487565');
+  text('Shahin betalar',pad+42,box+184,font(40),'#f8fffb');
+  text(money(data.jag),w-pad-42,box+184,font(48,'DM'),'#ffffff','right',530);
+  for(const {value,names,top,height} of lines){
+   const y=top+height/2;
+   names.forEach((s,i)=>text(s,pad,y+(i-(names.length-1)/2)*50,font(41,'Inter',400)));
+   text(value,w-pad,y,font(43,'DM'),ink,'right',435);
+   line(pad,top+height,inner);
+  }
+  line(pad,cursor,inner,'#8ba69a',3);
+  text('Totalt',pad,cursor+76,font(49,'Lora'));
+  text(money(data.total),w-pad,cursor+76,font(58,'DM'),ink,'right',635);
+  return cv;
+ }
+ async function image(data){
+  const art=new Image();art.src='./stuga.svg';
+  const picture=art.decode().then(()=>art,()=>null);
+  if(document.fonts)await Promise.allSettled(['700 40px Inter','400 41px Inter','700 45px DM','700 65px Lora'].map(f=>document.fonts.load(f)));
+  const cv=draw(document.createElement('canvas'),data,await picture);
+  return new Promise((ok,fail)=>cv.toBlob(blob=>{
+   cv.width=cv.height=1;
+   if(blob)ok(blob);else fail(new Error('Bilden kunde inte skapas.'));
+  },'image/png'));
+ }
+ function filePayload(blob,key,nav){
+  try{
+   if(typeof nav.share!=='function'||typeof nav.canShare!=='function')return null;
+   const files=[new File([blob],filename(key),{type:'image/png'})];
+   return nav.canShare({files})?{files}:null;
+  }catch{return null}
+ }
+ const filename=key=>'familj-'+key+'.png';
+ return {summary,adjust,draw,image,filename,filePayload};
+})();
+'use strict';
+const R=ek6('react'),h=R.createElement,F=R.Fragment,{useState,useEffect,useLayoutEffect,useMemo,useRef}=R;
+const {Sheet}=ek6('src/ui/byggstenar.jsx'),{Picker,SHIFT_CODE}=ek6('src/flikar/schema.jsx');
+const {Sick}=ek6('src/flikar/lonerader.jsx'),{Panel}=ek6('src/flikar/planera.jsx'),{Timeline}=ek6('src/flikar/tidslinje.jsx');
+const Context=R.createContext(null),useApp=()=>R.useContext(Context);
+const ico=(name,size=21,extra)=>h('svg',{viewBox:'0 0 24 24',width:size,height:size,fill:'none',stroke:'currentColor',strokeWidth:1.9,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true,...extra},...(Object.hasOwn(ek6Icons,name)?ek6Icons[name]:ek6Icons.CircleHelp).map(([t,a],key)=>h(t,{...a,key})));
+const btn=(cls,click,label,...children)=>h('button',{className:cls,onClick:click,'aria-label':label||undefined,type:'button'},...children);
+const iconBtn=(name,action,label)=>btn('ic',action,label,ico(name,23));
+const line=(name,value,className='')=>h('div',{className:'line '+className},h('span',null,name),h('strong',null,value));
+const note=(text,cls='')=>h('p',{className:'note '+cls},text);
+const round=(icon,shade='')=>h('span',{className:'round '+shade},ico(icon,22));
+const mark=()=>h('span',{className:'test'},'Min Ekonomi');
+const heading=(title,act)=>h('div',{className:'titlebar'},h('h1',{tabIndex:-1},title),act);
+const section=(title,act)=>h('div',{className:'sectionrow'},h('h2',null,title),act);
+const link=(text,act,icon)=>btn('plain',act,null,icon&&ico(icon,18),text);
+const full=(text,act,icon)=>btn('primary',act,null,icon&&ico(icon),text);
+const warn=d=>d.notes?.length?h('div',{className:'warn'},...d.notes.map((item,key)=>h('p',{key},item))):null;
+const progress=d=>d.count+' av '+d.rows.length+' klara';
+const dayIcon=v=>v==='FM'||v==='XpassFM'?'Sunrise':v==='EM'||v==='XpassEM'?'Sunset':v==='Daghelg'?'Sun':v==='SJUK'?'HeartPulse':v==='LEDIG'?'Coffee':v==='Natt'||v==='Natthelg'?'Moon':'Calendar';
+function Totals({data}){
+ const {s,cal,monthCalc}=useApp(),amounts=earnings(s,cal,data,monthCalc); return h('div',{className:'totals'},...[['OB',data.ob],['Övertid',data.ot]].map(([label,n])=>h('div',{key:label},h('span',null,label),h('b',null,hours(n)),h('strong',null,copyMoney(amounts[label])))));
+}
+function Schedule(){
+ const {v,cal,d,patch,pick,rows,show}=useApp(),now=today();
+ const off=(utc(cal.days[0].k).getUTCDay()+6)%7;
+ const cell=day=>{
+  const k=day.k,active=k===v.k,code=SHIFT_CODE[day.shift]||'–';
+  return h('button',{className:'day '+day.shift+(active?' selected':'')+(now===k?' today':''),key:k,'aria-pressed':active,
+    'aria-label':dayName(k)+', '+shiftText(day.shift)+(day.changed?', ändrat pass':'')+(day.ot?', övertid '+hours(day.ot):'')+(now===k?', i dag':'')+(day.rows.length?', '+progress(day):''),onClick:()=>pick(k)},
+    h('b',null,Number(k.slice(-2))),h('span',null,code),day.changed&&h('i',{className:'editedMark','aria-hidden':true}),day.ot>0&&h('i',{className:'otMark','aria-hidden':true}),day.rows.length>0&&h('i',{className:day.count===day.rows.length?'all':'some','aria-hidden':true}));
+ };
+ return h(F,null,h('div',{className:'caltools'},link('Månadens lönerader',()=>rows(v.k,true),'ClipboardCheck'),btn('pill',()=>patch({list:!v.list}),null,ico(v.list?'CalendarDays':'List',18),v.list?'Kalender':'Lista')),
+  v.list?h('div',{className:'daylist','aria-label':'Lista med pass'},...cal.days.map(day=>h('button',{key:day.k,onClick:()=>{pick(day.k);patch({list:false});jumpTop()}},h('span',null,h('b',null,dayName(day.k,true)),h('small',null,shiftText(day.shift)),(day.changed||day.ot>0)&&h('small',null,[day.changed?'Ändrat pass':'',day.ot?'Övertid '+hours(day.ot):''].filter(Boolean).join(' · '))),day.rows.length?h('span',{className:'counter'},progress(day)):ico('ChevronRight',18)))):
+  h(F,null,h('div',{className:'monthgrid',role:'group','aria-label':monthLabel(period(v.k))},
+   ...['Mån','Tis','Ons','Tor','Fre','Lör','Sön'].map(t=>h('span',{key:t,className:'weekday'},t)),
+   ...Array.from({length:off},(_,i)=>h('div',{key:i})),...cal.days.map(cell)),
+   h('div',{className:'legend'},h('span',null,h('i'), 'Vald dag'),h('span',null,h('i',{className:'now'}),'I dag'),link('Passkoder',()=>show('legend'),'Info')),
+   h('section',{className:'chosen'},h('div',{className:'row'},h('div',{'aria-live':'polite'},h('h2',null,dayName(d.k)),h('p',{className:'shift'},ico(dayIcon(d.shift),18),shiftText(d.shift))),
+    btn('pill soft',()=>show('edit'),null,ico('PencilLine',17),'Ändra')),
+    h(Totals,{data:d}),
+    btn('primary split',()=>rows(v.k,!d.rows.length&&!d.notes.length),null,h('span',null,ico('ClipboardCheck'), 'Lönerader'),h('span',null,d.rows.length?progress(d):'Hela månaden',ico('ChevronRight',17))),
+    warn(d),
+    h('div',{className:'twins'},btn('plain',()=>show('sick'),null,ico('HeartPulse'),'Sjuklön'),btn('plain',()=>show('plan'),null,ico('CalendarRange'),'Planera')))));
+}
+
+
+function Completion({data}){
+ const n=data.rows.length,c=data.rows.filter(r=>r.done).length;
+ return h('div',{className:'completion'},section('Att registrera',h('strong',{'aria-live':'polite'},c+' av '+n+' klara')),
+ h('progress',{value:c,max:n||1,'aria-label':'Avprickade lönerader'}));
+}
+function PayRow({row}){
+ const {toggle,copy,copied}=useApp();
+ const marked=sameRow(row,copied);
+ return h('div',{className:'payrow'+(row.done?' done':'')},
+  h('button',{className:'checklabel',role:'checkbox','aria-checked':row.done,'aria-label':row.label+', '+row.amount+' timmar, '+dayName(row.k),onClick:()=>toggle(row)},h('span',{className:'check'},row.done&&ico('Check',18)),h('span',null,row.label)),
+  btn(marked?'copy copied4':'copy',()=>copy(row),(marked?'Kopierat. Kopiera igen ':'Kopiera ')+row.amount+' för '+row.label,h('b',null,row.amount),h('span',null,ico(marked?'CheckCheck':'Copy',19))));
+}
+function Rows(){
+ const {cal,d,v,ym,patch,show,back,mini,pick}=useApp(),{rep}=cal;
+ const monthly=v.monthly,data=monthly?rep:d,groups=rep.days.filter(a=>!v.remaining||a.rows.some(r=>!r.done)||a.notes.length);
+ function change(dir){
+  if(monthly){pick(H.shiftMonthKey(ym,dir)+'-01');return}
+  const dt=utc(d.k);dt.setUTCDate(dt.getUTCDate()+dir);pick(H.dateKey(dt));
+ }
+ const left=rowForDay(d.rows,readCursor()); const next=nextOpenDay(rep.days,d.k);
+ return h(F,null,h('header',{className:'top'},link('Schema',back,'ChevronLeft'),mark(),iconBtn('CircleHelp',()=>show('help'),'Så fungerar lönerader')),
+  heading('Lönerader'),h('div',{className:'segment'},...['Dag','Månad'].map((l,i)=>h('button',{key:l,onClick:()=>{patch({monthly:!!i});jumpTop()},'aria-pressed':monthly===!!i},l))),
+  h('div',{className:'step'},iconBtn('ChevronLeft',()=>change(-1),monthly?'Föregående månad':'Föregående dag'),
+   btn('centred',()=>show(monthly?'month':'date'),null,h('strong',null,monthly?monthLabel(ym):dayName(d.k)),h('span',null,monthly?'Lön i '+H.monthLabelFromKey(rep.pay):shiftText(d.shift)+(d.k>today()?' · Planerat':''))),
+   iconBtn('ChevronRight',()=>change(1),monthly?'Nästa månad':'Nästa dag')),
+  h(Totals,{data}),h(Completion,{data}),
+  monthly&&h(F,null,h('div',{className:'row filters'},
+   h('button',{className:'pill',onClick:()=>patch({remaining:!v.remaining}),'aria-pressed':v.remaining},ico(v.remaining?'Check':'ListFilter',17),'Bara kvar'),
+   link('Summering',()=>show('sum'),'Calculator')),
+   groups.length?groups.map(a=>h('section',{key:a.k,className:'daygroup'},
+    btn('daytitle',()=>{patch({k:a.k,monthly:false,rowId:null});jumpTop()},null,dayName(a.k),ico('ChevronRight',18)),warn(a),
+    ...a.rows.filter(r=>!v.remaining||!r.done).map(row=>h(PayRow,{key:row.id,row})))):note(rep.rows.length?'Alla rader är klara.':'Inga lönerader för månaden.')),
+  !monthly&&h(F,null,warn(d),
+    d.rows.length?h(F,null,h('div',{className:'payhead'},h('span',null,'Löneart'),h('span',null,'Timmar')),
+     ...d.rows.map(row=>h(PayRow,{key:row.id,row})),
+     note('Kopiera timmarna till jobbets löneapp. Bocka av raden när du har sparat den där.','guide'),
+     full('Öppna minivy',()=>mini(d.k,left?.id||'finished'),'Rows2'),
+     note('En rad i taget i delad skärm','center')):
+    h('div',{className:'empty'},h('h2',null,'Inga lönerader den här dagen'),note('Här visas OB och övertid för valt pass.'),full('Ändra pass eller övertid',()=>show('edit'),'PencilLine'),link('Visa hela månaden',()=>patch({monthly:true}))),
+    next&&btn('plain wide nextOpen',()=>{pick(next.k);jumpTop()},null,ico('CalendarDays',18),'Nästa pass med rader kvar · '+shortName(next.k)),   d.rows.length>0&&h('div',{className:'twins'},link('Ändra pass',()=>show('edit'),'PencilLine'),link('Börja om',()=>show('restart'),'RotateCcw'))));
+}
+function Mini(){
+ const {d,cal,v,patch,toggle,undo,restore,copy,copied,back,show}=useApp(),rows=d.rows;
+ const row=choose(rows,v.rowId),index=rows.indexOf(row),finished=d.count===rows.length&&v.rowId==='finished';
+ const checked=useRef(-Infinity),marked=sameRow(row,copied);
+ useLayoutEffect(()=>{
+   if(row&&!row.done)saveCursor(row);
+   else if(!rows.some(r=>!r.done))saveCursor(null,d.k);
+ },[d.k,row?.id,row?.done,row?.minutes]);
+
+ const next=nextOpenDay(cal.rep.days,d.k);
+ const move=i=>patch({rowId:rows[(i+rows.length)%rows.length].id});
+ const check=()=>{
+  const now=performance.now();
+  if(now-checked.current<450)return;
+  checked.current=now;
+  const to=nextUnfinished(rows,row);toggle(row);
+  patch({rowId:row.done?row.id:to?.id||'finished'});
+ };
+ const undoable=undo&&undo.row.k===d.k&&rows.some(r=>sameRow(r,undo.row)&&r.done!==undo.was);
+ return h('div',{className:'minibox'},
+  h('header',{className:'top'},link('Lönerader',back,'ChevronLeft'),mark(),iconBtn('CircleHelp',()=>show('help'),'Hjälp med minivy')),
+  h('div',{className:'minihead'},h('h1',{tabIndex:-1},dayName(d.k,true)+(d.k>today()?' · Planerat':'')),h('strong',{'aria-live':'polite'},progress(d))),
+  h('progress',{value:d.count,max:rows.length||1,'aria-label':'Avprickade lönerader'}),warn(d),
+  finished||!row?h('div',{className:'completebox'},h('h2',{role:'status'},ico('CircleCheck',24),row?'Passet är klart':'Inga rader'),
+   row&&note('Du har bockat av alla rader för '+shortName(d.k)+'.'),
+   next?full('Nästa pass · '+shortName(next.k),()=>patch({k:next.k,rowId:null}),'CalendarDays'):full('Till lönerader',back,'ListChecks'),
+   h('div',{className:'row'},row&&link('Granska passet',()=>move(0),'ListChecks'),undoable&&link('Ångra',restore,'Undo2'))):
+   h(F,null,h('div',{className:'minicard','aria-live':'polite','aria-atomic':true},
+     h('div',null,h('small',null,'Rad '+(index+1)+' av '+rows.length+' · '+(row.done?'Klar':row.isOt?'Övertid':'OB')),h('h2',null,row.label)),
+     h('div',{className:'time4'},h('strong',null,row.amount,h('span',null,' h')),row.minutes%60!==0&&h('small',null,displayDuration(row.minutes)))),
+    h('div',{className:'miniacts'},btn(marked?'secondary copied4':'secondary',()=>copy(row),(marked?'Kopierat. Kopiera igen ':'Kopiera ')+row.amount,ico(marked?'CheckCheck':'Copy',19),marked?'Kopierat':'Kopiera'),
+     btn('primary',check,null,ico(row.done?'Undo2':'Check',20),row.done?'Avmarkera':'Sparad')),
+    h('div',{className:'ministep'},btn('plain',()=>move(index-1),null,ico('ChevronLeft',19),'Förra'),undoable?link('Ångra',restore,'Undo2'):btn('plain',back,null,'Alla rader'),btn('plain',()=>move(index+1),null,'Nästa',ico('ChevronRight',19))),
+    note('Klistra in decimaltalet i jobbets app. Tryck på Sparad här först när du har sparat raden där.','minihint')));
+}
+function MonthPicker(){
+ const {s,cal,patch,close}=useApp(),[year,setYear]=useState(cal.year);
+ return h(F,null,h('div',{className:'step'},iconBtn('ChevronLeft',()=>setYear(Math.max(2020,year-1)),'Föregående år'),h('h2',{'aria-live':'polite'},year),iconBtn('ChevronRight',()=>setYear(Math.min(2099,year+1)),'Nästa år')),
+ h('div',{className:'months'},...H.MONTHS.map((n,m)=>h('button',{key:n,'aria-pressed':year===cal.year&&m===cal.m,onClick:()=>{
+   const date=today(),ym=H.monthKeyOf(year,m);patch({k:period(date)===ym?date:ym+'-01',rowId:null});close();
+  }},n))),
+  h('div',{className:'twins'},link('I dag',()=>{patch({k:today(),rowId:null});close()},'CalendarCheck')));
+
+}
+function EditPass(){
+ const {s,d,cal,modal,set,close,setUndo}=useApp(),k=d.k;
+ function apply(fn){set(o=>syncChecks(fn(o)));setUndo(null)}
+ return h(Picker,{date:utc(k),current:d.shift,initialTab:modal.tab||'shift',regler:cal.rules,settings:s.settings,allOvertime:s.overtimeEntries,
+   fastLon:L.fastLonForMonth(s.settings,cal.year,cal.m),overtime:s.overtimeEntries.filter(e=>e.date===k),onClose:close,
+   onPick:value=>{apply(o=>M.setShift(o,k,value));close()},
+   onAddOvertime:e=>apply(o=>({...o,overtimeEntries:[...o.overtimeEntries,{...e,id:H.uid()}]})),
+   onRemoveOvertime:id=>apply(o=>({...o,overtimeEntries:o.overtimeEntries.filter(e=>e.id!==id)})),
+   onRate:(item,rate)=>apply(o=>({...o,overtimeEntries:o.overtimeEntries.map(entry=>{
+    if(entry.id!==item.id)return entry;
+    const updated={...entry};if(rate==='auto')delete updated.rate;else updated.rate=rate;return updated;
+   })}))});
+}
+function finishButton(text){return h('button',{className:'primary',type:'submit'},ico('Check'),text)}
+function field(name,props){
+ return h('label',{className:'field'},name,h('input',{...props}));
+}
+const numeric=(name,value,min=0,max=9999999)=>field(name,{name:'value',type:'number',step:1,inputMode:'numeric',min,max,defaultValue:value,required:true});
+function FamilyOverview(){
+ const {s,ym,show,money,v}=useApp();
+ const data=family6.summary(s,ym);
+ return h('section',{className:'family-overview','aria-label':'Fördelning för '+data.month},
+  btn('family-card',()=>show('split'),null,
+   h('span',{className:'family-scene'},
+    h('img',{src:'./stuga.svg',alt:''}),
+    h('span',null,'Hushållet totalt'),h('b',null,money(data.total))),
+   h('span',{className:'family-pair'},
+    h('span',null,'Jag betalar',h('b',null,money(data.jag))),
+    h('span',null,'Linda betalar',h('b',null,money(data.linda))))),
+  btn('secondary wide changeSplit',()=>show('split'),null,ico('PencilLine',18),'Ändra fördelning'),data.rows.length>0&&btn('primary family-export',()=>show('shareFamily'),null,ico('Share2',19),'Dela med Linda'),
+  !v.hidden&&data.rows.length>0&&data.linda<U.lindaForMonth(s,ym)&&note('Lindas del har begränsats till månadens totala utgifter.','cap-note'));
+}
+function FamilySplit(){
+ const {s,ym,set,close,toast,money}=useApp();
+ const data=family6.summary(s,ym),limit=data.total;
+ const [raw,setRaw]=useState(String(data.linda)),[scope,selectScope]=useState('month');
+ const n=Number(raw),valid=raw.trim()!==''&&Number.isSafeInteger(n)&&n>=0&&n<=limit;
+ const derived=valid?money(limit-n):'–';
+ const [min,max]=splitRange(s.settings,limit),clamp=value=>Math.max(min,Math.min(max,value)),slider=clamp(Number.isFinite(n)?n:min);
+ const special=s.lindaOverrides?.[ym]!==undefined;
+ const base=U.baseAmountForMonth(U.lindaAsItem(s),ym),name=H.MONTHS[Number(ym.slice(5))-1].toLowerCase();
+ function save(mode){
+  if(mode!=='reset'&&!valid)return;
+  set(o=>family6.adjust(o,ym,n,mode));close();
+  toast(mode==='reset'?'Månadens ändring togs bort':mode==='future'?'Fördelning sparad från '+name:'Fördelning sparad för '+name);
+ }
+ return h('form',{className:'family-edit',onSubmit:e=>{e.preventDefault();save(scope)}},
+  h('div',{className:'family-date'},data.month),
+  line('Hushållet totalt',money(limit)),
+  h('div',{className:'family-pair','aria-live':'polite','aria-atomic':'true'},
+   h('span',null,'Jag betalar',h('b',null,derived)),h('span',null,'Linda betalar',h('b',null,valid?money(n):'–'))),
+  field('Linda betalar (kr)',{type:'number',inputMode:'numeric',min:0,max:limit,step:1,required:true,value:raw,'aria-invalid':!valid,onChange:e=>setRaw(e.target.value)}),
+  !valid&&h('div',{className:'bad-value',role:'alert'},'Ange hela kronor mellan 0 och '+money(limit)+'.'),
+  h('input',{type:'range','aria-label':'Justera Lindas del','aria-valuetext':money(slider),min,max,step:1,disabled:max===min,value:slider,
+   onKeyDown:e=>{const step={ArrowLeft:-100,ArrowRight:100,ArrowUp:100,ArrowDown:-100}[e.key];if(step){e.preventDefault();setRaw(String(clamp(slider+step)))}},
+   onChange:e=>{const amount=+e.target.value;setRaw(String(amount===min||amount===max?amount:clamp(Math.round(amount/100)*100)))}}),
+  h('div',{className:'range-labels'},h('span',null,money(min)),h('span',null,money(max))), valid&&(n<min||n>max)&&note('Beloppet ligger utanför reglagets intervall. Du kan ändå spara det.'),
+  h('div',{className:'segment',role:'group','aria-label':'Vilka månader ska ändras?'},
+    ...[['month','Bara '+name],['future','Från '+name]].map(([key,title])=>h('button',{key,type:'button','aria-pressed':scope===key,onClick:()=>selectScope(key)},title))),
+  note(scope==='future'?'Beloppet blir standard från '+H.monthLabelFromKey(ym)+'. Redan sparade ändringar för senare månader finns kvar.':'Gäller bara '+H.monthLabelFromKey(ym)+'.'),
+  h('button',{className:'primary',type:'submit',disabled:!valid},ico('Check',19),'Spara fördelning'),
+  special&&btn('plain wide',()=>save('reset'),null,ico('RotateCcw',17),'Återgå till '+money(Math.min(base,limit))+' för '+name));
+}
+function FamilyPreview(){
+ const {s,ym,show}=useApp();
+ const data=useMemo(()=>family6.summary(s,ym),[s,ym]);
+ const [result,setResult]=useState(null),[notice,announce]=useState(''),[pending,setPending]=useState(false),[retry,reload]=useState(0);
+ useEffect(()=>{
+  let stopped=false,url;
+  family6.image(data).then(blob=>{
+   if(stopped)return;
+   url=URL.createObjectURL(blob);
+   setResult({url,share:family6.filePayload(blob,ym,navigator)});
+  }).catch(()=>{if(!stopped)setResult({error:true})});
+  return ()=>{stopped=true;if(url)URL.revokeObjectURL(url)};
+ },[data,ym,retry]);
+ async function share(){
+  if(!result?.share||pending)return;
+  setPending(true);announce('');
+  try{
+   await navigator.share(result.share);
+  }catch(e){
+   if(e?.name==='AbortError')announce('Delningen avbröts.');
+   else{setResult(o=>({...o,share:null}));announce('Kunde inte öppna delningsmenyn. Spara bilden och bifoga den själv.')}
+  }finally{setPending(false)}
+ }
+ if(!result)return h('p',{role:'status'},'Skapar bilden…');
+ if(result.error)return h(F,null,note('Kunde inte skapa bilden. Dina uppgifter finns kvar.'),full('Försök igen',()=>{setResult(null);reload(i=>i+1)},'RotateCcw'));
+ const alt=['Familjens utgifter för '+data.month+'','Linda betalar '+copyMoney(data.linda),'Shahin betalar '+copyMoney(data.jag),...data.rows.map(r=>r.name+' '+copyMoney(r.amount)),'Totalt '+copyMoney(data.total)].join('. ');
+ return h('div',{className:'family-preview'},
+  h('img',{src:result.url,alt,draggable:false}),
+  h('div',{className:'family-actions'},
+   h('p',{className:'note',role:'status'},notice||(result.share?'Välj mottagare i delningsmenyn. Bilden innehåller bara familjens utgifter och er fördelning.':'Spara bilden och bifoga den i ett meddelande till Linda.')),
+   h('div',{className:'family-buttons'},
+    result.share&&h('button',{type:'button',className:'primary',onClick:share,disabled:pending},ico('Share2',19),pending?'Öppnar…':'Dela bild'),
+    h('a',{className:result.share?'secondary':'primary',href:result.url,download:family6.filename(ym)},ico('Download',19),'Spara bild'))),
+  link('Ändra fördelning',()=>show('split'),'PencilLine'));
+}
+
+function copyMoney(n){
+ const value=H.ore(Number(n))||0;
+ return value.toLocaleString('sv-SE',{minimumFractionDigits:Number.isInteger(value)?0:2,maximumFractionDigits:2})+' kr';
+}
+function Overlay(){
+ const {session,switchCopy,s,v,ym,d,cash:b,money,modal:{id,row,keyMonth:payMonth},cal,set,patch,show,close,toast,reset,setUndo,markCopy,pick}=useApp();
+ const opts={state:s,setState:set,year:cal.year,month:cal.m};
+ const sheet=(title,...children)=>h('div',{className:'me-app'},h(Sheet,{title,onClose:close},['sick','plan'].includes(id)?children:h('div',{className:'sheet6 six'},...children)));
+ switch(id){
+  case 'showTimeline':return sheet('Belopp är dolda',note('Tidslinjen visar datum och belopp. Vill du visa beloppen i appen?'),full('Visa belopp',()=>{patch({hidden:false});close()},'Eye'));
+  case 'edit':return h('div',{className:'me-app'},h(EditPass));
+  case 'month':return sheet('Välj månad',h(MonthPicker));
+  case 'date':return sheet('Välj dag',field('Datum',{type:'date',defaultValue:d.k,min:'2020-01-01',max:'2099-12-31',onChange:e=>{if(e.target.value&&e.target.validity.valid){pick(e.target.value);close()}}}));
+  case 'sick':return sheet('Sjuklönekontroll',h(Sick,{...opts,selected:d.k,edit:(k,tab)=>{pick(k);show('edit',{tab})}}));
+  case 'plan':return sheet('Planera',h(Panel,opts));
+  case 'help':return sheet('Så använder du lönerader',
+   h('h2',null,'En rad i taget'),note('Öppna Min Ekonomi och jobbets löneapp i delad skärm. Välj rätt datum och löneart i jobbets app.'),
+   note('Kopiera tar bara timvärdet, till exempel 2,2. Klistra in det under Timmar och spara i jobbets app.'),
+   note('Bocka av raden här eller tryck på Sparad i minivyn. Avprickningen gäller bara Min Ekonomi. Ingenting skickas till jobbet.'),
+   note('Ett nattpass kan fortsätta nästa dag. Stäm av rätt datum och löneart. OB och övertid visas separat.'),
+   full('Jag förstår',close,'Check'));
+  case 'copy':return sheet('Kopiera timmar',note('Automatisk kopiering är blockerad här. Håll fingret på talet och välj Kopiera.'),
+    field(row.label,{defaultValue:row.amount,readOnly:true,autoFocus:true,onFocus:e=>e.target.select(),onClick:e=>e.target.select()}),full('Stäng',close));
+  case 'restart':return sheet('Börja om med passet?',note('Tar bort avprickningarna för '+dayName(d.k).toLowerCase()+'. Timmarna påverkas inte.'),
+    full('Rensa avprickningar',()=>{set(o=>{const reportDone={...o.reportDone};for(const r of d.rows)delete reportDone[r.id];return {...o,reportDone}});patch({rowId:null});setUndo(null);markCopy(null);saveCursor(null,d.k);close();toast('Avprickningar rensade')},'RotateCcw'));
+  case 'sum':return sheet('Månadens lönerader',note(monthLabel(ym)+' · Alla pass'),...cal.rep.totals.map(a=>h('div',{className:'line',key:a.id},a.label,h('b',null,hours(a.minutes)))),h(Totals,{data:cal.rep}),note('Summeringen är för kontroll. Registrera varje datum för sig i jobbets app.'),
+   full('Stäm av lön i '+H.monthLabelFromKey(cal.rep.pay),()=>show('review',{keyMonth:cal.rep.pay}),'ClipboardCheck'));
+  case 'legend':return sheet('Passkoder',line('Plus uppe till höger','Övertid'),line('Streck uppe till vänster','Ändrat pass'),line('Prick nere till höger','Lönerader kvar'),line('Bock nere till höger','Alla rader klara'),...S.SHIFT_KEYS.map(k=>h('div',{key:k,className:'line'},h('b',{className:'day '+k},S.SHIFTS[k].short),shiftText(k))),line('–','Ledig'),line('Sem','Semester'),line('Sjuk','Sjukfrånvaro'),line('VAB','Vård av barn'));
+  case 'split':return sheet('Fördelning',h(FamilySplit));
+  case 'shareFamily':return sheet('Dela med Linda',h(FamilyPreview));
+  case 'review':return h(ek6('src/ui/nyheter.jsx').LoneAvstamningSheet,{state:s,setState:set,year:+payMonth.slice(0,4),month:+payMonth.slice(-2)-1,onClose:close});
+ }
+}
+const O=motor('ob');
+function earnings(s,cal,data,monthCalc){
+ if(!data.k)return {OB:monthCalc.workedObKr,'Övertid':monthCalc.workedOvertidKr};
+ const day=cal.days.find(x=>x.k===data.k),salary=L.fastLonForMonth(s.settings,cal.year,cal.m);
+ const ob=S.isWorkedShift(day.shift)?O.shiftPay(O.obForShift(day.shift,utc(day.k),cal.rules),salary):0;
+ const ot=O.computeMonthOvertime(cal.year,cal.m,s.overtimeEntries.filter(e=>e.date===day.k),salary);
+ return {OB:ob,'Övertid':ot.kr};
+}
+function jumpTop(){const el=document.querySelector('.payfull');if(el)el.scrollTop=0;else window.scrollTo(0,0)}
+function Hybrid({state:s,setState:set,viewY,viewM,setView,selected,selectDay,monthCalc,family,resumeDay,bred,dayDetails,monthDetails}){
+ const ym=H.monthKeyOf(viewY,viewM);
+ const cal=useMemo(()=>family?{year:viewY,m:viewM,days:[{k:ym+"-01"}]}:makeCalendar(s,ym),[s,ym,family]);
+ const [mode,update]=useState({page:'home',rowId:null,monthly:false,list:false,remaining:false});
+ const [modal,open]=useState(null),[notice,announce]=useState(''),[undo,setUndo]=useState(null);
+ const timer=useRef(),last=useRef(null),lock=useRef(null);
+ const d=cal.days.find(x=>x.k===selected)||cal.days[0],v={...mode,k:d.k};
+ const [copied,markCopy]=useState(null),copyTicket=useRef(0);
+ useLayoutEffect(()=>{copyTicket.current++;markCopy(null);announce('')},[mode.page,mode.monthly,d.k,mode.rowId]);
+
+ const patch=data=>{
+   if(data.k){
+     if(period(data.k)!==ym)setView(+data.k.slice(0,4),+data.k.slice(5,7)-1);
+     selectDay(data.k);
+   }
+   update(o=>({...o,...data}));
+ };
+ const pick=k=>patch({k,rowId:null});
+ const push=page=>history.pushState({...history.state,hybrid:page},'');
+ const back=()=>{if(history.state?.hybrid===v.page)history.back();else patch({page:v.page==='mini'?'rows':'home'})};
+ const rows=(k=v.k,monthly=false)=>{push('rows');patch({k,page:'rows',monthly,remaining:false,rowId:null})};
+ const mini=(k=v.k,id=null)=>{push('mini');patch({k,page:'mini',rowId:id,monthly:false})};
+ const show=(id,opts={})=>{if(!modal)push('sheet');open({id,...opts})},close=()=>{open(null);if(history.state?.hybrid==='sheet')history.back()};
+ useEffect(()=>{
+   const onBack=e=>{
+    open(null);
+    const page=e.state?.hybrid;
+    update(old=>({...old,page:!family&&['rows','mini'].includes(page)?page:'home'}));
+   };
+   window.addEventListener('popstate',onBack);
+   return ()=>window.removeEventListener('popstate',onBack);
+ },[family]);
+ useLayoutEffect(()=>{
+   if(!resumeDay?.current)return;
+   const key=resumeDay.current;resumeDay.current=null;
+   if(d.k===key&&d.rows.some(r=>!r.done)){push('rows');mini(key,rowForDay(d.rows,readCursor()).id)}
+ },[]); const toast=text=>{clearTimeout(timer.current);announce(text);timer.current=setTimeout(()=>announce(''),1800)};
+ useEffect(()=>()=>clearTimeout(timer.current),[]);
+ useLayoutEffect(()=>{
+   if(v.page!=='home'){
+    last.current=last.current||document.activeElement;
+    const target=lock.current;target.scrollTop=0;target.focus({preventScroll:true});
+    const old=document.body.style.overflow;document.body.style.overflow='hidden';
+    return ()=>{document.body.style.overflow=old};
+   }
+   if(last.current){last.current.focus?.({preventScroll:true});last.current=null}
+ },[v.page]);
+ useEffect(()=>{
+  if(v.page==='home'&&!modal)return;
+  const onKey=e=>{
+   if(modal||e.defaultPrevented)return;
+   if(e.key==='Escape'){e.preventDefault();back()}
+   if(e.key==='Tab'&&lock.current){
+    const focusable=[...lock.current.querySelectorAll('button:not(:disabled),input,a[href]')],a=focusable.at(0),b=focusable.at(-1);
+    if(e.shiftKey&&[a,lock.current].includes(document.activeElement)){e.preventDefault();b?.focus()}
+    else if(!e.shiftKey&&document.activeElement===b){e.preventDefault();a?.focus()}
+   }
+  };
+  document.addEventListener('keydown',onKey);return()=>document.removeEventListener('keydown',onKey);
+ },[modal,v.page]);
+ async function copy(row){
+  const ticket=++copyTicket.current;
+  markCopy(null);
+  if(!row.done)saveCursor(row);
+  try{
+   await navigator.clipboard.writeText(row.amount);
+   if(ticket===copyTicket.current){markCopy(row);if(v.page!=='mini')toast(row.amount+' h kopierat')}
+  }catch{if(ticket===copyTicket.current)show('copy',{row})}
+
+ }
+ function toggle(row){
+  copyTicket.current++;markCopy(null);announce('');
+  const day=cal.rep.days.find(day=>day.k===row.k);
+  if(day)saveCursor(row.done?{...row,done:false}:nextUnfinished(day.rows,row),row.k);
+  set(o=>M.toggle(o,row));
+  setUndo({row,was:row.done});
+ }
+ function restore(){
+  if(!undo)return;
+  const r=cal.rep.rows.find(r=>r.id===undo.row.id&&r.minutes===undo.row.minutes);
+  if(r&&r.done!==undo.was){toggle(r);patch({rowId:r.id});toast('Avprickningen ändrades tillbaka')}
+  setUndo(null);
+ }
+
+ const ctx={s,set,v,ym,d,cal,monthCalc,modal,patch,show,close,back,toast,rows,mini,copy,copied,pick,toggle,undo,setUndo,markCopy,restore,money:copyMoney};
+ return h(Context.Provider,{value:ctx},
+  family?h('div',{className:'six'},h(FamilyOverview)):
+  h(F,null,h(ek6("src/ui/byggstenar.jsx").Spalter,{bred,klistra:true,
+   vanster:h('div',{className:'six'},h(Schedule)),
+   hoger:h(F,null,dayDetails,h('section',{className:'month3','aria-label':'Månadssammanställning'},
+    h('div',{className:'six'},h('div',{className:'monthpay'},section(monthLabel(ym),h('small',null,monthCalc.shiftsCount+' pass')),
+      h(Totals,{data:cal.rep}),link('Alla lönerader · '+cal.rep.done+' av '+cal.rep.rows.length+' klara',()=>rows(d.k,true),'ListChecks'))),
+    h('details',{className:'breakdown3',key:ym},h('summary',null,'OB, frånvaro och övertid',ico('ChevronDown',18)),monthDetails)))}),
+
+
+  v.page!=='home'&&h('div',{className:'payfull',ref:lock,role:'dialog','aria-modal':true,tabIndex:-1,'aria-label':v.page==='mini'?'Minivy':'Lönerader'},h('div',{className:'six'},h('main',{className:v.page},v.page==='mini'?h(Mini):h(Rows))))),
+  modal&&h(Overlay,{key:modal.id}),
+  notice&&h('div',{role:'status',className:'hy-toast'},notice));
+}
+function splitRange(settings,limit){
+ const cap=Math.max(0,Math.floor(limit));
+ const min=Math.max(0,Math.ceil(Number(settings.lindaMin)||0));
+ const max=Math.min(cap,Math.floor(Number(settings.lindaMax??cap)));
+ return Number.isFinite(max)&&max>min ? [min,max] : [0,cap];
+}
+function pendingDay(rep){return rep.days.find(day=>day.rows.some(r=>r.done)&&day.rows.some(r=>!r.done))}
+// A tab-local cursor is only a hint. Actual completion always comes from reportDone.
+const cursorKey='hybrid:row:v1';
+function readCursor(){
+ try{return JSON.parse(sessionStorage.getItem(cursorKey))}catch{return null}
+}
+function saveCursor(row,day){
+ try{
+   if(row&&!row.done)sessionStorage.setItem(cursorKey,JSON.stringify({id:row.id,minutes:row.minutes}));
+   else if(day&&readCursor()?.id?.slice?.(0,10)===day)sessionStorage.removeItem(cursorKey);
+ }catch{}
+}
+function sameRow(row,ref){
+ return !!row&&!!ref&&row.id===ref.id&&row.minutes===ref.minutes;
+}
+function resumeRow(rep,hint){
+ return rep.rows.find(r=>!r.done&&sameRow(r,hint))||pendingDay(rep)?.rows.find(r=>!r.done);
+}
+function displayDuration(minutes){
+ const h=Math.floor(minutes/60),m=minutes%60;
+ return [h&&h+' tim',m&&m+' min'].filter(Boolean).join(' ');
+}
+function rowForDay(rows,hint){
+ return rows.find(r=>!r.done&&sameRow(r,hint))||rows.find(r=>!r.done);
+}
+Object.assign(exports,{resumeRow,rowForDay,readCursor,saveCursor,displayDuration,sameRow});
+function nextOpenDay(days,key){
+ const pending=days.filter(day=>day.k!==key&&day.rows.some(r=>!r.done));
+ return pending.find(day=>day.k>key)||pending[0];
+}
+Object.assign(exports,{Hybrid,ico,splitRange,pendingDay,nextOpenDay,makeCalendar,earnings,family6,choose,nextUnfinished,syncChecks,budget});
+
+},
 "src/app.jsx":function(module,exports,require){
 "use strict";
 /* Appen: lagringen, felgränsen och flikarna. */
@@ -251,7 +819,8 @@ function useAppState() {
                 setLoading(false);
                 return;
             }
-            if (text === null) {
+            if(text===null){
+                try{lagring_js_1.keepUpgradeCopy(null)}catch{}
                 sparrad.current = false;
                 setState(tillstand_js_1.DEFAULT_STATE);
                 setLoading(false);
@@ -260,6 +829,12 @@ function useAppState() {
             let tolkat;
             try {
                 tolkat = (0, lagring_js_1.tolkaSparadData)(text);
+                // Protect the last known state if storage is full. Never reset it.
+                try{lagring_js_1.keepUpgradeCopy(text)}
+                catch{
+                    setLasFel({text,fel:"Det gick inte att spara kopian inför 6.0. Dina tidigare uppgifter är kvar. Frigör utrymme utan att rensa appens data och försök igen."});
+                    setLoading(false);return;
+                }
             }
             catch (e) {
                 // Datan finns men går inte att läsa. Den får inte ersättas av en tom
@@ -344,6 +919,7 @@ function useAppState() {
             if(!res)throw Error("Lagringen bekräftade inte återställningen.");
             vantar.current=false;
             await installningar_jsx_1.forgetDriveDevice();
+            try{sessionStorage.removeItem('hybrid:row:v1')}catch{}
             window.location.reload();
         }
         catch (e) {
@@ -388,7 +964,7 @@ function MinEkonomi() {
     const now = new Date();
     const [viewY, setViewY] = (0, react_1.useState)(now.getFullYear());
     const [viewM, setViewM] = (0, react_1.useState)(now.getMonth());
-    const [tab, selectTab] = (0, react_1.useState)(()=>window.location.hash==="#tidslinje"?"timeline":"overview");
+    const [tab, selectTab] = (0, react_1.useState)(()=>window.location.hash==="#tidslinje"?"timeline":"overview"); const resumeDay=react_1.useRef(null);
     const positions=react_1.useRef({});
     const origin=react_1.useRef("overview");
     const setTab=id=>{
@@ -511,15 +1087,15 @@ function MinEkonomi() {
         { id: "private", label: "Privat", icon: lucide_react_1.Wallet },
         { id: "insights", label: "Insikter", icon: oversikt_jsx_1.InsightsIcon },
     ];
-    return (react_1.default.createElement("div", { className:"me-app", "data-me-tab":tab, style: { fontFamily: tema_js_1.FONT, background: tema_js_1.C.bg, minHeight: "100vh", color: tema_js_1.C.text } },
+    return (react_1.default.createElement("div", { className:"me-app", "data-me-tab":tab,style: { fontFamily: tema_js_1.FONT, background: tema_js_1.C.bg, minHeight: "100vh", color: tema_js_1.C.text } },
         react_1.default.createElement(byggstenar_jsx_1.GlobalStyle, null),
         react_1.default.createElement("div", { style: { maxWidth: bred ? 1040 : 480, margin: "0 auto", padding: bred ? "0 26px calc(116px + env(safe-area-inset-bottom))" : "0 max(16px, env(safe-area-inset-right)) calc(116px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left))", position: "relative" } },
             tab!=="timeline" && react_1.default.createElement("div", { style: { position: "absolute", top: 28, right: 16, zIndex: 5 } },
                 react_1.default.createElement(byggstenar_jsx_1.IconBtn, { icon: lucide_react_1.Settings, onClick: () => {setSettingsStart(null);setShowSettings(true);}, label: "Inst\u00E4llningar" })),
             react_1.default.createElement("div", { key: tab, className: "me-view" },
                 tab === "timeline" && react_1.default.createElement(Timeline,{state,setState,fromInsights:origin.current==="insights",back:()=>setTab(origin.current)}),
-                (tab === "overview" || tab === "insights") && (react_1.default.createElement(oversikt_jsx_1.OverviewTab, { showInsights:tab==="insights", pilot, navigate:setTab, openTimeline:()=>setTab("timeline"),state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView, monthCalc: monthCalc, familyTotal: familyTotal, privateTotal: privateTotal, aterstall:ersattData, driveBadge:react_1.default.createElement(installningar_jsx_1.DriveStatusBadge,{state,onOpen:()=>{setSettingsStart("drive");setShowSettings(true);}}) })),
-                tab === "schedule" && (react_1.default.createElement(schema_jsx_1.ScheduleTab, { state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView, monthCalc: monthCalc })),
+                (tab === "overview" || tab === "insights") && (react_1.default.createElement(oversikt_jsx_1.OverviewTab, { showInsights:tab==="insights", pilot, navigate:setTab,resume:key=>{resumeDay.current=key;positions.current.schedule=null;setTab("schedule")}, openTimeline:()=>setTab("timeline"),state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView, monthCalc: monthCalc, familyTotal: familyTotal, privateTotal: privateTotal, aterstall:ersattData, driveBadge:react_1.default.createElement(installningar_jsx_1.DriveStatusBadge,{state,onOpen:()=>{setSettingsStart("drive");setShowSettings(true);}}) })),
+                tab === "schedule" && (react_1.default.createElement(schema_jsx_1.ScheduleTab, { resumeDay,state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView, monthCalc: monthCalc })),
                 tab === "family" && react_1.default.createElement(familj_jsx_1.FamilyTab, { state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView }),
                 tab === "private" && react_1.default.createElement(privat_jsx_1.PrivateTab, { state: state, setState: setState, viewY: viewY, viewM: viewM, setView: setView })),
             nyVersion && react_1.default.createElement(byggstenar_jsx_1.AngraRad, { text: "En ny version finns", knapp: "Ladda om", onAngra: async () => { const saved = await sparaNu(); if(saved!==false&&!saveError)window.location.reload(); } }),
@@ -907,6 +1483,7 @@ Object.assign(exports,{Timeline,Launch,useToday});
 
 },
 "src/flikar/familj.jsx":function(module,exports,require){
+
 "use strict";
 /* DELNINGSKORT — ren, skärmdumpsvänlig sammanfattning för Familj */
 var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
@@ -1136,96 +1713,13 @@ function FamilyShareCard({ items, monthKey, monthLabel, lindaValue }) {
                 react_1.default.createElement("span", { style: { fontSize: 13, opacity: 0.6 } }, "Jag betalar"),
                 react_1.default.createElement("span", { style: { fontFamily: tema_js_1.FONT_SERIF, fontSize: 21, fontVariantNumeric: "tabular-nums" } }, (0, hjalpare_js_1.fmt)(jag))))));
 }
-function FamilyTab({ state, setState, viewY, viewM, setView }) {
-    const { settings } = state;
-    const bred = (0, byggstenar_jsx_1.useBred)();
-    const [delaStatus, setDelaStatus] = (0, react_1.useState)(null);
-    const monthKey = (0, hjalpare_js_1.monthKeyOf)(viewY, viewM);
-    const monthLabel = `${hjalpare_js_1.MONTHS[viewM]} ${viewY}`;
-    const total = (0, utgifter_js_1.sumExpenses)(state.familyExpenses, monthKey);
-    const linda = (0, utgifter_js_1.lindaForMonth)(state, monthKey);
-    const jag = Math.max(0, total - linda);
-    const isMonthAdjusted = !!(state.lindaOverrides && state.lindaOverrides[monthKey] !== undefined);
-    // Reglaget ändrar bara den månad du tittar på.
-    const setLindaThisMonth = (v) => setState((s) => ({ ...s, lindaOverrides: { ...(s.lindaOverrides || {}), [monthKey]: v } }));
-    // Gör månadens belopp till det nya normala, från och med denna månad och framåt.
-    const applyForward = () => setState((s) => {
-        const updated = (0, utgifter_js_1.setPermanentAmount)((0, utgifter_js_1.lindaAsItem)(s), monthKey, (0, utgifter_js_1.lindaForMonth)(s, monthKey));
-        return { ...s, lindaHistory: updated.amountHistory, lindaOverrides: updated.overrides };
-    });
-    const resetMonth = () => setState((s) => {
-        const next = { ...(s.lindaOverrides || {}) };
-        delete next[monthKey];
-        return { ...s, lindaOverrides: next };
-    });
-    return (react_1.default.createElement("div", null,
-        react_1.default.createElement(byggstenar_jsx_1.BigTitle, null, "Familj"),
-        react_1.default.createElement("div", { style: { margin: "6px 4px 14px" } },
-            react_1.default.createElement(byggstenar_jsx_1.MonthNav, { year: viewY, month: viewM, onChange: setView })),
-        react_1.default.createElement(byggstenar_jsx_1.Spalter, { bred: bred, vanster: react_1.default.createElement(react_1.default.Fragment, null,
-                react_1.default.createElement(FamilyShareCard, { items: state.familyExpenses, monthKey: monthKey, monthLabel: monthLabel, lindaValue: linda }),
-                react_1.default.createElement("button", { onClick: () => {
-                        setDelaStatus(null);
-                        shareFamilyImage({ monthLabel, ...(0, utgifter_js_1.familyShareData)(state.familyExpenses, monthKey, linda) }).then(setDelaStatus);
-                    }, style: {
-                        ...tema_js_1.secondaryBtnStyle,
-                        width: "100%",
-                        marginTop: tema_js_1.S.md,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: 8,
-                    } },
-                    react_1.default.createElement("svg", { width: "17", height: "17", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" },
-                        react_1.default.createElement("path", { d: "M12 15V3" }),
-                        react_1.default.createElement("path", { d: "m7 8 5-5 5 5" }),
-                        react_1.default.createElement("path", { d: "M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" })),
-                    "Dela med Linda"),
-                delaStatus === "sparad" && (react_1.default.createElement("div", { style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, textAlign: "center", marginTop: 8 } }, "Bilden sparades. Skicka den till Linda fr\u00E5n dina bilder."))), hoger: react_1.default.createElement(react_1.default.Fragment, null,
-                react_1.default.createElement(byggstenar_jsx_1.SectionLabel, null, "Hantera utgifter"),
-                react_1.default.createElement(utgiftslista_jsx_1.ExpenseList, { allItems: state.familyExpenses, setAllItems: (items) => setState((s) => ({ ...s, familyExpenses: items })), monthKey: monthKey, monthLabel: monthLabel }),
-                react_1.default.createElement(byggstenar_jsx_1.SectionLabel, null,
-                    "F\u00F6rdelning \u00B7 ",
-                    monthLabel),
-                react_1.default.createElement(byggstenar_jsx_1.Card, null,
-                    react_1.default.createElement("div", { style: { display: "flex", gap: 10 } },
-                        react_1.default.createElement(byggstenar_jsx_1.StatChip, { label: "LINDA BETALAR", value: (0, hjalpare_js_1.fmt)(linda), color: tema_js_1.C.blue }),
-                        react_1.default.createElement(byggstenar_jsx_1.StatChip, { label: "JAG BETALAR", value: (0, hjalpare_js_1.fmt)(jag) })),
-                    react_1.default.createElement("div", { style: { marginTop: 16 } },
-                        react_1.default.createElement("div", { style: { textAlign: "center", fontSize: 22, fontWeight: 800 } }, (0, hjalpare_js_1.fmt)(linda)),
-                        react_1.default.createElement("input", { type: "range", min: settings.lindaMin, max: settings.lindaMax, step: 100, value: linda, onChange: (e) => setLindaThisMonth(Number(e.target.value)), style: { width: "100%", marginTop: 8, accentColor: tema_js_1.C.blue } }),
-                        react_1.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: 12, color: tema_js_1.C.sub, marginTop: 2 } },
-                            react_1.default.createElement("span", null, (0, hjalpare_js_1.fmt)(settings.lindaMin)),
-                            react_1.default.createElement("span", null, (0, hjalpare_js_1.fmt)(settings.lindaMax))),
-                        react_1.default.createElement("div", { style: { fontSize: 12, color: tema_js_1.C.sub, marginTop: 10, textAlign: "center" } },
-                            "\u00C4ndringen g\u00E4ller bara ",
-                            hjalpare_js_1.MONTHS[viewM].toLowerCase(),
-                            "."),
-                        react_1.default.createElement("div", { style: { display: "flex", gap: 8, marginTop: 10 } },
-                            react_1.default.createElement("button", { onClick: applyForward, style: {
-                                    flex: 1,
-                                    background: tema_js_1.C.fill,
-                                    color: tema_js_1.C.text,
-                                    border: "none",
-                                    borderRadius: 12,
-                                    padding: "10px 0",
-                                    fontWeight: 700,
-                                    fontSize: 13,
-                                    cursor: "pointer",
-                                } }, "G\u00E4ller \u00E4ven fram\u00E5t"),
-                            isMonthAdjusted && (react_1.default.createElement("button", { onClick: resetMonth, style: {
-                                    flex: 1,
-                                    background: tema_js_1.C.fill,
-                                    color: tema_js_1.C.text,
-                                    border: "none",
-                                    borderRadius: 12,
-                                    padding: "10px 0",
-                                    fontWeight: 700,
-                                    fontSize: 13,
-                                    cursor: "pointer",
-                                } }, "\u00C5terst\u00E4ll m\u00E5naden")))))) })));
+function FamilyTab({state,setState,viewY,viewM,setView}){
+ const h=react_1.default.createElement,{BigTitle,MonthNav,Spalter,SectionLabel,useBred}=byggstenar_jsx_1;
+ const monthKey=hjalpare_js_1.monthKeyOf(viewY,viewM),monthLabel=hjalpare_js_1.MONTHS[viewM]+" "+viewY;
+ return h("div",null,h(BigTitle,null,"Familj"),h("div",{className:"v51-nav"},h(MonthNav,{year:viewY,month:viewM,onChange:setView})),
+ h(Spalter,{bred:useBred(),vanster:h(require("hybrid").Hybrid,{state,setState,viewY,viewM,setView,family:true}),
+ hoger:h("div",null,h(SectionLabel,null,"Hushållets utgifter · totalt"),h(utgiftslista_jsx_1.ExpenseList,{family:state,allItems:state.familyExpenses,setAllItems:items=>setState(s=>({...s,familyExpenses:items})),monthKey,monthLabel}))}));
 }
-
 },
 "src/flikar/installningar.jsx":function(module,exports,require){
 "use strict";
@@ -1307,8 +1801,6 @@ async function decryptEconomyBackup(text,password){
  const key=await backupKey(password,salt);
  try{const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:new TextEncoder().encode(BACKUP_TAG),tagLength:128},key,data);return new TextDecoder("utf-8",{fatal:true}).decode(plain);}catch{throw Error("Fel lösenord eller skadad säkerhetskopia.");}
 }
-
-
 
 const DRIVE_CLIENT="763948074204-n9egspojnimc371pg2vrngpvhongnaf3.apps.googleusercontent.com";
 const DRIVE_SCOPE="https://www.googleapis.com/auth/drive.appdata";
@@ -1750,6 +2242,23 @@ function EncryptedBackupPanel({state,aterstall}){
   h("p",{className:"me-budget-note"},"Kopian innehåller appens aktuella ekonomiuppgifter, inte tidigare lokala kopior eller ändringshistorik. Molnlagring görs manuellt. Appen kan inte kontrollera att molntjänsten har slutfört uppladdningen."));
 }
 
+function UpgradeCopy60({aterstall}){
+ const h=react_1.default.createElement,[busy,wait]=react_1.useState(false),[error,fail]=react_1.useState("");
+ let saved;
+ try{saved=lagring_js_1.upgradeCopy()}catch{return h("p",{role:"alert"},"Det gick inte att läsa kopian från före 6.0. Inget har ändrats.")}
+ if(!saved)return null;
+ const stamp=new Date(saved.at).toLocaleString("sv-SE",{dateStyle:"medium",timeStyle:"short"});
+ async function restore(){
+  if(busy||!window.confirm("Återställa ekonomin till läget före 6.0? Senare ändringar ersätts. Nuvarande uppgifter sparas i en separat kopia först. Appversionen ändras inte."))return;
+  wait(true);fail("");
+  try{await aterstall(saved.text)}catch(e){fail(e.message||"Återställningen avbröts.");wait(false)}
+ }
+ return h("div",{style:{background:"var(--me-save-bg)",padding:16,borderRadius:18}},
+  h("strong",null,"Före uppdateringen till 6.0"),
+  h("p",{style:{fontSize:14,lineHeight:1.45,margin:"6px 0 12px"}},stamp+" · Lokal kopia av ekonomin på den här enheten. Den ligger kvar när äldre historik rensas."),
+  h("button",{type:"button",style:tema_js_1.secondaryBtnStyle,disabled:busy,onClick:restore},busy?"Återställer…":"Återställ uppgifter från före 6.0"),
+  error&&h("p",{role:"alert"},error));
+}
 function SettingsSheet({ state, setState, onClose, aterstall, initialSection }) {
     const { settings } = state;
     const mode55=skatt_js_1.taxMode(settings);
@@ -2201,7 +2710,7 @@ function SettingsSheet({ state, setState, onClose, aterstall, initialSection }) 
       {id:"salary",icon:"¤",title:"Lön och skatt",sub:"Lönerevisioner, skatt och ersättningar",color:"var(--me-gold)",bg:"var(--me-gold-soft)",labels:["Fast lön — löneändringar","Skatt","Arbetstidsförkortning (% av årslönen)"]},
       {id:"spec",icon:"✓",title:"Lönespecifikationer",sub:"Verifierade månads- och årsbelopp",color:"var(--me-gold)",bg:"var(--me-gold-soft)",labels:["Lönespecar"]},
       {id:"work",icon:"◷",title:"Arbete och schema",sub:"Semester, avtal och skiftcykel",color:"var(--me-violet)",bg:"var(--me-violet-bg)",labels:["Semesterdagar per år","Kollektivavtal","Förskjut schemat","Veckoarbetstid, Unionen (h)","Sjuklön på OB"]},
-      {id:"family",icon:"♡",title:"Familjeekonomi",sub:"Lindas betalningsintervall",color:"var(--me-green)",bg:"var(--me-save-bg)",labels:["Lindas intervall — min (kr)","Lindas intervall — max (kr)"]},
+      {id:"family",icon:"♡",title:"Familjeekonomi",sub:"Intervall för Lindas andel",color:"var(--me-green)",bg:"var(--me-save-bg)",labels:["Lindas intervall — min (kr)","Lindas intervall — max (kr)"]},
       {id:"savings",icon:"↗",title:"Sparande",sub:"Startsaldo och sparmål",color:"var(--me-green)",bg:"var(--me-save-bg)",labels:["Startsaldo (kr)","Startsaldot gäller från","Sparmål (kr)"]},
       {id:"appearance",icon:"◐",title:"Utseende",sub:"Ljust, mörkt eller automatiskt",color:"var(--me-blue)",bg:"var(--me-blue-bg)",labels:["Utseende"]},
       {id:"backup",icon:"⇩",title:"Data och säkerhetskopior",sub:"Export, import och lokala kopior",color:"var(--me-blue)",bg:"var(--me-blue-bg)",labels:["Säkerhetskopia","Automatiska kopior"]},
@@ -2214,24 +2723,44 @@ function SettingsSheet({ state, setState, onClose, aterstall, initialSection }) 
     const fieldRows=fields.filter(el=>el.type===byggstenar_jsx_1.FieldRow);
     const unknown=fieldRows.filter(el=>!groups.some(g=>g.labels.includes(el.props.label)));
     const group=groups.find(g=>g.id===section);
-    const navigate=id=>{setSection(id);setAvancerat(id==="work"||id==="spec");};
+    const {ico}=require("hybrid");
+    const navRef=R.useRef(null),lastSection=R.useRef(null);
+    const navigate=id=>{lastSection.current=id;setSection(id);setAvancerat(id==="work"||id==="spec");};
     const back=()=>{setSection(null);setAvancerat(false);};
-    const menu=h("div",{className:"me-settings-menu"},
-      h("div",{className:"me-settings-intro"},h("span",{className:"me-eyebrow"},"MIN EKONOMI"),h("strong",null,"Gör appen till din."),h("small",null,"Ändringar sparas automatiskt.")),
-      groups.map(g=>h("button",{key:g.id,type:"button",className:"me-settings-item",onClick:()=>navigate(g.id)},
-        h("span",{className:"me-settings-icon",style:{background:g.bg,color:g.color},"aria-hidden":true},g.icon),
-        h("span",{className:"me-settings-label"},h("strong",null,g.title),h("small",null,g.sub)),
-        h("span",{className:"me-settings-chevron","aria-hidden":true},"›"))),
+    R.useLayoutEffect(()=>{
+      const view=navRef.current,panel=view?.closest('.me-sheet');
+      if(!panel)return;
+      if(section){panel.scrollTop=0;view.querySelector('button')?.focus({preventScroll:true})}
+      else if(lastSection.current){
+        const previous=view.querySelector('[data-setting="'+lastSection.current+'"]');
+        previous?.focus({preventScroll:true});previous?.scrollIntoView({block:'nearest'});
+      }
+    },[section]);
+    const sections=[["Lön och arbetstid",["salary","spec","work"]],["Din ekonomi",["family","savings"]],["App och säkerhet",["appearance","backup","encrypted","history","drive"]]];
+    const icons={salary:"Banknote",spec:"FileText",work:"CalendarClock",family:"UsersRound",savings:"PiggyBank",appearance:"Sun",backup:"FolderOpen",encrypted:"LockKeyhole",history:"RotateCcw",drive:"Globe"};
+    const menu=h("div",{className:"me-settings-menu",ref:navRef},
+      sections.map(([title,ids])=>h("section",{key:title,className:"settings-group"},h("h3",null,title),
+       h("div",null,ids.map(id=>{
+        const g=groups.find(g=>g.id===id);
+        return h("button",{key:g.id,"data-setting":g.id,type:"button",className:"me-settings-item",onClick:()=>navigate(g.id)},
+         h("span",{className:"me-settings-icon","aria-hidden":true},ico(icons[id],21)),
+         h("span",{className:"me-settings-label"},h("strong",null,g.title),h("small",null,g.sub)),ico("ChevronRight",17));
+       })))) ,
+
       h(require("./oversikt.jsx").BackupNotice,{state,setState}),
       h("small",{className:"me-settings-version"},"Version "+version_js_1.BUILD_ID));
-    const selected=group&&h("div",{className:"me-settings-detail",key:section},
-      h("button",{type:"button",className:"me-settings-back",onClick:back},"‹ Alla inställningar"),
-      h("div",{className:"me-settings-intro"},h("span",{className:"me-eyebrow",style:{color:group.color}},group.title),h("strong",null,group.title),h("small",null,group.sub)),
+    const selected=group&&h("div",{className:"me-settings-detail",key:section,ref:navRef},
+      h("button",{type:"button",className:"me-settings-back",onClick:back},ico("ChevronLeft",18),"Alla inställningar"),
+      section==="family"&&h("p",{className:"me-settings-notice"},"Intervallet styr reglaget under Familj. Du kan alltid ange en annan summa för hand, upp till hushållets utgifter."),
+      section==="family"&&(settings.lindaMin<0||settings.lindaMax<=settings.lindaMin)&&h("p",{role:"alert"},"Välj ett maxbelopp över minbeloppet och minst 0 kr som minimum."),
+
+
       section==="backup"&&h("p",{className:"me-settings-notice"},"Lokala kopior skyddar mot vissa fel, men inte mot en förlorad mobil eller rensade webbplatsdata. Vanlig export nedan är okrypterad. Använd menyn Krypterad säkerhetskopia för molnlagring."),
       fieldRows.filter(el=>group.labels.includes(el.props.label)),
       section==="encrypted"&&h(EncryptedBackupPanel,{state,aterstall}),
       section==="drive"&&h(DriveBackupPanel,{state,aterstall}),
       section==="history"&&h("div",{style:{display:"grid",gap:10}},
+        h(UpgradeCopy60,{aterstall}),
         h("p",{className:"me-settings-notice"},"Upp till 20 tidigare sparade lägen, beroende på storlek och lagringsutrymme. Historiken börjar med nya ändringar. Ändringar som sparas samtidigt grupperas. Allt lagras lokalt i den här webbläsaren."),
         h("button",{type:"button",style:tema_js_1.secondaryBtnStyle,disabled:historikBusy,onClick:refreshHistorik},"Uppdatera historiken"),
         historik===null?h("small",null,"Läser historik…"):historik.length===0?h("p",{style:{color:tema_js_1.C.sub,fontSize:13}},"Inga tidigare sparade ändringar ännu."):historik.map(item=>h(byggstenar_jsx_1.Card,{key:item.id},
@@ -2686,13 +3215,14 @@ function WalletCard({ year, month, onChange, onNav, onToday, bruttolon, netto, o
                     react_1.default.createElement(lucide_react_1.ChevronLeft, { size: 15, style: { margin: "0 auto" } })),
                 react_1.default.createElement("button", { onClick: () => onNav(1), "aria-label": "N\u00E4sta m\u00E5nad", style: { border: "none", background: "rgba(255,255,255,0.12)", width: 28, height: 28, borderRadius: 8, color: "#fff", cursor: "pointer" } },
                     react_1.default.createElement(lucide_react_1.ChevronRight, { size: 15, style: { margin: "0 auto" } })))),
-        react_1.default.createElement("button", { className:"me-wallet-amount", onClick: onDetails, "aria-label": "Visa l\u00F6neber\u00E4kning och avst\u00E4mning", style: { ...tema_js_1.T.amount, color: tema_js_1.C.onHero, background: "none", border: 0, padding: 0, textAlign: "left", cursor: "pointer", fontSize: "clamp(35px, 10.4vw, 48px)", letterSpacing: -1.7, marginTop: 14 } }, react_1.default.createElement("span",{key:year+"-"+month+"-"+netto,className:"me-amount-enter"},(0, hjalpare_js_1.fmt)(netto))),
+        react_1.default.createElement("button", { className:"me-wallet-amount", onClick: onDetails, "aria-label": "Nettolön "+hjalpare_js_1.fmt(netto)+". Visa l\u00F6neber\u00E4kning och avst\u00E4mning", style: { ...tema_js_1.T.amount, color: tema_js_1.C.onHero, background: "none", border: 0, padding: 0, textAlign: "left", cursor: "pointer", fontSize: "clamp(35px, 10.4vw, 48px)", letterSpacing: -1.7, marginTop: 14 } }, react_1.default.createElement("span",{key:year+"-"+month+"-"+netto,className:"me-amount-enter"},(0, hjalpare_js_1.fmt)(netto))),
         react_1.default.createElement("button", {type:"button",onClick:onDetails,className:"me-explain-button",style:{fontSize:13,color:"rgba(255,255,255,0.65)",marginTop:2,textAlign:"left"}},
             "Bruttol\u00F6n ",
             (0, hjalpare_js_1.fmt)(bruttolon)),
         react_1.default.createElement("div",{className:"me-wallet-status"},react_1.default.createElement("span",{className:"me-status-dot",style:{background:facit?"#a4d5b0":"#dfaf79"}}),facit?"Enligt lönespecifikation":"Beräknad lön"),
         !facit && fastLon>=0 && ob>=0 && overtid>=0 && fastLon+ob+overtid>0 && react_1.default.createElement("div",{className:"me-pay-mix",role:"img","aria-label":"Fördelning mellan fast lön, OB och övertid, exklusive andra löneposter"},[{n:fastLon,c:"#dcc9b3"},{n:ob,c:"#efad68"},{n:overtid,c:"#bba1eb"}].filter(x=>x.n>0).map((x,i)=>react_1.default.createElement("span",{key:i,style:{flex:x.n,background:x.c}}))),
         facit ? (react_1.default.createElement("div", { style: { display: "flex", gap: 14, marginTop: 14, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.13)" } },
+
             react_1.default.createElement("div", { style: { flex: 1 } },
                 react_1.default.createElement("div", { style: { fontSize: 9.5, color: "rgba(255,255,255,0.5)", fontWeight: 600, letterSpacing: 1.2 } }, "ENLIGT L\u00D6NESPEC"),
                 react_1.default.createElement("div", { style: { fontSize: 15, fontWeight: 600, marginTop: 2 } }, "Riktiga belopp")),
@@ -3407,7 +3937,8 @@ exports.Cloud51=({data,disabled,onClick})=>{
  glyph51("cloud",26),el("b",{"aria-hidden":true},data.tone==="good"?"✓":data.tone==="warning"?"!":data.tone==="off"?"+":"…"));
 };
 const homeKey="minekonomi-wrapped-beta:overview-layout-v1";
-const homeNames={pay:"Nettolön",line:"Ekonomisk tidslinje",budget:"Saldo och pengar kvar",cost:"Månadens utgifter",extra:"Extra inkomster",review:"Löneavstämning",forecast:"Sparprognos"};
+const homeNames={pay:"Nettolön",budget:"Saldo och pengar kvar",cost:"Månadens utgifter",line:"Ekonomisk tidslinje",extra:"Extra inkomster",review:"Löneavstämning",forecast:"Sparprognos"};
+
 function homeLayout(saved){
  const ids=Object.keys(homeNames);
  const order=Array.isArray(saved?.order)?saved.order.filter(id=>ids.includes(id)):[];
@@ -3536,6 +4067,7 @@ function Insights51({pilot,navigate,state,setState,year,month,setView,insights,n
   else navigate(x.tab);
  };
  const panels={
+  without:["Utan övertid",el("div",{className:"v51-stack"},el("strong",null,period),el(require("./planera.jsx").NoOvertime,{state,start:mKey,duration:1}))],
   autopilot:["Ekonomisk autopilot",el(Auto.Inbox,{pilot,go:visit})],
   assistant:["Ekonomisk assistent",analysis],health:["Ekonomisk hälsa",el(Health51,{state,year,month})],
   goals:["Sparmål",el(Goals51,{state,setState,saldo,dec,goal,year,period})],
@@ -3557,8 +4089,8 @@ function Insights51({pilot,navigate,state,setState,year,month,setView,insights,n
       el("strong",null,"Ekonomisk hälsa"),el("small",null,"Sparkvot i budgeten")),
      el("button",{onClick:()=>open("goals"),className:"v51-mountain"},glyph51("flag",67,.65),
       el("strong",null,"Sparmål"),el("small",null,count===0?"Ange mål":count===1?"1 mål":count+" mål")))),
-   el("div",{className:"v51-stack"},[["Analys och prognos",["pie","trend","tune"]],["År och inkomster",["tax","add"]]].map(([label,ids])=>
-    el(R51.Fragment,{key:label},el("h2",null,label),el("div",{className:"v51-list"},ids.map(id=>el(R51.Fragment,{key:id},action51(panels[id][0],()=>open(id),id)))))),
+   el("div",{className:"v51-stack"},[["Analys och prognos",["without","pie","trend","tune"]],["År och inkomster",["tax","add"]]].map(([label,ids])=>
+    el(R51.Fragment,{key:label},el("h2",null,label),el("div",{className:"v51-list"},ids.map(id=>el(R51.Fragment,{key:id},action51(panels[id][0],()=>open(id),id==="without"?"tax":id)))))),
 
     el("button",{className:"v51-link",onClick:openWrapped},glyph51("star"),"Ekonomi Wrapped "+year,glyph51("arrow")))),
   active&&el(Panel51,{key:active,title:panels[active][0],onClose:close},panels[active][1]));
@@ -3574,7 +4106,7 @@ exports.Work51=function Work51({state,setState,year,month,fastLon}){
   review&&el(nyheter_jsx_1.LoneAvstamningSheet,{state,setState,year,month,onClose:()=>set(false)}));
 };
 
-function OverviewTab({ pilot,navigate,showInsights,openTimeline,state, setState, viewY, viewM, setView, monthCalc, familyTotal, privateTotal,driveBadge,aterstall }) {
+function OverviewTab({ pilot,navigate,resume,showInsights,openTimeline,state, setState, viewY, viewM, setView, monthCalc, familyTotal, privateTotal,driveBadge,aterstall }) {
     const [nyhet, setNyhet] = (0, react_1.useState)(null);
     const [budgetOpen,setBudgetOpen]=(0,react_1.useState)(false);
     const [explain,setExplain]=(0,react_1.useState)(null);
@@ -3690,18 +4222,18 @@ function OverviewTab({ pilot,navigate,showInsights,openTimeline,state, setState,
         h("div",{className:"me-budget-note"},"Nöjespengar ingår inte i utgiftssumman ovan."));
     const compactBudget=h(react_1.default.Fragment,null,
         h("div",{className:"me-budget-grid"},
-            h("button",{type:"button",className:"me-budget-tile me-savings-tile","aria-label":"Visa hur sparsaldo beräknas",onClick:()=>setExplain("savings")},
+            h("button",{type:"button",className:"me-budget-tile me-savings-tile","aria-label":(currentCheckpoint!==undefined?"Avstämt saldo ":"Beräknat saldo ")+(Number.isFinite(saldo)?money51(saldo):"saknas")+". Visa beräkning",onClick:()=>setExplain("savings")},
                 h("span",{className:"me-tile-mark","aria-hidden":true},"↗"),
                 h("span",{className:"me-tile-label"},currentCheckpoint!==undefined?"Avstämt saldo":"Beräknat saldo"),
                 h("strong",{className:"me-tile-value"},Number.isFinite(saldo)?(0,hjalpare_js_1.fmt)(saldo):"—"),
                 pct!==null&&h("span",{className:"me-goal-track",role:"progressbar","aria-label":"Andel av sparmålet","aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":Math.round(pct)},h("span",{style:{width:pct+"%"}})),
                 h("small",null,pct===null?"Visa detaljer":Math.round(pct)+" % av sparmålet")),
-            h("button",{type:"button",className:"me-budget-tile me-remaining-tile","aria-label":"Visa hur pengar kvar beräknas",onClick:()=>setExplain("remaining")},
+            h("button",{type:"button",className:"me-budget-tile me-remaining-tile","aria-label":"Kvar i budgeten "+money51(sparande)+". Visa beräkning",onClick:()=>setExplain("remaining")},
                 h("span",{className:"me-tile-mark","aria-hidden":true},"◈"),
-                h("span",{className:"me-tile-label"},"Kvar efter utgifter"),
+                h("span",{className:"me-tile-label"},"Kvar i budgeten"),
                 h("strong",{className:"me-tile-value",style:{color:sparande<0?tema_js_1.C.red:undefined}},(0,hjalpare_js_1.fmt)(sparande)),
-                h("small",null,"Efter nöjespengar"))),
-        h("button",{type:"button",className:"me-budget-toggle","aria-expanded":budgetOpen,onClick:()=>setBudgetOpen(v=>!v)},budgetOpen?"Dölj budgetdetaljer ↑":"Stäm av saldo · ändra nöjespengar ↓"),
+                h("small",null,spending>0?"Efter "+money51(spending)+" till nöjen":"Inga nöjen avsatta"))),
+        h("button",{type:"button",className:"me-budget-toggle","aria-expanded":budgetOpen,onClick:()=>setBudgetOpen(v=>!v)},budgetOpen?"Dölj budgetdetaljer":"Stäm av saldo och nöjen",require("hybrid").ico(budgetOpen?"ChevronUp":"ChevronDown",18)),
         budgetOpen&&budgetDetails);
     const [layout,apply]=(0,react_1.useState)(readHome);
     const close=()=>setNyhet(null);
@@ -3787,23 +4319,39 @@ react_1.default.createElement(byggstenar_jsx_1.SectionLabel, { right: react_1.de
                     }, onToday: () => { const n = new Date(); setView(n.getFullYear(), n.getMonth()); }, bruttolon: bruttolon, netto: netto, ob: obKr, overtid: overtidKr, fastLon: (0, lonebas_js_1.fastLonForMonth)(settings, viewY, viewM), facit: facit, motPrognos: motPrognos, onDetails: () => setExplain("salary"), rorligLabel: monthCalc.rorligFranManad !== undefined && monthCalc.rorligFranManad !== viewM
                         ? hjalpare_js_1.MONTHS[monthCalc.rorligFranManad].slice(0, 3).toLowerCase()
                         : "" });
+    const {readCursor,resumeRow,ico}=require("hybrid");
+    const pending=react_1.useMemo(()=>{
+        if(showInsights)return null;
+        const cursor=readCursor();
+        if(!(typeof cursor?.id==="string"&&cursor.id.startsWith(spendingKey))&&!Object.keys(state.reportDone||{}).some(k=>k.startsWith(spendingKey)))return null;
+        const rep=require("../motor/rapport.js").report(state,viewY,viewM),row=resumeRow(rep,cursor);
+        return row&&rep.days.find(day=>day.k===row.k);
+    },[state,spendingKey,showInsights]);
+
     const cards={
         pay:wallet,
         line:h(require("./tidslinje.jsx").Launch,{state,open:openTimeline}),
         budget:compactBudget,
-        cost:h("div",{className:"v51-list v51-cost"},action51("Månadens utgifter",()=>setExplain("expenses"),"expense",money51(utgifter))),
+        cost:h("button",{className:"expense-split",type:"button",onClick:()=>setExplain("expenses")},
+          h("span",{className:"split-head"},ico("ReceiptText",19),"Månadens utgifter",h("b",null,money51(utgifter)),ico("ChevronRight",17)),
+          h("span",{className:"split-values"},h("span",null,"Familj · min del",h("b",null,money51(jagBetalar))),h("span",null,"Privat",h("b",null,money51(privateTotal))))),
         extra:extras,
         review:h("div",{className:"v51-list"},action51("Löneavstämning",()=>setNyhet("lon"),"tax")),
         forecast:prognosDel
     };
     const visible=layout.order.filter(id=>!layout.hidden.includes(id));
     const monthNav=h("div",{className:"v51-nav"},h(Months51,{year:viewY,month:viewM,onChange:setView}));
-    const customize=h("button",{className:"v51-link v51-edit",onClick:()=>setNyhet("home")},glyph51("tune",18),"Anpassa översikten");
+    const resumeAfter=visible.includes("cost")?"cost":visible.includes("budget")?"budget":visible[0];
+    const resumeLink=pending&&h("button",{type:"button",className:"resume-link",onClick:()=>resume(pending.k)},
+                ico("ClipboardCheck",19),h("span",null,"Fortsätt med lönerader",h("small",null,
+                Number(pending.k.slice(-2))+" "+hjalpare_js_1.MONTHS[viewM].toLowerCase()+" · "+pending.rows.filter(r=>!r.done).length+" kvar")));
+    const customize=h("button",{"aria-label":"Anpassa översikten",className:"v51-link v51-edit",onClick:()=>setNyhet("home")},glyph51("tune",18),"Anpassa översikten");
     return h(react_1.default.Fragment,null,
         showInsights?h(Insights51,{pilot,navigate,state,setState,year:viewY,month:viewM,setView,insights,netto,sparande,utgifter,spending,goal,saldo,dec,prognosDel,expenseOverview,extras,openWrapped:()=>setNyhet("wrapped")}):
         h("div",null,h(Title51,null,"Översikt"),driveBadge,
             !visible.includes("pay")&&monthNav,
-            h("div",{className:"v51-home"},visible.map(id=>h("div",{key:id,"data-card":id},cards[id]))),
+            h("div",{className:"v51-home"},visible.map(id=>h("div",{key:id,"data-card":id},cards[id],id===resumeAfter&&resumeLink))),
+            !visible.length&&resumeLink,
             customize,
             h(NyEnhet,{state,aterstall})),
         nyhet==="home"&&h(EditHome,{layout,apply,close}),
@@ -3890,19 +4438,19 @@ function PrivateTab({ state, setState, viewY, viewM, setView }) {
     const skuldSlut = skulder.some((x) => !x.slut) ? null : skulder.reduce((a, b) => (b.slut > a ? b.slut : a), "");
     return (react_1.default.createElement("div", null,
         react_1.default.createElement(byggstenar_jsx_1.BigTitle, null, "Privat"),
-        react_1.default.createElement("div", { style: { margin: "6px 4px 14px" } },
+        react_1.default.createElement("div", { className:"v51-nav" },
             react_1.default.createElement(byggstenar_jsx_1.MonthNav, { year: viewY, month: viewM, onChange: setView })),
         react_1.default.createElement(byggstenar_jsx_1.Spalter, { bred: bred, klistra: true, vanster: react_1.default.createElement(react_1.default.Fragment, null,
-                react_1.default.createElement(byggstenar_jsx_1.Card, { style: { background: tema_js_1.C.hero, color: tema_js_1.C.onHero, marginBottom: tema_js_1.S.md } },
+                react_1.default.createElement("div", { className:"private-hero",style: { background: tema_js_1.C.hero, color: tema_js_1.C.onHero, marginBottom: tema_js_1.S.md } },
                     react_1.default.createElement("div", { style: { ...tema_js_1.T.label, color: "rgba(255,255,255,0.5)" } }, "Privat per m\u00E5nad"),
-                    react_1.default.createElement("div", { style: { fontFamily: tema_js_1.FONT_SERIF, fontSize: 32, marginTop: 4, letterSpacing: -0.9, fontVariantNumeric: "tabular-nums" } }, (0, hjalpare_js_1.fmt)(total)),
+                    react_1.default.createElement("div", { style: { fontFamily: tema_js_1.FONT_SERIF, fontSize: 32, marginTop: 4, letterSpacing: -0.9, fontVariantNumeric: "tabular-nums" } }, (0, hjalpare_js_1.fmtOre)(total)),
                     react_1.default.createElement("div", { style: { fontSize: 11.5, color: "rgba(255,255,255,0.55)", marginTop: 3 } },
-                        (0, hjalpare_js_1.fmt)(arsKostnad),
+                        (0, hjalpare_js_1.fmtOre)(arsKostnad),
                         " kommande 12 månader"),
                     react_1.default.createElement("div", { style: { display: "flex", gap: 14, marginTop: 14, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.13)" } },
                         react_1.default.createElement("div", { style: { flex: 1, minWidth: 0 } },
                             react_1.default.createElement("div", { style: { fontSize: 9.5, color: "rgba(255,255,255,0.5)", fontWeight: 600, letterSpacing: 1.2 } }, "ST\u00D6RST"),
-                            react_1.default.createElement("div", { style: { fontSize: 14, fontWeight: 600, marginTop: 2, color: "#FFB367", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, storst ? `${storst.name} ${(0, hjalpare_js_1.fmt)(storst.belopp)}` : "—")),
+                            react_1.default.createElement("div", { style: { fontSize: 14, fontWeight: 600, marginTop: 2, color: "#FFB367", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, storst ? `${storst.name} ${(0, hjalpare_js_1.fmtOre)(storst.belopp)}` : "—")),
                         react_1.default.createElement("div", { style: { flex: 1, minWidth: 0 } },
                             react_1.default.createElement("div", { style: { fontSize: 9.5, color: "rgba(255,255,255,0.5)", fontWeight: 600, letterSpacing: 1.2 } }, "POSTER"),
                             react_1.default.createElement("div", { style: { fontSize: 14, fontWeight: 600, marginTop: 2, fontVariantNumeric: "tabular-nums" } }, antal))),
@@ -3917,7 +4465,7 @@ function PrivateTab({ state, setState, viewY, viewM, setView }) {
                         } },
                         react_1.default.createElement("div", null,
                             react_1.default.createElement("div", { style: { fontSize: 9.5, color: "rgba(255,255,255,0.5)", fontWeight: 600, letterSpacing: 1.2 } }, "SKULD KVAR"),
-                            react_1.default.createElement("div", { style: { fontSize: 14, fontWeight: 600, marginTop: 2, fontVariantNumeric: "tabular-nums" } }, (0, hjalpare_js_1.fmt)(skuldKvar))),
+                            react_1.default.createElement("div", { style: { fontSize: 14, fontWeight: 600, marginTop: 2, fontVariantNumeric: "tabular-nums" } }, (0, hjalpare_js_1.fmtOre)(skuldKvar))),
                         react_1.default.createElement("div", { style: { fontSize: 11.5, color: "rgba(255,255,255,0.55)", textAlign: "right" } }, skuldKvar <= 0
                             ? "betald den här månaden"
                             : skuldSlut
@@ -3926,9 +4474,9 @@ function PrivateTab({ state, setState, viewY, viewM, setView }) {
                 total>0&&aktiva.some(x=>x.belopp>0)&&react_1.default.createElement(byggstenar_jsx_1.Card,{style:{marginBottom:tema_js_1.S.md}},
                     react_1.default.createElement("button",{type:"button",className:"me-cost-toggle","aria-expanded":costOpen,onClick:()=>setCostOpen(v=>!v)},react_1.default.createElement("span",null,"Största utgifterna"),react_1.default.createElement("span",null,costOpen?"−":"+")),
                     react_1.default.createElement("div",{className:"me-budget-note"},"Andel av månadens privata utgifter"),
-                    aktiva.filter(x=>x.belopp>0).slice(0,costOpen?aktiva.length:3).map((x,i)=>react_1.default.createElement("div",{className:"me-private-cost",key:i},react_1.default.createElement("div",null,react_1.default.createElement("span",null,x.name),react_1.default.createElement("strong",null,(0,hjalpare_js_1.fmt)(x.belopp))),react_1.default.createElement("div",{className:"me-goal-track"},react_1.default.createElement("span",{style:{width:Math.min(100,x.belopp/total*100)+"%",background:"var(--me-blue)"}}))))),
+                    aktiva.filter(x=>x.belopp>0).slice(0,costOpen?aktiva.length:3).map((x,i)=>react_1.default.createElement("div",{className:"me-private-cost",key:i},react_1.default.createElement("div",null,react_1.default.createElement("span",null,x.name),react_1.default.createElement("strong",null,(0,hjalpare_js_1.fmtOre)(x.belopp))),react_1.default.createElement("div",{className:"me-goal-track"},react_1.default.createElement("span",{style:{width:Math.min(100,x.belopp/total*100)+"%",background:"var(--me-blue)"}}))))),
                 react_1.default.createElement(utgiftslista_jsx_1.ExpenseList, { allItems: state.privateExpenses, setAllItems: (items) => setState((s) => ({ ...s, privateExpenses: items })), monthKey: monthKey, monthLabel: monthLabel, skuldTillaten: true }),
-                react_1.default.createElement("div", { style: { fontSize: 12.5, color: tema_js_1.C.sub, marginTop: 14, padding: "0 4px" } }, "Belopp sparas automatiskt och finns kvar n\u00E4sta g\u00E5ng du \u00F6ppnar appen.")) })));
+                react_1.default.createElement("div", { style: { fontSize: 12.5, color: tema_js_1.C.sub, marginTop: 14, padding: "0 4px" } }, "Tryck på en utgift för att ändra belopp eller hantera en skuld.")) })));
 }
 
 },
@@ -4902,7 +5450,7 @@ function Panel({state,setState,year,month:chosen,trial=null}){
   visited.has("goal")&&h("div",{hidden:mode!=="goal"},h(GoalPasses,props)),
   !["menu","puzzle","watch","afford"].includes(mode)&&note("Simulering med appens skatteprognos. Ditt schema och din budget ändras inte."));
 }
-exports.Panel=Panel;
+exports.Panel=Panel;exports.NoOvertime=NoOvertime;
 exports.Planner=function Planner(props){
  const [open,setOpen]=R.useState(false);
  return h(R.Fragment,null,h("button",{type:"button",className:"pl-launch","aria-label":"Planera ledighet och pass",onClick:()=>setOpen(true)},
@@ -5126,7 +5674,7 @@ function Tools(props){
   active&&h(Sheet,{title:active==="report"?"Lönerader · "+H.MONTHS[month].slice(0,3).toLowerCase()+" "+year:active==="sick"?"Sjuklönekontroll":"Planera",onClose:()=>open(null)},
     active==="report"?h(Register,{...props,edit}):active==="sick"?h(Sick,{...props,edit}):h(require("./planera.jsx").Panel,{state,setState:props.setState,year,month})));
 }
-exports.Tools=Tools;
+exports.Tools=Tools;exports.Sick=Sick;
 },
 "src/flikar/schema.jsx":function(module,exports,require){
 "use strict";
@@ -5166,7 +5714,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SHIFT_CODE = void 0;
-exports.ScheduleTab = ScheduleTab;
+exports.ScheduleTab = ScheduleTab;exports.Picker=ShiftPickerSheet;
 const react_1 = __importStar(require("react"));
 const skiftar_js_1 = require("../motor/skiftar.js");
 const lucide_react_1 = require("lucide-react");
@@ -5477,7 +6025,7 @@ function Skiftaret({ state, year }) {
                     react_1.default.createElement("span", { style: { fontSize: 17, fontWeight: 800, fontVariantNumeric: "tabular-nums" } }, (0, hjalpare_js_1.fmt)(a.obKr)))),
             react_1.default.createElement("div", { style: { fontSize: 11, color: tema_js_1.C.faint, marginTop: 8, lineHeight: 1.4 } }, "R\u00E4knat p\u00E5 schemat som det ligger, med bytta pass och fr\u00E5nvaro. OB:n \u00E4r den som tj\u00E4nas in under \u00E5ret, f\u00F6re skatt. Ett nattpass r\u00E4knas till dagen det b\u00F6rjar."))));
 }
-function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
+function ScheduleTab({ resumeDay,state, setState, viewY, viewM, setView, monthCalc }) {
     const days = (0, hjalpare_js_1.daysInMonth)(viewY, viewM);
     const { overrides } = state;
     const regler = (0, avtal_js_1.reglerFor)(state.settings);
@@ -5502,10 +6050,10 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
         const n = new Date();
         return (0, hjalpare_js_1.dateKey)((0, hjalpare_js_1.toUTCDate)(n.getFullYear(), n.getMonth(), n.getDate()));
     })();
-    const [valdKey, setValdKey] = (0, react_1.useState)(null);
+    const [valdKey, setValdKey] = (0, react_1.useState)(resumeDay.current);
     // Byter man månad väljs i dag om den finns i månaden, annars första passet.
     (0, react_1.useEffect)(() => {
-        const iManaden = days.some((d) => (0, hjalpare_js_1.dateKey)(d) === idagKey);
+        if(valdKey?.startsWith(hjalpare_js_1.monthKeyOf(viewY,viewM)))return; const iManaden = days.some((d) => (0, hjalpare_js_1.dateKey)(d) === idagKey);
         const forsta = days.find((d) => (0, schema_js_1.isWorkedShift)((0, schema_js_1.shiftForDate)(d, overrides, regler)));
         setValdKey(iManaden ? idagKey : forsta ? (0, hjalpare_js_1.dateKey)(forsta) : days.length ? (0, hjalpare_js_1.dateKey)(days[0]) : null);
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -5529,19 +6077,11 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
     return (react_1.default.createElement("div", null,
         react_1.default.createElement(byggstenar_jsx_1.BigTitle, null, "Schema"),
         react_1.default.createElement("div",{className:"v51-nav"},react_1.default.createElement(byggstenar_jsx_1.MonthNav,{year:viewY,month:viewM,onChange:setView})),
-        react_1.default.createElement(require("./lonerader.jsx").Tools,{state,setState,year:viewY,month:viewM,selected:valdKey,selectDay:setValdKey,onEdit:(k,tab)=>{
-            setValdKey(k);
-            const date=new Date(k+"T00:00Z");
-            setPicker({date,current:schema_js_1.shiftForDate(date,overrides,regler)||"LEDIG",tab});
-        }}),
-        react_1.default.createElement(byggstenar_jsx_1.Spalter, { bred: bred, klistra: true, vanster: react_1.default.createElement(react_1.default.Fragment, null,
-                react_1.default.createElement(ScheduleCalendar, { days: days, overrides: overrides, valdKey: valdKey, idagKey: idagKey, otByDate: otByDate, onValj: setValdKey, regler: regler })), hoger: react_1.default.createElement(react_1.default.Fragment, null,
-                valdDag && (react_1.default.createElement(DayDetail, { d: valdDag, overrides: overrides, fastLon: currentFastLon, ot: otByDate[(0, hjalpare_js_1.dateKey)(valdDag)] || [], idag: (0, hjalpare_js_1.dateKey)(valdDag) === idagKey, onByt: () => setPicker({ date: valdDag, current: (0, schema_js_1.shiftForDate)(valdDag, overrides, regler) || "LEDIG", tab: "shift" }), onOvertid: () => setPicker({ date: valdDag, current: (0, schema_js_1.shiftForDate)(valdDag, overrides, regler) || "LEDIG", tab: "ot" }), regler: regler })),
-                react_1.default.createElement(byggstenar_jsx_1.Hopfalld,{rubrik:"Arbetstid och OB",under:monthCalc.shiftsCount+" pass · "+hjalpare_js_1.fmtH(monthCalc.totalHours)+" OB · "+hjalpare_js_1.fmt(monthCalc.workedObKr??monthCalc.obKr)},
-                react_1.default.createElement("div", { style: { display: "flex", gap: 10, marginTop: tema_js_1.S.md } },
-                    react_1.default.createElement(byggstenar_jsx_1.StatChip, { label: "ARBETSPASS", value: monthCalc.shiftsCount }),
-                    react_1.default.createElement(byggstenar_jsx_1.StatChip, { label: "OB-TIMMAR", value: (0, hjalpare_js_1.fmtH)(monthCalc.totalHours), color: tema_js_1.C.orange }),
-                    react_1.default.createElement(byggstenar_jsx_1.StatChip, { label: "OB I KR", value: (0, hjalpare_js_1.fmt)(monthCalc.workedObKr ?? monthCalc.obKr), color: tema_js_1.C.orange })),
+
+        react_1.default.createElement(require("hybrid").Hybrid,{state,setState,viewY,viewM,setView,monthCalc,resumeDay,selected:valdKey,selectDay:setValdKey,bred,
+                dayDetails:valdDag && react_1.default.createElement("details",{className:"passdetail"},react_1.default.createElement("summary",null,"Passdetaljer och OB per tidsintervall"),react_1.default.createElement(DayDetail, { d: valdDag, overrides: overrides, fastLon: currentFastLon, ot: otByDate[(0, hjalpare_js_1.dateKey)(valdDag)] || [], idag: (0, hjalpare_js_1.dateKey)(valdDag) === idagKey, onByt: () => setPicker({ date: valdDag, current: (0, schema_js_1.shiftForDate)(valdDag, overrides, regler) || "LEDIG", tab: "shift" }), onOvertid: () => setPicker({ date: valdDag, current: (0, schema_js_1.shiftForDate)(valdDag, overrides, regler) || "LEDIG", tab: "ot" }), regler: regler })),
+                monthDetails:react_1.default.createElement(react_1.default.Fragment,null,
+
                 monthCalc.totalHours > 0 && (react_1.default.createElement(byggstenar_jsx_1.Card, { style: { marginTop: tema_js_1.S.md, padding: tema_js_1.S.lg } },
                     react_1.default.createElement("div", { style: { ...tema_js_1.T.label, color: tema_js_1.C.faint, marginBottom: 4 } },
                         "OB-f\u00F6rdelning \u00B7 ",
@@ -5612,7 +6152,7 @@ function ScheduleTab({ state, setState, viewY, viewM, setView, monthCalc }) {
                         (monthCalc.workedSjuk && monthCalc.workedSjuk.dagar > 0) ||
                             (monthCalc.workedVab && monthCalc.workedVab.dagar > 0)
                             ? " Löneprognosen tar hänsyn till frånvaron."
-                            : " Semester påverkar inte månadslönen."))))),
+                            : " Semester påverkar inte månadslönen.")))),
                 react_1.default.createElement(byggstenar_jsx_1.SectionLabel, null,
                     "\u00D6vertid \u00B7 ",
                     hjalpare_js_1.MONTHS[viewM]),
@@ -5692,6 +6232,22 @@ const lonebas_js_1 = require("./motor/lonebas.js");
 const utgifter_js_1 = require("./motor/utgifter.js");
 const tillstand_js_1 = require("./motor/tillstand.js");
 exports.LAGRING_NYCKEL = "min-ekonomi-state";
+const UPGRADE_KEY="minekonomi-wrapped-beta:before-6.0-v1";
+function keepUpgradeCopy(text){
+    if(localStorage.getItem(UPGRADE_KEY)!==null)return;
+    const entry=text===null?"new":JSON.stringify({at:Date.now(),text});
+    localStorage.setItem(UPGRADE_KEY,entry);
+    if(localStorage.getItem(UPGRADE_KEY)!==entry)throw Error("Kopian kunde inte bekräftas.");
+}
+function upgradeCopy(){
+    const raw=localStorage.getItem(UPGRADE_KEY);
+    if(!raw||raw==="new")return null;
+    const saved=JSON.parse(raw);
+    if(!Number.isFinite(saved?.at)||typeof saved.text!=="string")throw Error("Kunde inte läsa uppgraderingskopian.");
+    tolkaSparadData(saved.text);
+    return saved;
+}
+Object.assign(exports,{upgradeCopy,keepUpgradeCopy});
 // En kopia av rådatan per dag, de 14 senaste dagarna. Den tas när appen
 // startar första gången för dagen och datan gick att läsa, alltså innan något
 // hunnit ändras. Går något fel senare finns gårdagens data kvar.
@@ -8497,7 +9053,7 @@ function Hopfalld({ rubrik, under, children }) {
 }
 function BigTitle({ children, sub }) {
     return (react_1.default.createElement("div", { className:"me-page-title", style: { padding: "26px 4px 16px" } },
-        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  5.8"),
+        react_1.default.createElement("div", { className:"me-eyebrow" }, "MIN EKONOMI  ·  6.0"),
         react_1.default.createElement("h1", { className:"me-page-heading", style: { ...tema_js_1.T.display, color: tema_js_1.C.text } }, children),
         sub && react_1.default.createElement("div", { className:"me-page-sub", style: { ...tema_js_1.T.small, color: tema_js_1.C.sub, marginTop: 4, maxWidth: 300 } }, sub)));
 }
@@ -8665,8 +9221,11 @@ function AmountInput({ value, onChange, style, namn }) {
         } }));
 }
 function FieldRow({ label, children }) {
-    return (react_1.default.createElement("div", { style: { marginBottom: 14 } },
-        react_1.default.createElement("div", { style: { fontSize: 12.5, color: tema_js_1.C.sub, fontWeight: 600, marginBottom: 6 } }, label),
+    const id=react_1.useId();
+    if(react_1.isValidElement(children)&&["input","select","textarea"].includes(children.type)&&!children.props["aria-label"]&&!children.props["aria-labelledby"])
+        children=react_1.cloneElement(children,{"aria-labelledby":id});
+    return (react_1.default.createElement("div", {className:"hy-field",role:"group","aria-labelledby":id,style: { marginBottom: 14 } },
+        react_1.default.createElement("div", {id,style: { fontSize: 12.5, color: tema_js_1.C.sub, fontWeight: 600, marginBottom: 6 } }, label),
         children));
 }
 function Sheet({ title, onClose, children }) {
@@ -8711,7 +9270,7 @@ function Sheet({ title, onClose, children }) {
             } },
             react_1.default.createElement("div", { style: { width: 36, height: 4, background: tema_js_1.C.faint, borderRadius: 2, margin: "6px auto 14px" } }),
             react_1.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, position:"sticky", top:-10, padding:"10px 0", background:tema_js_1.C.bg, zIndex:4 } },
-                react_1.default.createElement("div", { style: { fontSize: 19, fontWeight: 800 } }, title),
+                react_1.default.createElement("div", { className:"hy-sheet-title",role:"heading","aria-level":2,style: { fontSize: 19, fontWeight: 800 } }, title),
                 react_1.default.createElement("button", { onClick: onClose, "aria-label": "St\u00E4ng", style: { border: "none", background: tema_js_1.C.fill, width: 44, height: 44, flexShrink:0, borderRadius: 12, cursor: "pointer" } },
                     react_1.default.createElement(lucide_react_1.X, { size: 16, style: { margin: "0 auto" } }))),
             children)));
@@ -8749,12 +9308,16 @@ const CAT_ICONS = {
     mat: { d: ["M4 6h16l-1.4 12.2a2 2 0 0 1-2 1.8H7.4a2 2 0 0 1-2-1.8z", "M9 6V4a3 3 0 0 1 6 0v2"], bg: "#E4F5E9", fg: "#186B36", label: "Mat" },
     halsa: { d: ["M12 20s-7-4.4-7-9.2A4.2 4.2 0 0 1 12 8a4.2 4.2 0 0 1 7 2.8C19 15.6 12 20 12 20z"], bg: "#FDEBE3", fg: "#9B3D14", label: "Hälsa" },
     studier: { d: ["M3 8l9-4 9 4-9 4z", "M7 10.5V16c0 1.5 2.2 2.5 5 2.5s5-1 5-2.5v-5.5"], bg: "#E9E9FA", fg: "#3A3795", label: "Studier" },
+    resa: { d:["M5 15V6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3Z","M5 11h14M12 3v8M8 15h.2M16 15h-.2M9 18l-3 3M15 18l3 3"],bg:"#E4F0FC",fg:"#255682",label:"Resor" },
+    present: { d:["M3 8h18v4H3zM5 12v9h14v-9M12 8v13","M12 8C1 8 6 -4 12 8C18 -4 23 8 12 8Z"],bg:"#FCEBEE",fg:"#9D3A54",label:"Presenter" },
     ovrigt: { d: ["M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"], bg: "#EFEFF3", fg: "#6B6B72", label: "Övrigt" },
 };
 const CAT_KEYS = Object.keys(CAT_ICONS);
 exports.INTERVAL_LABEL = { 1: "Varje månad", 3: "Kvartalsvis", 6: "Halvårsvis", 12: "Årsvis" };
 // Gissar kategori ur namnet. Träffar den fel går den att byta manuellt.
 const CAT_RULES = [
+    [/julklapp|presentkort|present(er)?\b/i, "present"],
+    [/pendling|månadskort|tågbiljett|busskort|kollektivtrafik/i, "resa"],
     [/ränta|amorter|bolån|hyra|boende/i, "hem"],
     [/\bel\b|elnät|ellevio|vattenfall/i, "el"],
     [/värme|fjärrvärme|gas/i, "varme"],
@@ -8778,7 +9341,7 @@ function guessCategory(name) {
     return "ovrigt";
 }
 function categoryOf(item) {
-    return item.icon && CAT_ICONS[item.icon] ? item.icon : guessCategory(item.name);
+    return item.icon && Object.hasOwn(CAT_ICONS,item.icon) ? item.icon : guessCategory(item.name);
 }
 // Vad de återkommande utgifterna kostar per månad, kategori för kategori.
 // Kvartals- och årsräkningar slås ut per månad. Engångskostnader räknas inte.
@@ -9397,8 +9960,8 @@ exports.scale=function(values,includeZero){
 const R=require("react"),h=R.createElement,H=require("../motor/hjalpare.js"),D=require("../motor/diagram.js");
 const {ChevronLeft,ChevronRight}=require("lucide-react");
 const ink="var(--v-ink)",gold="var(--me-gold)",muted="var(--me-muted)",green="var(--me-green)";
-const compact=v=>Math.abs(v)>=1000000?(v/1000000).toLocaleString("sv-SE",{maximumFractionDigits:5})+" mn":
- Math.abs(v)>=1000?(v/1000).toLocaleString("sv-SE",{maximumFractionDigits:5})+" t":v.toLocaleString("sv-SE");
+const compact=v=>Math.abs(v)>=1000000?(v/1000000).toLocaleString("sv-SE",{maximumFractionDigits:5})+" mnkr":
+ Math.abs(v)>=1000?(v/1000).toLocaleString("sv-SE",{maximumFractionDigits:5})+" tkr":v.toLocaleString("sv-SE");
 function Plot({rows,index,select,label,step=false,bars=false,goal=0,now,compare,note}){
  const ref=R.useRef(null),id="fade"+R.useId().replace(/[^a-z0-9]/gi,"");
  const [width,resize]=R.useState(300);
@@ -9415,7 +9978,7 @@ function Plot({rows,index,select,label,step=false,bars=false,goal=0,now,compare,
  if(goal>0)values.push(goal);
  if(compare)values.push(...compare.map(r=>r.value));
  const {ticks,low,high}=D.scale(values,bars);
- const left=Math.max(...ticks.map(t=>compact(t).length))*6+13,right=width-13;
+ const left=Math.max(...ticks.map(t=>compact(t).length))*7.4+12,right=width-13;
  const dx=(right-left)/(bars?rows.length:last),offset=left+(bars?dx/2:0);
  const x=i=>offset+i*dx,y=v=>14+127*(high-v)/(high-low);
  const path=(items,start=0)=>items.map((r,i)=>(!i?"M":step?"H":" L")+x(start+i)+(step&&i?"V":" ")+y(r.value)).join("");
@@ -9431,8 +9994,11 @@ function Plot({rows,index,select,label,step=false,bars=false,goal=0,now,compare,
   if(Object.hasOwn(move,e.key)){e.preventDefault();pick(move[e.key]);}
  }
  const arrow=(delta,Icon)=>h("button",{type:"button","aria-label":(delta<0?"Föregående":"Nästa")+" punkt",disabled:index+delta<0||index+delta>last,onClick:()=>pick(index+delta)},h(Icon,{size:19}));
- const ticksX=step?[0,...(last>=8?[Math.round(last/2)]:[]),last]:width>=400?rows.map((_,i)=>i):[0,3,6,9,11];
+ const ticksX=step?[0,...(last>=8&&right-left>=145?[Math.round(last/2)]:[]),last]:dx>=37?rows.map((_,i)=>i):dx>=23?[0,3,6,9,11]:[0,5,11];
  const future=!step&&now<last;
+ const delta=index?H.ore(row.value-rows[index-1].value):null;
+ const diff=delta===null?null:delta===0?"Oförändrat":(delta>0?"+":"−")+H.fmtOre(Math.abs(delta));
+ const [table,toggleTable]=R.useState(false);
  return h("div",{className:"graph54"},
   h("div",{className:"plot54",ref,role:"slider",tabIndex:0,"aria-label":label,"aria-valuemin":0,"aria-valuemax":last,
    "aria-valuenow":index,"aria-valuetext":row.label+", "+H.fmtOre(row.value),onKeyDown:key,
@@ -9442,7 +10008,7 @@ function Plot({rows,index,select,label,step=false,bars=false,goal=0,now,compare,
     h("defs",null,h("linearGradient",{id,x1:"0%",x2:"0%",y1:"0%",y2:"100%"},h("stop",{stopColor:gold,stopOpacity:.23}),h("stop",{offset:"100%",stopColor:gold,stopOpacity:0}))),
     ticks.map(v=>h("g",{key:v},guide(v,v===0?muted:"var(--me-line)",v===0?undefined:"2 3"),
      h("text",{x:left-9,y:y(v)+3.5,textAnchor:"end",fill:muted},compact(v)))),
-    goal>0&&guide(goal,green,"5 4"),
+    goal>0&&guide(goal,"var(--me-blue)","5 4"),
     h("g",{className:"draw54",key:bars?"columns":"curve"},
      bars?rows.map((r,i)=>h("rect",{key:i,x:x(i)-dx*.32,y:Math.min(y(0),y(r.value)),width:dx*.64,
       height:Math.abs(y(0)-y(r.value)),rx:3,fill:r.value<0?"var(--negative54)":gold,opacity:index===i?1:.6})):
@@ -9457,7 +10023,14 @@ function Plot({rows,index,select,label,step=false,bars=false,goal=0,now,compare,
     h("circle",{cx:x(index),cy:y(row.value),r:5,fill:ink,stroke:"var(--me-surface)",strokeWidth:2}),
     ticksX.map(i=>h("text",{key:i,x:x(i),y:161,textAnchor:i===last?"end":i===0?"start":"middle",fill:index===i?ink:muted,fontWeight:index===i?700:500},rows[i].short)))),
   h("div",{className:"read54"},arrow(-1,ChevronLeft),
-   h("div",{"aria-live":"polite","aria-atomic":true},h("span",null,row.label),h("strong",null,H.fmtOre(row.value)),h("small",null,note)),arrow(1,ChevronRight)));
+   h("div",{"aria-live":"polite","aria-atomic":true},h("span",null,row.label),h("strong",null,H.fmtOre(row.value)),h("small",null,note),
+    diff&&h("span",{className:"graph-change"},diff+" mot "+rows[index-1].label.toLowerCase())),arrow(1,ChevronRight)),
+  h("button",{className:"data-toggle",type:"button","aria-expanded":table,onClick:()=>toggleTable(!table)},require("hybrid").ico("Table2",17),table?"Dölj tabell":"Visa som tabell",require("hybrid").ico(table?"ChevronUp":"ChevronDown",17)),
+  table&&h("table",{className:"values-table","aria-label":label},
+   h("thead",null,h("tr",null,h("th",{scope:"col"},step?"Dag":"Månad"),h("th",{scope:"col"},bars?"Sparutrymme":"Saldo"))),
+   h("tbody",null,rows.map((entry,i)=>h("tr",{key:i,"aria-current":index===i?"true":undefined},
+     h("th",{scope:"row"},entry.label,!step&&!bars&&h("small",null,entry.checked?"Avstämt":i>now?"Prognos":"Beräknat")),
+     h("td",null,H.fmtOre(entry.value)))))));
 }
 function pair(items,current,choose){
  return h("div",{className:"pair54"},items.map(([value,title])=>h("button",{type:"button",key:title,"aria-pressed":current===value,onClick:()=>choose(value)},title)));
@@ -9472,7 +10045,7 @@ exports.Sparkurva=function({rader,mal,nu,month}){
   h(Plot,{rows,index,select,label:bars?"Sparutrymme per månad":"Saldo per månad",bars,goal,now:nu,note}),
   h("div",{className:"key54"},!bars&&nu>=0&&h("span",null,"━ Hittills"),!bars&&nu<11&&h("span",null,"┄ Prognos"),
    !bars&&rows.some(r=>r.checked)&&h("span",null,"○ Avstämt"),
-   goal>0&&h("span",{style:{color:green}},"┄ Mål "+H.fmt(goal))));
+   goal>0&&h("span",{style:{color:"var(--me-blue)"}},"┄ Mål "+H.fmt(goal))));
 };
 exports.BalanceChart=function({plan,until,baseline}){
  const [open,toggle]=R.useState(false),[selected,select]=R.useState(null);
@@ -9513,23 +10086,23 @@ exports.darkChip = darkChip;
 // tillbaka utom det som tjänar pengar — värmekalenderns rutor, som glöder i
 // samma bärnsten som natriumlamporna på en industri.
 exports.LIGHT = {
-    bg: "#FAF7F1", card: "#FFFEFA", ink: "#25221F", text: "#25221F", sub: "#71685E", faint: "#786F65",
-    divider: "#E5DED4", hair: "#EAE4DB", blue: "#245CA8", green: "#286D4D", orange: "#9B571D",
-    red: "#B23A2F", purple: "#6D4AC4", ink900: "#16150F", warm: "#FFF3E2",
-    fill: "#EFEFF1", input: "#FAFAFA", hero: "#16150F", onHero: "#FBFAF8", onInk: "#FFFFFF",
+    bg: "#FCFBF7", card: "#FFFEFA", ink: "#112F26", text: "#112F26", sub: "#435C52", faint: "#52665E",
+    divider: "#D9E3D9", hair: "#DFE7DF", blue: "#0E6550", green: "#286D4D", orange: "#9B571D",
+    red: "#B23A2F", purple: "#6D4AC4", ink900: "#073D32", warm: "#FFF3E2",
+    fill: "#E9F0EA", input: "#FAFAFA", hero: "#073D32", onHero: "#FBFAF8", onInk: "#FFFFFF",
     warmSoft: "#FFF8EE", greenSoft: "#E8F3EC", redSoft: "#FBECEA", purpleSoft: "#F1E8FB",
     heatEmpty: "#F3EFE7", heatWorked: "#E9E4D9", press: "#F2F2F6",
-    primaryBg: "#16150F", onPrimary: "#FFFFFF", primaryEdge: "transparent",
+    primaryBg: "#073D32", onPrimary: "#FFFFFF", primaryEdge: "transparent",
 };
 exports.DARK = {
-    bg: "#16130F", card: "#251F19", ink: "#F4EEE5", text: "#F4EEE5", sub: "#B7ADA0", faint: "#A2988A",
-    divider: "#3D362D", hair: "#322D26", blue: "#9ABCF4", green: "#9FD4AD", orange: "#EDB478",
+    bg: "#101D19", card: "#192C25", ink: "#F4EEE5", text: "#F4EEE5", sub: "#B7ADA0", faint: "#A2988A",
+    divider: "#384F44", hair: "#322D26", blue: "#9ABCF4", green: "#9FD4AD", orange: "#EDB478",
     red: "#F08A7E", purple: "#B9A2FF", ink900: "#F2ECE3", warm: "#2C2218",
-    fill: "#2B251F", input: "#1C1814", hero: "#0E0C0A", onHero: "#F2ECE3", onInk: "#17130F",
+    fill: "#2A3F36", input: "#14221E", hero: "#0E0C0A", onHero: "#F2ECE3", onInk: "#17130F",
     warmSoft: "#2A2016", greenSoft: "#1C2C22", redSoft: "#3A221F", purpleSoft: "#2A2340",
     heatEmpty: "#1D1915", heatWorked: "#28221C", press: "#2A241E",
     // Primärknappar glöder svagt i bärnsten i stället för att vara en ljus balk.
-    primaryBg: "#DDB17C", onPrimary: "#21170D", primaryEdge: "#E7BC89",
+    primaryBg: "#B3E3C0", onPrimary: "#21170D", primaryEdge: "#E7BC89",
 };
 // Komponenterna läser färgerna ur C vid varje rendering, så att byta
 // innehållet i C räcker för att byta tema.
@@ -9568,10 +10141,10 @@ function darkChip(s) {
     }
     return _darkChipCache.get(key);
 }
-exports.FONT = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', system-ui, sans-serif";
+exports.FONT = "Inter, -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', system-ui, sans-serif";
 // Serif för kortens huvudsiffra, via T.amount eller fontFamily: FONT_SERIF.
 // Rubriker, delsummor och det svarta lönekortet använder systemets sans.
-exports.FONT_SERIF = "'Iowan Old Style', 'Palatino Linotype', Palatino, 'Noto Serif', 'Droid Serif', Georgia, 'Times New Roman', serif";
+exports.FONT_SERIF = "Lora, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Noto Serif', 'Droid Serif', Georgia, 'Times New Roman', serif";
 // Typskala: sex steg i stället för nitton godtyckliga storlekar.
 // Sidrubrikerna (display) ärver systemets sans. Kortens huvudsiffra (amount)
 // sätts i serif. Regeln är en: ett korts viktigaste belopp i serif, allt
@@ -10504,59 +11077,167 @@ const utgifter_js_1 = require("../motor/utgifter.js");
 const tema_js_1 = require("./tema.js");
 const byggstenar_jsx_1 = require("./byggstenar.jsx");
 const kategorier_jsx_1 = require("./kategorier.jsx");
-function AddExpenseSheet({ monthLabel, onClose, onSave }) {
-    const [name, setName] = (0, react_1.useState)("");
-    const [amount, setAmount] = (0, react_1.useState)(0);
-    const [type, setType] = (0, react_1.useState)("recurring"); // recurring | onetime
-    const [interval, setInterval] = (0, react_1.useState)(1); // 1 = varje månad, 3 = kvartal, 12 = år
-    return (react_1.default.createElement(byggstenar_jsx_1.Sheet, { title: "L\u00E4gg till utgift", onClose: onClose },
-        react_1.default.createElement(byggstenar_jsx_1.FieldRow, { label: "Namn" },
-            react_1.default.createElement("input", { value: name, onChange: (e) => setName(e.target.value), style: tema_js_1.inputStyle, placeholder: "T.ex. Netflix" })),
-        react_1.default.createElement(byggstenar_jsx_1.FieldRow, { label: "Belopp (kr)" },
-            react_1.default.createElement("input", { type: "number", inputMode: "numeric", value: amount === 0 ? "" : amount, placeholder: "0", onChange: (e) => setAmount(e.target.value === "" ? 0 : Number(e.target.value)), style: tema_js_1.inputStyle })),
-        react_1.default.createElement(byggstenar_jsx_1.FieldRow, { label: "Typ" },
-            react_1.default.createElement("div", { style: { display: "flex", gap: 8 } },
-                react_1.default.createElement("button", { onClick: () => setType("recurring"), style: {
-                        flex: 1, padding: "10px 0", borderRadius: 12, border: "none", fontWeight: 700, fontSize: 13.5, cursor: "pointer",
-                        background: type === "recurring" ? tema_js_1.C.text : tema_js_1.C.fill, color: type === "recurring" ? tema_js_1.C.onInk : tema_js_1.C.text,
-                    } }, "\u00C5terkommande"),
-                react_1.default.createElement("button", { onClick: () => setType("onetime"), style: {
-                        flex: 1, padding: "10px 0", borderRadius: 12, border: "none", fontWeight: 700, fontSize: 13.5, cursor: "pointer",
-                        background: type === "onetime" ? tema_js_1.C.text : tema_js_1.C.fill, color: type === "onetime" ? tema_js_1.C.onInk : tema_js_1.C.text,
-                    } }, "Eng\u00E5ngskostnad")),
-            react_1.default.createElement("div", { style: { fontSize: 12, color: tema_js_1.C.sub, marginTop: 8 } }, type === "recurring"
-                ? `Läggs till från ${monthLabel} och återkommer tills du tar bort den.`
-                : `Läggs till bara för ${monthLabel}.`)),
-        type === "recurring" && (react_1.default.createElement(byggstenar_jsx_1.FieldRow, { label: "Hur ofta" },
-            react_1.default.createElement("div", { style: { display: "flex", gap: 6 } }, [
-                [1, "Månad"],
-                [3, "Kvartal"],
-                [6, "Halvår"],
-                [12, "År"],
-            ].map(([val, label]) => (react_1.default.createElement("button", { key: val, onClick: () => setInterval(val), style: {
-                    flex: 1,
-                    padding: "10px 0",
-                    borderRadius: 12,
-                    border: "none",
-                    fontWeight: 700,
-                    fontSize: 12.5,
-                    cursor: "pointer",
-                    background: interval === val ? tema_js_1.C.ink : tema_js_1.C.fill,
-                    color: interval === val ? tema_js_1.C.onInk : tema_js_1.C.text,
-                } }, label)))),
-            react_1.default.createElement("div", { style: { fontSize: 12, color: tema_js_1.C.sub, marginTop: 8 } }, interval === 1
-                ? "Dras varje månad."
-                : `Dras i ${monthLabel.split(" ")[0].toLowerCase()} och sedan var ${interval === 3 ? "tredje" : interval === 6 ? "sjätte" : "tolfte"} månad. Mellanmånaderna blir tomma.`))),
-        react_1.default.createElement("button", { onClick: () => name.trim() && onSave({ name: name.trim(), amount, type, interval }), style: tema_js_1.primaryBtnStyle, disabled: !name.trim() },
-            react_1.default.createElement(lucide_react_1.Check, { size: 16 }),
-            " L\u00E4gg till")));
+
+// Keep a single browser history entry for the whole editor, including nested
+// category selection and confirmation. A draft never enters saved app data.
+function useExpenseBack4(back,dirty){
+    const R=react_1,action=R.useRef(back);
+    R.useLayoutEffect(()=>{action.current=back});
+    R.useEffect(()=>{
+        const tag=hjalpare_js_1.uid();
+        function register(){try{history.pushState({...history.state,expense4:tag},'')}catch{}}
+        function pop(){
+            if(history.state?.expense4===tag)return;
+            if(action.current())register();
+        }
+        register();window.addEventListener('popstate',pop);
+        return ()=>{
+            window.removeEventListener('popstate',pop);
+            if(history.state?.expense4===tag)history.back();
+        };
+    },[]);
+    R.useEffect(()=>{
+        if(!dirty)return;
+        const guard=e=>{e.preventDefault();e.returnValue=true};
+        window.addEventListener('beforeunload',guard);
+        return ()=>window.removeEventListener('beforeunload',guard);
+    },[dirty]);
 }
-function ExpenseList({ allItems, setAllItems, monthKey, monthLabel, skuldTillaten }) {
+function Leave4({stay,discard}){
+    const h=react_1.default.createElement;
+    return h(byggstenar_jsx_1.Sheet,{title:'Osparade ändringar',onClose:stay},
+        h('div',{className:'edit3'},h('p',null,'Vill du fortsätta redigera eller stänga och förlora ändringarna?'),
+        h('button',{className:'save3',type:'button',onClick:stay},'Fortsätt redigera'),
+        h('button',{className:'danger3',type:'button',onClick:discard},'Stäng utan att spara')));
+}
+function preview4(items,monthKey,next,family){
+    const list=next.id==null?[...items,next]:items.map(x=>x.id===next.id?next:x);
+    if(family){
+        const {total,jag,linda}=require('hybrid').family6.summary({...family,familyExpenses:list},monthKey);
+        return {total,jag,linda};
+    }
+    return {total:hjalpare_js_1.ore(utgifter_js_1.sumExpenses(list,monthKey))};
+}
+exports.preview4=preview4;
+function Impact4({items,monthKey,next,family}){
+    const h=react_1.default.createElement,fmt=hjalpare_js_1.fmtOre;
+    const value=preview4(items,monthKey,next,family);
+    const month=hjalpare_js_1.MONTHS[Number(monthKey.slice(-2))-1].toLowerCase();
+    const cell=(label,n)=>h('div',null,h('span',null,label),h('strong',null,fmt(n)));
+    return h('div',{className:'impact4',role:'status','aria-atomic':true},
+        cell((family?'Hushållet':'Privata utgifter')+' i '+month+' efter ändring',value.total),
+        family&&cell('Jag betalar',value.jag),family&&cell('Linda betalar',value.linda));
+}
+function AddExpenseSheet({monthKey,monthLabel,onClose,onSave,items,family}){
+    const h=react_1.default.createElement,use=react_1.useState,{ico}=require('hybrid');
+    const [name,setName]=use(''),[raw,setRaw]=use(''),[type,setType]=use('recurring'),[interval,frequency]=use(1);
+    const [leaving,leave]=use(false),dirty=!!(name.trim()||raw||type!=='recurring'||interval!==1);
+    function back(){
+        if(leaving){leave(false);return true}
+        if(dirty){leave(true);return true}
+        onClose();return false;
+    }
+    useExpenseBack4(back,dirty);
+    if(leaving)return h(Leave4,{stay:()=>leave(false),discard:onClose});
+    const amount=parseAmount3(raw),valid=!!name.trim()&&amount!=null;
+    const draft={name:name.trim(),amount,type,interval,...(type==='recurring'?{startMonth:monthKey}:{month:monthKey})};
+    const options=(label,choices,current,set)=>h('div',{className:'scope3',role:'group','aria-label':label},choices.map(([v,title])=>
+        h('button',{type:'button',key:v,onClick:()=>set(v),'aria-pressed':current===v},title)));
+    return h(byggstenar_jsx_1.Sheet,{title:'Lägg till utgift',onClose:back},
+      h('form',{className:'edit3',onSubmit:e=>{e.preventDefault();if(valid)onSave(draft)}},
+        h('label',null,'Namn',h('input',{value:name,required:true,placeholder:'T.ex. Netflix',onChange:e=>setName(e.target.value)})),
+        h('label',null,'Belopp (kr)',h('input',{type:'text',inputMode:'decimal',required:true,value:raw,placeholder:'0,00',
+          'aria-invalid':!!raw&&amount===null,onChange:e=>setRaw(e.target.value)})),
+        !!raw&&amount===null&&h('small',{role:'alert'},'Ange kronor med högst två decimaler.'),
+        options('Typ',[['recurring','Återkommande'],['onetime','Engångskostnad']],type,setType),
+        type==='recurring'&&options('Hur ofta',[[1,'Varje månad'],[3,'Varje kvartal'],[6,'Varje halvår'],[12,'Varje år']],interval,frequency),
+        h('small',null,type==='recurring'?'Första betalningen i '+monthLabel.toLowerCase()+'.':'Gäller bara '+monthLabel.toLowerCase()+'.'),
+        amount!=null&&h(Impact4,{items,monthKey,next:draft,family}),
+        h('button',{className:'save3',disabled:!valid,type:'submit'},ico('Plus',18),'Lägg till')));
+}
+
+function parseAmount3(raw){
+    const clean=raw.trim();
+    if(/[\u00A0\u202F ]/.test(clean)&&!/^\d{1,3}(?:[\u00A0\u202F ]\d{3})+(?:[,.]\d{1,2})?$/.test(clean))return null;
+    const text=clean.replace(/[\u00A0\u202F ]/g,"").replace(",",".");
+    if(!/^\d+(?:\.\d{1,2})?$/.test(text))return null;
+    const value=Number(text);
+    return Number.isSafeInteger(Math.round(value*100))?value:null;
+}
+function editExpense3(item,key,{name,icon,amount,scope,reset,resume}){
+    let out={...item,name:name.trim()};
+    if(icon!==item.icon)out.icon=icon;
+    if(resume&&item.endMonth===key)out.endMonth=null;
+    if(item.type==="onetime")return {...out,amount};
+    if(reset){
+        const overrides={...out.overrides};delete overrides[key];
+        return {...out,overrides};
+    }
+    if(scope==="forward")return utgifter_js_1.setPermanentAmount(out,key,amount);
+    const sp=utgifter_js_1.skuldPlan(item)?.manader.get(key);
+    const base=sp?sp.betalning:utgifter_js_1.amountForMonth(item,key);
+    if(amount===base)return out;
+    return {...out,overrides:{...out.overrides,[key]:amount}};
+}
+Object.assign(exports,{editExpense3,parseAmount3});
+function EditExpense3({items,family,item,monthKey,monthLabel,skuldTillaten,close,save,debt,erase}){
+    const h=react_1.default.createElement,{ico}=require("hybrid"),use=react_1.useState;
+    const sp=utgifter_js_1.skuldPlan(item)?.manader.get(monthKey);
+    const base=sp?sp.betalning:utgifter_js_1.amountForMonth(item,monthKey);
+    const recurring=item.type==="recurring",month=monthLabel.split(" ")[0].toLowerCase();
+    const [name,setName]=use(item.name),[icon,pick]=use(item.icon),[picking,open]=use(false);
+    const [raw,setRaw]=use(String(hjalpare_js_1.ore(base)).replace(".",","));
+    const [scope,setScope]=use("month"),[reset,restore]=use(false),[resume,extend]=use(false),[confirm,ask]=use(false);
+    const amount=parseAmount3(raw),category=kategorier_jsx_1.categoryOf({...item,name,icon});
+    const dirty=name.trim()!==item.name||icon!==item.icon||hjalpare_js_1.ore(base)!==amount||reset||resume||scope==="forward";
+    const ending=recurring&&item.startMonth!==monthKey,ended=ending&&item.endMonth===monthKey;
+    const removal=ending?"Avsluta efter "+month:"Ta bort utgift";
+    const valid=name.trim()&&(reset||amount!==null);
+    const button=(cls,action,...children)=>h("button",{type:"button",className:cls,onClick:action},...children);
+    const [leaving,leave]=use(false);
+    function back(){
+        if(picking){open(false);return true}
+        if(leaving){leave(false);return true}
+        if(confirm){ask(false);return true}
+        if(dirty){leave(true);return true}
+        close();return false;
+    }
+    useExpenseBack4(back,dirty);
+    if(leaving)return h(Leave4,{stay:()=>leave(false),discard:close});
+    const next=valid?editExpense3(item,monthKey,{name,icon,amount:amount===hjalpare_js_1.ore(base)&&scope==="month"?base:amount,scope,reset,resume}):null;
+    const changesTotal=next&&hjalpare_js_1.ore(utgifter_js_1.amountForMonth(next,monthKey))!==hjalpare_js_1.ore(utgifter_js_1.amountForMonth(item,monthKey));
+
+    const title=confirm?(ending?"Avsluta utgiften?":"Ta bort utgiften?"):"Redigera utgift";
+    if(picking)return h(kategorier_jsx_1.IconPickerSheet,{current:category,name,onClose:()=>open(false),onPick:k=>{pick(k);open(false)}});
+    return h(byggstenar_jsx_1.Sheet,{key:title,title,onClose:back},
+      confirm?h("div",{className:"edit3"},
+        h("p",null,item.name+(ending?" finns kvar i "+month+" och försvinner från nästa månad.":recurring?" tas bort från och med "+month+", även för kommande månader.":" tas bort från "+month+".")),
+        button("secondary3",()=>ask(false),"Avbryt"),button("danger3",erase,ico("Trash2",18),removal)):
+      h("form",{className:"edit3",onSubmit:e=>{e.preventDefault();if(next)save(next)}},
+        h("div",{className:"title3"},h("button",{type:"button","aria-label":"Byt kategori",onClick:()=>open(true)},
+          h(kategorier_jsx_1.CatIcon,{cat:category,size:40}),ico("PencilLine",14)),
+          h("label",null,"Namn",h("input",{value:name,onChange:e=>setName(e.target.value),required:true}))),
+        recurring&&h("small",null,"Namn och kategori gäller alla månader."),
+        h("label",null,sp?"Avbetalning (kr)":"Belopp (kr)",h("input",{type:"text",inputMode:"decimal",value:reset&&next?String(hjalpare_js_1.ore(utgifter_js_1.skuldPlan(next)?.manader.get(monthKey)?.betalning??utgifter_js_1.amountForMonth(next,monthKey))).replace(".",","):raw,disabled:reset,
+          onFocus:e=>e.target.select(),onChange:e=>setRaw(e.target.value),"aria-invalid":!reset&&amount===null})),
+        !reset&&amount===null&&h("small",{role:"alert"},"Ange kronor med högst två decimaler."),
+        sp&&sp.avgift>0&&h("small",null,"Avgift på "+hjalpare_js_1.fmtOre(sp.avgift)+" tillkommer."),
+        recurring&&!reset&&h("div",{className:"scope3",role:"group","aria-label":"Beloppet gäller"},
+          ...[["month","Bara "+month],["forward","Från "+month]].map(([key,label])=>h("button",{type:"button",key,"aria-pressed":scope===key,onClick:()=>setScope(key)},label))),
+        scope==="forward"&&!reset&&h("small",null,"Nytt grundbelopp från "+month+". Tidigare månader och senare undantag behålls."),
+        recurring&&item.overrides?.[monthKey]!==undefined&&button("link3",()=>{restore(!reset);setScope("month")},ico("RotateCcw",16),reset?"Behåll månadens ändring":"Återgå till grundbeloppet"),
+        ended&&button("link3",()=>extend(!resume),resume?"Fortsätter efter "+month+" · Ångra":"Fortsätt även efter "+month),
+        changesTotal&&h(Impact4,{items,monthKey,next,family}),
+        h("button",{type:"submit",className:"save3",disabled:!valid},ico("Check",19),"Spara ändringar"),
+        recurring&&skuldTillaten&&(dirty?h("small",null,"Spara först om du vill hantera en skuld."):button("secondary3",debt,ico("Wallet",17),item.skuld?"Ändra skuld":"Lägg in skuld")),
+        !ended&&button("danger3",()=>ask(true),ico("Trash2",17),removal)));
+}
+function ExpenseList({ family, allItems, setAllItems, monthKey, monthLabel, skuldTillaten }) {
     const active = (0, utgifter_js_1.activeExpenses)(allItems, monthKey);
     const total = (0, utgifter_js_1.sumExpenses)(allItems, monthKey);
     const [showAdd, setShowAdd] = (0, react_1.useState)(false);
     const [query,search]=react_1.useState(""),[editing,setEditing]=react_1.useState(null);
-    react_1.useEffect(()=>search(""),[monthKey]);
+    react_1.useEffect(()=>{search("");setEditing(null);setAngra(null);setSkuldItem(null)},[monthKey]);
     const term=query.trim().toLocaleLowerCase("sv");
     const visible=term?active.filter(it=>it.id===editing||String(it.name).toLocaleLowerCase("sv").includes(term)):active;
     // Poster som finns men inte förfaller den här månaden, t.ex. kvartalsräkningar.
@@ -10565,38 +11246,20 @@ function ExpenseList({ allItems, setAllItems, monthKey, monthLabel, skuldTillate
         .filter((it) => monthKey >= it.startMonth && (!it.endMonth || monthKey <= it.endMonth))
         .map((it) => ({ item: it, next: (0, utgifter_js_1.nextDueMonth)(it, monthKey) }))
         .filter((v) => v.next);
-    const [forwardItem, setForwardItem] = (0, react_1.useState)(null); // item som "ändra avgift framåt" gäller just nu
-    const [iconItem, setIconItem] = (0, react_1.useState)(null); // post vars ikon byts
-    const [forwardValue, setForwardValue] = (0, react_1.useState)(0);
+    const editingItem=active.find(it=>it.id===editing);
+
+
     const [skuldItem, setSkuldItem] = (0, react_1.useState)(null); // post vars skuld läggs in eller ändras
     // Senaste borttagningen, så att den går att ångra en stund: { typ, item, index, text }.
     const [angra, setAngra] = (0, react_1.useState)(null);
     (0, react_1.useEffect)(() => {
         if (!angra)
             return undefined;
-        const t = setTimeout(() => setAngra(null), 6000);
+        const t = setTimeout(() => setAngra(null), 10000);
         return () => clearTimeout(t);
     }, [angra]);
-    const updateName = (id, name) => setAllItems(allItems.map((it) => (it.id === id ? { ...it, name } : it)));
-    // Beloppet redigeras per månad för återkommande poster (t.ex. en elräkning som
-    // varierar), utan att påverka andra månaders belopp. Engångskostnader har bara
-    // en månad, så där redigeras grundbeloppet direkt.
-    const updateAmount = (item, val) => {
-        if (item.type === "onetime") {
-            setAllItems(allItems.map((it) => (it.id === item.id ? { ...it, amount: val } : it)));
-        }
-        else {
-            setAllItems(allItems.map((it) => it.id === item.id ? { ...it, overrides: { ...(it.overrides || {}), [monthKey]: val } } : it));
-        }
-    };
-    const openForward = (item) => {
-        setForwardValue((0, utgifter_js_1.amountForMonth)(item, monthKey));
-        setForwardItem(item);
-    };
-    const saveForward = () => {
-        setAllItems(allItems.map((it) => (it.id === forwardItem.id ? (0, utgifter_js_1.setPermanentAmount)(it, monthKey, forwardValue) : it)));
-        setForwardItem(null);
-    };
+    const h=react_1.default.createElement, {ico}=require("hybrid");
+
     const addItem = ({ name, amount, type, interval }) => {
         const item = type === "onetime"
             ? { id: (0, hjalpare_js_1.uid)(), name, amount, type: "onetime", month: monthKey }
@@ -10677,38 +11340,11 @@ function ExpenseList({ allItems, setAllItems, monthKey, monthLabel, skuldTillate
             query&&react_1.default.createElement("button",{type:"button",onClick:()=>search("")},"Visa alla"),
             term&&react_1.default.createElement("span",{role:"status"},visible.length+" av "+active.length+" utgifter. Summan gäller hela månaden.")),
         react_1.default.createElement(byggstenar_jsx_1.Card, { style: { marginTop: 14, padding: 6 } },
-            visible.map((it, idx) => {
+            visible.map((it) => {
                 const isOverridden = it.type === "recurring" && it.overrides && it.overrides[monthKey] !== undefined;
-                // För en skuld visas avbetalningen i fältet och avgiften under det.
-                const plan = (0, utgifter_js_1.skuldPlan)(it);
-                const sp = plan ? plan.manader.get(monthKey) : null;
-                const shownAmount = sp ? sp.betalning : (0, utgifter_js_1.amountForMonth)(it, monthKey);
-                return (react_1.default.createElement("div", { key: it.id, style: {
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 8,
-                        padding: "10px 8px",
-                        borderBottom: idx < visible.length - 1 ? `1px solid ${tema_js_1.C.divider}` : "none",
-                    } },
-                    react_1.default.createElement(kategorier_jsx_1.CatIcon, { cat: (0, kategorier_jsx_1.categoryOf)(it), size: 30, onClick: () => setIconItem(it) }),
-                    react_1.default.createElement("div", { style: { flex: 1, minWidth: 0 } },
-                        react_1.default.createElement("input", { value: it.name,onFocus:()=>setEditing(it.id),onBlur:()=>setEditing(null), onChange: (e) => updateName(it.id, e.target.value), style: {
-                                width: "100%",
-                                border: "none",
-                                outline: "none",
-                                fontSize: 15.5,
-                                fontWeight: 500,
-                                color: tema_js_1.C.text,
-                                background: "transparent",
-                            } }),
-                        react_1.default.createElement(it.type === "recurring" ? "button" : "div", it.type === "recurring"
-                            ? {
-                                onClick: () => (plan ? setSkuldItem(it) : openForward(it)),
-                                "aria-label": plan ? "Ändra skuld" : "Ändra avgift framåt",
-                                style: { ...tema_js_1.linkBtnStyle, display: "flex", alignItems: "center", gap: 2, textAlign: "left", fontWeight: 450, color: tema_js_1.C.sub, padding: "3px 0", marginTop: -1 },
-                            }
-                            : { style: { fontSize: 11, color: tema_js_1.C.sub, marginTop: 1 } }, react_1.default.createElement("span", null,
-                            sp
+                const plan=utgifter_js_1.skuldPlan(it), sp=plan?.manader.get(monthKey);
+                const shownAmount=utgifter_js_1.amountForMonth(it,monthKey);
+                const info=sp
                                 ? skuldText(plan, sp, monthKey)
                                 : it.type === "onetime"
                                     ? "Engångskostnad"
@@ -10720,22 +11356,22 @@ function ExpenseList({ allItems, setAllItems, monthKey, monthLabel, skuldTillate
                                             ? (Number(it.interval) || 1) === 1
                                                 ? `${(0, hjalpare_js_1.fmt)((0, utgifter_js_1.yearlyCost)(it, monthKey))} per år`
                                                 : `${kategorier_jsx_1.INTERVAL_LABEL[Number(it.interval)]} · ${(0, hjalpare_js_1.fmt)((0, utgifter_js_1.yearlyCost)(it, monthKey))} per år`
-                                            : kategorier_jsx_1.INTERVAL_LABEL[Number(it.interval) || 1],
-                            isOverridden && " · ändrat denna månad"), it.type === "recurring" ? react_1.default.createElement(lucide_react_1.ChevronRight, { size: 12, style: { flexShrink: 0, color: tema_js_1.C.faint } }) : null),
-                        sp && react_1.default.createElement(SkuldStapel, { plan: plan, sp: sp })),
-                    sp && sp.avgift > 0 ? (react_1.default.createElement("div", { style: { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 3 } },
-                        react_1.default.createElement(byggstenar_jsx_1.AmountInput, { value: shownAmount, onChange: (v) => updateAmount(it, v) }),
-                        react_1.default.createElement("span", { style: { fontSize: 10.5, color: tema_js_1.C.faint, fontVariantNumeric: "tabular-nums", paddingRight: 2 } },
-                            "+",
-                            (0, hjalpare_js_1.fmtOre)(sp.avgift),
-                            " avgift"))) : (react_1.default.createElement(byggstenar_jsx_1.AmountInput, { value: shownAmount, onChange: (v) => updateAmount(it, v) })),
-                    react_1.default.createElement(byggstenar_jsx_1.TaBortKnapp, { onClick: () => remove(it), label: `Ta bort ${it.name}` })));
+                                            : kategorier_jsx_1.INTERVAL_LABEL[Number(it.interval) || 1];
+                return h("button",{key:it.id,type:"button",className:"expense3",onClick:()=>setEditing(it.id),"aria-haspopup":"dialog"},
+                    h(kategorier_jsx_1.CatIcon,{cat:kategorier_jsx_1.categoryOf(it),size:36}),
+                    h("span",{className:"exname"},h("b",null,it.name||"Utgift"),
+                        h("small",null,isOverridden&&!sp&&!it.endMonth?"Ändrad för "+monthLabel.split(" ")[0].toLowerCase():info),
+                        sp&&sp.avgift>0&&h("small",null,"Inkl. avgift "+hjalpare_js_1.fmtOre(sp.avgift)),
+                        sp&&h(SkuldStapel,{plan,sp})),
+                    h("strong",null,hjalpare_js_1.fmtOre(shownAmount)),ico("ChevronRight",17));
+
             }),
+            !visible.length&&!!active.length&&h("p",{className:"exempty"},"Ingen utgift matchar sökningen."),
             active.length === 0 && (react_1.default.createElement("div", { style: { padding: 18, textAlign: "center", color: tema_js_1.C.sub, fontSize: 14 } },
                 "Inga utgifter f\u00F6r ",
                 monthLabel.toLowerCase(),
                 " \u00E4n."))),
-        react_1.default.createElement(byggstenar_jsx_1.Row, { label: "Totalt", value: (0, hjalpare_js_1.fmt)(total) }),
+        react_1.default.createElement(byggstenar_jsx_1.Row, { label: "Totalt", value: (0, hjalpare_js_1.fmtOre)(total) }),
         vilande.length > 0 && (react_1.default.createElement(react_1.default.Fragment, null,
             react_1.default.createElement("div", { style: { ...tema_js_1.T.label, color: tema_js_1.C.faint, margin: `${tema_js_1.S.lg}px ${tema_js_1.S.xs}px ${tema_js_1.S.sm}px` } }, "Kommande r\u00E4kningar"),
             react_1.default.createElement(byggstenar_jsx_1.Card, { style: { padding: 6, background: "transparent", boxShadow: "none", border: `1px solid ${tema_js_1.C.divider}` } }, vilande.map((v, idx) => (react_1.default.createElement("div", { key: v.item.id, style: {
@@ -10750,11 +11386,13 @@ function ExpenseList({ allItems, setAllItems, monthKey, monthLabel, skuldTillate
                     react_1.default.createElement("span", { style: { display: "block", ...tema_js_1.T.small, color: tema_js_1.C.sub, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, v.item.name),
                     react_1.default.createElement("span", { style: { display: "block", fontSize: 11, color: tema_js_1.C.faint } }, (0, hjalpare_js_1.monthLabelFromKey)(v.next))),
                 react_1.default.createElement("span", { style: { ...tema_js_1.T.small, color: tema_js_1.C.faint, fontVariantNumeric: "tabular-nums", flexShrink: 0 } }, (0, hjalpare_js_1.fmt)((0, utgifter_js_1.amountForMonth)(v.item, v.next))))))))),
-        showAdd && react_1.default.createElement(AddExpenseSheet, { monthLabel: monthLabel, onClose: () => setShowAdd(false), onSave: addItem }),
-        iconItem && (react_1.default.createElement(kategorier_jsx_1.IconPickerSheet, { current: (0, kategorier_jsx_1.categoryOf)(iconItem), name: iconItem.name, onClose: () => setIconItem(null), onPick: (k) => {
-                setAllItems(allItems.map((x) => (x.id === iconItem.id ? { ...x, icon: k } : x)));
-                setIconItem(null);
-            } })),
+        showAdd && react_1.default.createElement(AddExpenseSheet, { items:allItems,family,monthKey,monthLabel: monthLabel, onClose: () => setShowAdd(false), onSave: addItem }),
+        editingItem&&h(EditExpense3,{key:editingItem.id+monthKey,items:allItems,family,item:editingItem,monthKey,monthLabel,skuldTillaten,
+            close:()=>setEditing(null),
+            save:ny=>{setAllItems(allItems.map(x=>x.id===ny.id?ny:x));setEditing(null)},
+            debt:()=>{setEditing(null);setSkuldItem(editingItem)},
+            erase:()=>{setEditing(null);remove(editingItem)}}),
+
         skuldItem && (react_1.default.createElement(SkuldSheet, { item: skuldItem, monthKey: monthKey, monthLabel: monthLabel, onClose: () => setSkuldItem(null), onSave: (ny) => {
                 setAllItems(allItems.map((x) => (x.id === ny.id ? ny : x)));
                 setSkuldItem(null);
@@ -10767,24 +11405,7 @@ function ExpenseList({ allItems, setAllItems, monthKey, monthLabel, skuldTillate
                 }));
                 setSkuldItem(null);
             } })),
-        forwardItem && (react_1.default.createElement(byggstenar_jsx_1.Sheet, { title: "\u00C4ndra avgift fram\u00E5t", onClose: () => setForwardItem(null) },
-            react_1.default.createElement("div", { style: { fontSize: 13.5, color: tema_js_1.C.sub, marginBottom: 14 } },
-                forwardItem.name,
-                " \u2014 nytt belopp g\u00E4ller fr\u00E5n ",
-                react_1.default.createElement("strong", null, monthLabel),
-                " och alla kommande m\u00E5nader. Tidigare m\u00E5nader p\u00E5verkas inte."),
-            react_1.default.createElement(byggstenar_jsx_1.FieldRow, { label: "Nytt belopp (kr/m\u00E5n)" },
-                react_1.default.createElement("input", { type: "number", inputMode: "numeric", value: forwardValue === 0 ? "" : forwardValue, placeholder: "0", onChange: (e) => setForwardValue(e.target.value === "" ? 0 : Number(e.target.value)), style: tema_js_1.inputStyle })),
-            react_1.default.createElement("button", { onClick: saveForward, style: tema_js_1.primaryBtnStyle },
-                react_1.default.createElement(lucide_react_1.Check, { size: 16 }),
-                " Spara ny avgift"),
-            skuldTillaten && (react_1.default.createElement("div", { style: { marginTop: tema_js_1.S.lg, paddingTop: tema_js_1.S.md, borderTop: `1px solid ${tema_js_1.C.divider}` } },
-                react_1.default.createElement("div", { style: { fontSize: 13, color: tema_js_1.C.sub, marginBottom: 10, lineHeight: 1.45 } }, "Betalar du av en skuld, till exempel en delbetalning? L\u00E4gg in den, s\u00E5 ser du varje m\u00E5nad vad som \u00E4r kvar och n\u00E4r den \u00E4r betald."),
-                react_1.default.createElement("button", { onClick: () => {
-                        const it = forwardItem;
-                        setForwardItem(null);
-                        setSkuldItem(it);
-                    }, style: { ...tema_js_1.secondaryBtnStyle, width: "100%" } }, "L\u00E4gg in skuld"))))),
+
         angra && react_1.default.createElement(byggstenar_jsx_1.AngraRad, { key: angra.item.id + angra.typ, text: angra.text, onAngra: angraBorttagning })));
 }
 function skuldText(plan, sp, mKey) {
@@ -10885,7 +11506,7 @@ function SkuldSheet({ item, monthKey, monthLabel, onClose, onSave, onRemove }) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BUILD_ID = void 0;
-exports.BUILD_ID = "5.8.0";
+exports.BUILD_ID = "6.0.0";
 
 }};const cache={};function load(id){if(id==='react')return vv.default;if(id==='react-dom/client')return yv;if(id==='lucide-react')return load('icons.jsx');if(cache[id])return cache[id].exports;if(!modules[id])throw Error('Module not found '+id);const m=cache[id]={exports:{}};modules[id](m,m.exports,s=>{if(!s.startsWith('.'))return load(s);const bits=id.split('/');bits.pop();for(const p of s.split('/')){if(p==='..')bits.pop();else if(p!=='.')bits.push(p);}return load(bits.join('/'));});return m.exports;}
 load('entry.jsx');})();
