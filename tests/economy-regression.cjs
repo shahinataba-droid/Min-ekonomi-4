@@ -705,3 +705,38 @@ test('Sick comparison uses the pay month, tracks a short payment or an excessive
  for(const bad of [{reportDone:{unknown:1}},{sickTerms:{'2026-12':{rate:150,waive:false}}},{sickPlan:{[k58]:'unknown'}}])
   assert.throws(()=>storage.tolkaSakerhetskopia(JSON.stringify({...model,...bad})));
 });
+
+function withStorage60(fn) {
+ const records=new Map();
+ const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+  getItem:key=>records.get(key)??null,setItem:(key,value)=>records.set(key,value)
+ }});
+ try{fn(records)}finally{
+  if(original)Object.defineProperty(globalThis,'localStorage',original);
+  else delete globalThis.localStorage;
+ }
+}
+test('6.0 keeps one byte-exact pre-upgrade copy, including unknown settings and all recorded hours',()=>withStorage60(records=>{
+ const text=JSON.stringify({...model,settings:{...model.settings,exampleKey:17},reportDone:{'2026-12-21_400':420},lindaOverrides:{'2026-12':9500}},null,2);
+ storage.keepUpgradeCopy(text);
+ const first=storage.upgradeCopy();
+ assert.equal(first.text,text);assert.ok(first.at>0);
+ storage.keepUpgradeCopy(JSON.stringify(model));
+ assert.deepEqual(storage.upgradeCopy(),first);
+ assert.equal(records.size,1);
+ assert.equal(storage.tolkaSakerhetskopia(first.text).settings.exampleKey,17);
+}));
+test('No previous data on a clean installation, even after subsequent launches',()=>withStorage60(()=>{
+ storage.keepUpgradeCopy(null);
+ storage.keepUpgradeCopy(JSON.stringify(model));
+ assert.equal(storage.upgradeCopy(),null);
+}));
+test('Full or unreadable local storage cannot be mistaken for a verified migration',()=>withStorage60(records=>{
+ localStorage.setItem=()=>{throw Error('quota')};
+ assert.throws(()=>storage.keepUpgradeCopy(JSON.stringify(model)),/quota/);
+ assert.equal(records.size,0);
+ localStorage.setItem=()=>{};
+ assert.throws(()=>storage.keepUpgradeCopy(JSON.stringify(model)),/bekräftas/);
+}));
+
